@@ -39,7 +39,7 @@ operations:
         input: new Uint8Array([2])
         output: "{ kind: 2 }"
   encode:
-    expression: i=>{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.kind===1){let v0;try{v0=e[0](i.list);}catch(v1){e[1](v1,["list"])}let v3={kind:1,n:""+i.n,list:v0};let v2;try{v2=e[2](v3)}catch(x){e[3](x)}i=v2;break}if(i.kind===2){let v4;try{v4=e[4](i)}catch(x){e[5](x)}i=v4;break}throw e[6](i)}}else{throw e[6](i)}return i}catch(v5){e[7](v5)}}
+    expression: i=>{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.kind===1){let v0;try{v0=e[0](i.list);}catch(v1){e[1](v1,["list"])}i={kind:1,n:""+i.n,list:v0};break}if(i.kind===2)break;throw e[2](i)}}else{throw e[2](i)}let v2;try{v2=e[3](i)}catch(x){e[4](x)}return v2}catch(v3){e[5](v3)}}
     examples:
       none:
         input: "{ kind: 1, n: 5, list: { value: undefined } }"
