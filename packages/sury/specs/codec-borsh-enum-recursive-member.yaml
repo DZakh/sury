@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.union([S.schema({ kind: 1, n: S.string.with(S.to, S.number), list: S.recursive("L", (self) => S.schema({ value: S.nullable(S.boolean).with(S.to, S.optional(S.boolean)), next: S.optional(self) })) }), S.schema({ kind: 2 })]).with(S.borshType, "u8"))'
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ kind: 1; n: number; list?: unknown; } | { kind: 2; }"
+  instantiations: 14526
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ anyOf: [{ type: "object", properties: { kind: { type: "number", const: 1 }, n: { type: "number" }, list: { $ref: "#/$defs/L" } }, additionalProperties: false, required: ["kind", "n", "list"] }, { type: "object", properties: { kind: { type: "number", const: 2 } }, additionalProperties: false, required: ["kind"] }], $defs: { L: { type: "object", properties: { value: { anyOf: [{ type: "boolean" }, { type: "null" }] }, next: { $ref: "#/$defs/L" } }, required: ["value"] } } }'
+  fromOutputType: "{ kind: 1; n: number; list: { value: boolean | null; next?: ... | undefined; }; } | { kind: 2; }"
+  openapi-3.0:
+    output: '{ anyOf: [{ type: "object", properties: { kind: { type: "number", enum: [1] }, n: { type: "number" }, list: { $ref: "#/$defs/L" } }, additionalProperties: false, required: ["kind", "n", "list"] }, { type: "object", properties: { kind: { type: "number", enum: [2] } }, additionalProperties: false, required: ["kind"] }], $defs: { L: { type: "object", properties: { value: { type: "boolean", nullable: true }, next: { $ref: "#/$defs/L" } }, required: ["value"] } } }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||(a.kind===1?b.kind===1&&a.n===b.n&&e[0](a.list,b.list):b.kind===2)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { kind: 1; n: number; list: L; } | { kind: 2; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[7]||e[8](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind===1){let v2=v0.n;typeof v2==="string"||e[3](v2);let v1=+v2;v1==v1&&(v1||v2.trim())||e[2](v2);let v3;try{v3=e[4](v0.list);}catch(v4){e[5](v4,["list"])}v0={kind:v0.kind,n:v1,list:v3};break}if(v0.kind===2){v0={kind:v0.kind};break}throw e[6](v0)}}else{throw e[6](v0)}return v0}catch(v5){e[9](v5)}}
+    examples:
+      none:
+        input: new Uint8Array([1, 1, 0, 0, 0, 53, 0, 0])
+        output: "{ kind: 1, n: 5, list: { value: undefined, next: undefined } }"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind===1){let v2=v0.n;typeof v2==="string"||e[3](v2);let v1=+v2;v1==v1&&(v1||v2.trim())||e[2](v2);let v3;try{v3=e[4](v0.list);}catch(v4){e[5](v4,["list"])}v0={kind:v0.kind,n:v1,list:v3};break}if(v0.kind===2){v0={kind:v0.kind};break}throw e[6](v0)}}else{throw e[6](v0)}return v0}catch(v5){e[7](v5)}}
+    examples:
+      none:
+        input: new Uint8Array([1, 1, 0, 0, 0, 53, 0, 0])
+        output: "{ kind: 1, n: 5, list: { value: undefined, next: undefined } }"
+      some:
+        input: new Uint8Array([1, 1, 0, 0, 0, 53, 1, 1, 1, 0, 0])
+        output: "{ kind: 1, n: 5, list: { value: true, next: { value: undefined, next: undefined } } }"
+      unit:
+        input: new Uint8Array([2])
+        output: "{ kind: 2 }"
+  encode:
+    expression: i=>{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.kind===1){let v0;try{v0=e[0](i.list);}catch(v1){e[1](v1,["list"])}let v3={kind:1,n:""+i.n,list:v0};let v2;try{v2=e[2](v3)}catch(x){e[3](x)}i=v2;break}if(i.kind===2){let v4;try{v4=e[4](i)}catch(x){e[5](x)}i=v4;break}throw e[6](i)}}else{throw e[6](i)}return i}catch(v5){e[7](v5)}}
+    examples:
+      none:
+        input: "{ kind: 1, n: 5, list: { value: undefined } }"
+        output: new Uint8Array([1, 1, 0, 0, 0, 53, 0, 0])
