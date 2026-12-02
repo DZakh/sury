@@ -1,6 +1,7 @@
 // pnpm borsh:compliance             community byte vectors (vectors.ts)
 // pnpm borsh:fuzz [--seed=N]        generated schemas against borsh-js and themselves
 // pnpm borsh:oracle [--seed=N]      generated schemas against borsh-rs, built with cargo
+// pnpm borsh:bench                  a NEAR transaction against borsh-js
 
 import { isDeepStrictEqual } from "node:util";
 import * as S from "sury";
@@ -68,7 +69,8 @@ const seed = Number(process.argv.find((arg) => arg.startsWith("--seed="))?.slice
 if (command === "compliance") process.exit(compliance());
 else if (command === "fuzz") process.exit((await import("./fuzz.ts")).fuzz(seed));
 else if (command === "oracle") process.exit(await (await import("./oracle.ts")).oracle(seed));
+else if (command === "bench") process.exit((await import("./bench.ts")).bench());
 else {
-  console.error(`Unknown command ${command}. Expected compliance, fuzz or oracle`);
+  console.error(`Unknown command ${command}. Expected compliance, fuzz, oracle or bench`);
   process.exit(1);
 }
