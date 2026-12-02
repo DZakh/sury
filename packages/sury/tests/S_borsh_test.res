@@ -1,9 +1,5 @@
 open Vitest
 
-// The ReScript binding's own surface: `borshType` takes the type names as
-// polymorphic variants and `borshLength` adapts a number into `{length}`. The
-// codec itself is covered by the specs and the borsh test suite.
-
 type action = Transfer({to: string, amount: bigint}) | Noop
 
 type tx = {

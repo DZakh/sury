@@ -1,8 +1,3 @@
-// pnpm borsh:compliance             community byte vectors (vectors.ts)
-// pnpm borsh:fuzz [--seed=N]        generated schemas against borsh-js and themselves
-// pnpm borsh:oracle [--seed=N]      generated schemas against borsh-rs, built with cargo
-// pnpm borsh:bench                  a NEAR transaction against borsh-js
-
 import { isDeepStrictEqual } from "node:util";
 import * as S from "sury";
 import vectors, { unexpressed } from "./vectors.ts";

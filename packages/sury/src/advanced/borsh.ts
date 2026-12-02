@@ -2,8 +2,8 @@
 // structs are their fields in order, nothing is tagged, so a reader and a
 // writer are compiled per schema once and the operation calls them. A decode
 // hands what the reader built to the rest of the operation typed as the wire
-// shape (`plan`'s `wire`), the schema with its checks and links taken off, so
-// converting it to the schema emits only those.
+// shape (`plan`'s `wire`), so converting it to the schema emits only the
+// checks and links the reader didn't do.
 
 import {
   anyOfTag,
@@ -46,7 +46,7 @@ import {
   B_unsupportedDecode,
   B_varWithoutAllocation,
 } from "../builder";
-import { instanceDecoder } from "../parse";
+import { instanceDecoder, reverse } from "../parse";
 import { bigint, float } from "../primitives";
 
 export type BorshType =
@@ -64,12 +64,12 @@ export type BorshType =
   | "f64"
   | { length: number };
 
-// Bit widths of the integer types; a negative width is signed.
 const widths: Record<string, number> = { u8: 8, u16: 16, u32: 32, u64: 64, u128: 128, i8: -8, i16: -16, i32: -32, i64: -64, i128: -128 };
 
 // @__NO_SIDE_EFFECTS__
 export const borshType = (schema: Internal, type: BorshType): Internal => {
-  if (typeof type === objectTag ? !(Number.isInteger((type as { length: number }).length) && (type as { length: number }).length >= 0) : !(type as string in widths || type === "f32" || type === "f64")) {
+  const valid = typeof type === "object" ? Number.isInteger(type.length) && type.length >= 0 : type in widths || type === "f32" || type === "f64";
+  if (!valid) {
     return panic(`Invalid Borsh type ${stringify(type)}. Expected an integer or float type name, such as "u64", or { length } for a fixed-size array`);
   }
   const mut = copySchema(schema);
@@ -91,15 +91,17 @@ type Node =
   | { k: 8; keys: string[]; fields: Node[] } // struct
   | { k: 9; value: Node } // HashMap<String, V>
   | { k: 10; some: Node; none: unknown } // Option<T>
-  | { k: 11; members: Node[]; tests: Test[]; tags: number[] | undefined } // enum
+  | { k: 11; members: Node[]; tests: MemberCondition[]; tags: number[] | undefined } // enum
   | { k: 12; ref: Internal }; // a recursive schema's definition
 
-// Whether a value is an enum member, read off what the member's own wire holds.
-type Test = (x: string) => string;
+type MemberCondition = (x: string) => string;
 
-// A collection of a type that encodes to no bytes reads any length from nothing.
 const encodesToNothing = (node: Node): boolean =>
-  node.k === 5 || (node.k === 4 && node.n === 0) || (node.k === 6 && node.n === 0 ? true : node.k === 6 ? node.n !== U && encodesToNothing(node.item) : node.k === 7 ? node.items.every(encodesToNothing) : node.k === 8 && node.fields.every(encodesToNothing));
+  node.k === 5 ||
+  ((node.k === 4 || node.k === 6) && node.n === 0) ||
+  (node.k === 6 && node.n !== U && encodesToNothing(node.item)) ||
+  (node.k === 7 && node.items.every(encodesToNothing)) ||
+  (node.k === 8 && node.fields.every(encodesToNothing));
 
 const literalSource = (value: unknown): string => (typeof value === "bigint" ? `${value}n` : value === U ? "void 0" : Number.isNaN(value) ? "NaN" : JSON.stringify(value));
 
@@ -107,7 +109,6 @@ const sameLiteral = (x: string, value: unknown): string => (Number.isNaN(value) 
 
 const isObject = (x: string): string => `typeof ${x}==="object"&&${x}!==null`;
 
-// One plan per schema, shared by every operation converting through it.
 type Plan = { node: Node; wire: Internal };
 const plans = /* @__PURE__ */ new WeakMap<Internal, Plan>();
 
@@ -149,7 +150,10 @@ const integer = (schema: Internal, node: Node): Plan =>
 
 const planOf = (schema: Internal): Plan => {
   const type = schema.borshType as BorshType | undefined;
-  const fail = (why: string): never => panic(`S.borsh can't encode ${inputExpression(schema)}${why}`);
+  // Thrown as the reason alone, which `planned` reports where the operation is.
+  const fail = (why: string): never => {
+    throw `S.borsh can't encode ${inputExpression(schema)}${why}`;
+  };
   const tag = schema.type;
   if (typeof type === objectTag) {
     const length = (type as { length: number }).length;
@@ -218,7 +222,6 @@ const planOf = (schema: Internal): Plan => {
     // an object or tuple holds.
     let tags: number[] | undefined;
     if (type !== U) {
-      // Any other width is an integer that holds one of the literals.
       if (type !== "u8") {
         if (!anyOf.every((member) => isLiteral(member) && (member.type === numberTag || member.type === bigintTag))) fail(` as ${type}. An enum's discriminant is a u8`);
         return integer(schema, number(schema, type as string, fail));
@@ -274,9 +277,6 @@ const number = (schema: Internal, type: string, fail: (why: string) => never): N
   return { k: 0, w, big };
 };
 
-// The shape a member's value has, for telling members apart: a literal is its
-// value, anything else its runtime kind, and an object or tuple also the
-// literals it holds.
 type Shape = { kind: string; literal?: unknown; literals: Record<string, unknown> };
 
 const shapeOf = (member: Internal): Shape => {
@@ -301,21 +301,32 @@ const kindTest = (kind: string, x: string): string =>
   : kind === "bytes" ? `${x} instanceof Uint8Array`
   : `typeof ${x}==="${kind}"`;
 
+// Kinds a value of one can also be a value of.
+const family = (kind: string): string => (kind === "record" ? "object" : kind.startsWith("tuple") ? "array" : kind);
+
+// Whether some value fits both members, which then need a literal at a key
+// both hold to tell them apart. A literal fits a member of its own type.
+const overlaps = (a: Shape, b: Shape): boolean =>
+  a.kind === "literal" ? (b.kind === "literal" ? Object.is(a.literal, b.literal) : typeof a.literal === b.kind)
+  : b.kind === "literal" ? overlaps(b, a)
+  : family(a.kind) === family(b.kind) && (a.kind === b.kind || !a.kind.startsWith("tuple") || !b.kind.startsWith("tuple"));
+
 // A member is tested by its kind, then the literals that tell it from the
-// members of the same kind. Two members nothing tells apart would write as
-// whichever comes first and read back as it.
-const testsOf = (members: Internal[], fail: (why: string) => never): Test[] => {
+// members it overlaps. Two members nothing tells apart would write as
+// whichever comes first, and the bytes of the other would read back as a
+// value that writes differently.
+const testsOf = (members: Internal[], fail: (why: string) => never): MemberCondition[] => {
   const shapes = members.map(shapeOf);
   return shapes.map((shape, idx) => {
-    if (shape.kind === "literal") return (x) => sameLiteral(x, shape.literal);
     if (shape.kind === "ref") fail(`. An S.recursive enum member can't be told from the others. Hold it in an object with a literal beside it`);
     const keys = new Set<string>();
     shapes.forEach((other, otherIdx) => {
-      if (otherIdx === idx || other.kind !== shape.kind) return;
+      if (otherIdx === idx || !overlaps(shape, other)) return;
       const told = Object.keys(shape.literals).filter((key) => key in other.literals && !Object.is(other.literals[key], shape.literals[key]));
       if (!told.length) fail(`. Members ${Math.min(idx, otherIdx)} and ${Math.max(idx, otherIdx)} can't be told apart. Give each a literal, such as kind: "a", beside the value it holds`);
       keys.add(told[0]!);
     });
+    if (shape.kind === "literal") return (x) => sameLiteral(x, shape.literal);
     return (x) => {
       let test = kindTest(shape.kind, x);
       keys.forEach((key) => (test += `&&${sameLiteral(`${x}[${JSON.stringify(key)}]`, shape.literals[key])}`));
@@ -339,8 +350,6 @@ const fail = (reason: string): never => {
   throw record;
 };
 
-// Prepends the location a failure unwound through: a field's key, an item's
-// index or a map key.
 const at = (x: unknown, key: string | number): unknown => {
   if (isFailure(x)) x.path = [key, ...x.path];
   return x;
@@ -398,7 +407,6 @@ const local = (g: Gen, vars: string[]): string => {
   return name;
 };
 
-// `need` bytes, then the read at the offset they start at.
 const fixed = (need: number, read: (at: string) => string): string => `(p+${need}>n&&T(),p+=${need},${read(`p-${need}`)})`;
 
 const readInt = (g: Gen, w: number, big: boolean, vars: string[]): string => {
@@ -423,7 +431,6 @@ const readInt = (g: Gen, w: number, big: boolean, vars: string[]): string => {
   });
 };
 
-// Writes code leaving the value read at the cursor in `dest`.
 const readInto = (g: Gen, node: Node, dest: string, vars: string[]): string => {
   switch (node.k) {
     case 0:
@@ -600,7 +607,6 @@ const intRange = (w: number, big: boolean): [string, string] => {
 
 const typeName = (node: Node & { k: 0 }): string => `${node.w < 0 ? "i" : "u"}${Math.abs(node.w)}`;
 
-// Room for `need` more bytes at the cursor.
 const room = (need: number | string): string => `p+${need}>b.length&&(G(s,p,${need}),b=s.b,d=s.d);`;
 
 const writeInt = (w: number, big: boolean, x: string): string => {
@@ -685,8 +691,6 @@ const writer = (node: Node): Writer => {
   return found;
 };
 
-// A Borsh failure gets the operation's site and the path where the codec sits;
-// anything else, a getter's throw, is reported as a custom conversion's is.
 const guarded = (input: Val, output: Val, code: string): string => {
   const foreign = B_conversionFail(input, output.e);
   let site: object | undefined;
@@ -706,8 +710,9 @@ const guarded = (input: Val, output: Val, code: string): string => {
 const planned = (input: Val, schema: Internal): Plan | undefined => {
   try {
     return plan(schema);
-  } catch (error) {
-    return B_invalidOperation(input, (error as Error).message.slice(7));
+  } catch (reason) {
+    if (typeof reason !== "string") throw reason;
+    return B_invalidOperation(input, reason);
   }
 };
 
@@ -732,13 +737,21 @@ const convertingUnion = (input: Val): Internal | undefined => {
   return union;
 };
 
-// value -> bytes.
 const borshDecoder = (input: Val): Val => {
   const sourceTagFlag = tagFlags[input.s.type]!;
   if (sourceTagFlag & 1) return instanceDecoder(input);
   const union = convertingUnion(input);
   if (union === U && sourceTagFlag & 8192) return isBytes(input.s) ? B_refine(input, input.e) : B_unsupportedDecode(input, input.s, input.e);
-  const { node } = planned(input, union ?? input.s)!;
+  // The union met here is the encode's, reversed: the schema a decode plans
+  // from is its reverse, and each member's value reaches the writer as that
+  // schema's input side.
+  let source = input.s;
+  if (union !== U) {
+    const own = copySchema(union);
+    delete own.to;
+    source = reverse(own);
+  }
+  const { node } = planned(input, source)!;
   const out = B_varWithoutAllocation(input.g);
   const output = B_next(input, out, input.e, input.e);
   output.v = _var;
@@ -747,9 +760,13 @@ const borshDecoder = (input: Val): Val => {
   return output;
 };
 
-// bytes -> value, typed as the wire shape for the rest of the operation.
 const borshEncoder = (input: Val, target: Internal): Val => {
   if (tagFlags[target.type]! & 8192) return input;
+  // Bytes beside S.borsh are its own, so a union of them and anything else
+  // can't be written back: the value side refuses it as ambiguous.
+  if (target.anyOf?.some((member) => tagFlags[member.type]! & 8192 && isBytes(member))) {
+    return B_invalidOperation(input, `S.borsh can't encode ${inputExpression(target)}. A Uint8Array beside S.borsh is the bytes themselves, so hold it in a struct or tuple`);
+  }
   const { node, wire } = planned(input, target)!;
   const out = B_varWithoutAllocation(input.g);
   const output = B_next(input, out, wire, target);

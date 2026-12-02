@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.borsh.with(S.to, S.union([S.literal(0).with(S.to, S.literal("a")), S.literal(1).with(S.to, S.literal("b"))]))
+  input: Uint8Array<ArrayBufferLike>
+  output: '"a" | "b"'
+  instantiations: 6516
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ enum: ["a", "b"] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[3]||e[4](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}for(;;){if(typeof v0==="number"&&v0==v0&&v0===0){v0="a";break}if(typeof v0==="number"&&v0==v0&&v0===1){v0="b";break}throw e[2](v0)}return v0}catch(v1){e[5](v1)}}
+    examples:
+      b:
+        input: new Uint8Array([1])
+        output: '"b"'
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}for(;;){if(typeof v0==="number"&&v0==v0&&v0===0){v0="a";break}if(typeof v0==="number"&&v0==v0&&v0===1){v0="b";break}throw e[2](v0)}return v0}catch(v1){e[3](v1)}}
+    examples:
+      b:
+        input: new Uint8Array([1])
+        output: '"b"'
+  encode:
+    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="a"){let v1=0;let v0;try{v0=e[0](v1)}catch(x){e[1](x)}i=v0;break}if(typeof i==="string"&&i==="b"){let v3=1;let v2;try{v2=e[2](v3)}catch(x){e[3](x)}i=v2;break}throw e[4](i)}return i}catch(v4){e[5](v4)}}
+    examples:
+      a:
+        input: '"a"'
+        output: new Uint8Array([0])
+      b:
+        input: '"b"'
+        output: new Uint8Array([1])

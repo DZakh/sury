@@ -181,8 +181,8 @@ single source that can't hold the value is a widened type, not a decoding: the
 arm is dropped, so it neither makes the operation ambiguous nor is ever
 produced, and the reverse rejects the value. A string in particular never reads
 the text `"undefined"` as it. Only a carrier keeps the arm: `unknown`, `S.json`
-and a `S.jsonString` document (as `null`), `S.env` (an unset var), a
-recursive schema.
+and a `S.jsonString` document (as `null`), `S.env` (an unset var), `S.borsh`
+(an `Option`'s None), a recursive schema.
 
 ```ts
 S.parseOrThrow(S.string.with(S.to, S.optional(S.number)))("undefined");
@@ -305,7 +305,7 @@ S.union(["a", "b", S.literal("c").with(S.to, S.never)]).with(S.to, S.union(["a",
 ```
 
 A target union described with `S.meta`, numbered with `S.protobufField`,
-named with `S.protobufTypeName`, reshaped with `S.shape` or carried on with
+named with `S.protobufTypeName`, typed with `S.borshType`, reshaped with `S.shape` or carried on with
 `S.to` is still a union here, and what it does after its member runs after
 whichever member takes the value:
 
@@ -433,6 +433,19 @@ S.arrayBuffer.with(S.to, S.protobuf);                                    // S.ar
 The specs, in order: `codec-uint8array-protobuf-chain`,
 `codec-buffer-protobuf-chain`, `codec-protobuf-uint8array-protobuf-chain`,
 `codec-arraybuffer-protobuf-chain`.
+
+## Borsh bytes
+
+Bytes on either side of `S.borsh` are the wire, as they are for `S.protobuf`,
+so a `Vec<u8>` is read from or written to bytes only inside a struct or tuple:
+
+```ts
+S.borsh.with(S.to, S.uint8Array);                    // the bytes as they are
+S.borsh.with(S.to, S.tuple([S.uint8Array]));         // reads [1, 0, 0, 0, 7] as [Uint8Array [7]]
+S.optional(S.uint8Array).with(S.to, S.borsh);        // refused: ambiguous
+```
+
+The specs: `codec-borsh-bytes-passthrough`, `codec-borsh-bytes`.
 
 ## Protobuf oneof
 

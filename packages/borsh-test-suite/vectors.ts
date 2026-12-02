@@ -20,7 +20,7 @@ export type Vector = {
   name: string;
   schema: () => Schema;
 } & (
-  | { value: unknown; hex: string } // encodes to hex, and hex decodes to value
+  | { value: unknown; hex: string }
   | { decodeRejects: string }
   | { encodeRejects: unknown }
   | { refused: true } // the type has no Borsh form, which Rust refuses too
@@ -46,7 +46,6 @@ const rejectsValue = (source: Vector["source"], name: string, schema: () => Sche
   vectors.push({ source, name, schema, encodeRejects: value });
 const refused = (source: Vector["source"], name: string, schema: () => Schema) => vectors.push({ source, name, schema, refused: true });
 
-// zorsh: integers at their exact bounds, and one past them.
 const bounds: [string, bigint, bigint, string, string][] = [
   ["u8", 0n, 255n, "00", "ff"],
   ["u16", 0n, 65535n, "0000", "ffff"],
@@ -100,7 +99,6 @@ for (const [type, wire] of [
   rejectsBytes("zorsh", `${type} NaN ${wire}`, () => int(type), wire);
 }
 
-// zorsh: the registry's concrete types.
 const transfer = () => S.schema({ receiver: S.string, amount: big("u128") }) as Schema;
 const storageDeposit = () => S.schema({ token_id: S.string, account_id: S.string, storage_deposit_amount: S.optional(big("u128")) }) as Schema;
 const explicitEnum = () =>
@@ -167,7 +165,6 @@ for (let tag = 2; tag <= 255; tag++) {
 golden("zorsh", "Transfer", transfer, { receiver: "é🦀", amount: 513n }, "06000000c3a9f09fa68001020000000000000000000000000000");
 rejectsBytes("zorsh", "Transfer truncated", transfer, "0000000001");
 
-// zorsh: malformed input, and one byte past a whole value.
 for (const [name, schema, hex] of [
   ["bool 2", () => S.boolean as Schema, "02"],
   ["u8 empty", () => int("u8"), ""],
@@ -232,7 +229,6 @@ golden("zorsh", "BTreeSet<u128>", () => S.array(big("u128")) as Schema, [0n, 340
 golden("zorsh", "BTreeMap<u16, String>", () => S.array(S.tuple([int("u16"), S.string])) as Schema, [[1, "a"], [256, "b"]], "020000000100010000006100010100000062");
 rejectsBytes("zorsh", "BTreeSet<bool> byte 2", () => S.array(S.boolean) as Schema, "0100000002");
 
-// borsh-rs: the deserialization errors it tests by message.
 const structB = () => S.schema({ x: big("u64"), y: int("u32") }) as Schema;
 rejectsBytes("borsh-rs", "missing bytes", structB, "0100");
 rejectsBytes("borsh-rs", "invalid enum variant", () => enumOf(["X", "Y"]), "7b");
@@ -249,7 +245,6 @@ rejectsBytes("borsh-rs", "NaN f32", () => int("f32"), "0000c07f");
 rejectsBytes("borsh-rs", "evil Vec<[u8; 32]>", () => S.array(fixed(S.uint8Array as Schema, 32)) as Schema, "ffffffff2020");
 rejectsBytes("borsh-rs", "evil string", () => S.string as Schema, "ffffffff2020");
 
-// borsh-js: (de)serialize.test.js and structures.js.
 for (const [name, type, value, bytes] of [
   ["u8", "u8", 100, [100]],
   ["u16", "u16", 258, [2, 1]],
@@ -345,7 +340,6 @@ golden(
 golden("borsh-js", "enum Numbers", () => enumOf([S.schema({ kind: "numbers", numbers: numbers() }), S.schema({ kind: "mixture", mixture: mixture() })]), { kind: "numbers", numbers: numbersValue }, hexOf([0, ...encodedNumbers]));
 golden("borsh-js", "enum Mixture", () => enumOf([S.schema({ kind: "numbers", numbers: numbers() }), S.schema({ kind: "mixture", mixture: mixture() })]), { kind: "mixture", mixture: mixtureValue }, hexOf([1, ...encodedMixture]));
 
-// borsh-construct-py: TYPE_INPUT_EXPECTED.
 const u128 = () => big("u128");
 const pyEnum = () =>
   enumOf([

@@ -527,8 +527,7 @@ export type Internal = {
   // CODEC_SPEC.md, "Protobuf enum".
   openLiteral?: true;
   protobufTypeName?: string;
-  // What `S.borshType` stored: an integer or float type name, or `{ length }`.
-  borshType?: unknown;
+  borshType?: string | { length: number };
   // On a target that builds its document piecewise (`S.jsonString`): asked by
   // a container decoder (`B_fused` in composites.ts) whose `.to` it is, with
   // the dynamic item for an array or dict, and answers the container's schema

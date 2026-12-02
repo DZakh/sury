@@ -18,7 +18,6 @@ const VALUES = 12;
 
 const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
 
-// Bytes one edit from a valid encoding: truncated, extended, a byte changed.
 const mutations = (r: ReturnType<typeof random>, bytes: Uint8Array): Uint8Array[] => {
   const out: Uint8Array[] = [bytes.slice(0, Math.max(0, bytes.length - 1)), new Uint8Array([...bytes, r.int(256)])];
   for (let i = 0; i < 6 && bytes.length; i++) {

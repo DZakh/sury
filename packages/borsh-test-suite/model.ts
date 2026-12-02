@@ -45,7 +45,6 @@ export const zeroSized = (shape: Shape): boolean =>
   (shape.t === "tuple" && shape.items.every(zeroSized)) ||
   (shape.t === "struct" && shape.fields.every(([, field]) => zeroSized(field)));
 
-// Option directly inside Option is S.optional of S.optional, one union.
 export const shape = (r: Random, depth = 0): Shape => {
   const leaf = depth > 2 || r.chance(0.45);
   if (leaf) {
@@ -78,6 +77,7 @@ export const shape = (r: Random, depth = 0): Shape => {
     case 2:
       return { t: "struct", fields: Array.from({ length: r.int(4) }, (_, idx) => [`f${idx}`, shape(r, depth + 1)] as Field) };
     case 3: {
+      // Option directly inside Option is S.optional of S.optional, one union.
       let some = shape(r, depth + 1);
       while (some.t === "option") some = shape(r, depth + 1);
       return { t: "option", some };
@@ -261,7 +261,6 @@ const byCodePoint = (a: string, b: string): number => {
   return x.length - y.length;
 };
 
-// A value as borsh-js writes it and reads it back.
 export const jsValue = (shape: Shape, v: unknown): unknown => {
   switch (shape.t) {
     case "int":

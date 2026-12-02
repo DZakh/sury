@@ -170,9 +170,8 @@ const unionNeverLink = (schema: Internal): boolean => {
 // reversed union opaque.
 //
 // `converts` asks instead whether a conversion target matches member to member,
-// which nothing that only describes the union changes: a description, or the
-// field number and type name protobuf gives an enum, or its Borsh type. Flattening keeps such a
-// union whole all the same, as its members alone would lose what it carries.
+// which nothing in `unionDescribing` changes. Flattening keeps such a union
+// whole all the same, as its members alone would lose what it carries.
 const unionIsTransparent = (schema: Internal, converts?: boolean): boolean => {
   if (schema.type !== anyOfTag) return false;
   let fields = 0;

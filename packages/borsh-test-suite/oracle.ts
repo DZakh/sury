@@ -17,7 +17,6 @@ const crate = fileURLToPath(new URL("./oracle/", import.meta.url));
 const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
 const fromHex = (text: string): Uint8Array => new Uint8Array(Buffer.from(text, "hex"));
 
-// The Rust spelling of a shape, declaring the structs and enums it needs.
 const rust = (s: Shape, decls: string[], prefix: string): string => {
   const named = (fields: Field[], at: string) => fields.map(([name, field]) => `${name}: ${rust(field, decls, `${at}_${name}`)}`).join(", ");
   switch (s.t) {
@@ -53,7 +52,6 @@ const rust = (s: Shape, decls: string[], prefix: string): string => {
   }
 };
 
-// One `decode` arm per type: read the bytes whole, and write back what was read.
 const program = (types: string[], decls: string[]): string => `#![allow(dead_code, non_camel_case_types)]
 use borsh::{BorshDeserialize, BorshSerialize};
 use std::collections::BTreeMap;

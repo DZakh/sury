@@ -77,7 +77,8 @@ S.encodeOrThrow(S.int32.with(S.borshType, "u8"), S.borsh)(300);
 ```
 
 The types are `u8`, `u16`, `u32`, `u64`, `u128`, `i8`, `i16`, `i32`, `i64`,
-`i128`, `f32` and `f64`. A `u64` read into a number past
+`i128`, `f32` and `f64`. An `f32` rounds as `Math.fround` does: `0.1` reads
+back as `0.10000000149011612`. A `u64` read into a number past
 `Number.MAX_SAFE_INTEGER` fails; use `S.bigint` for those. Borsh has no NaN,
 so neither side takes one.
 

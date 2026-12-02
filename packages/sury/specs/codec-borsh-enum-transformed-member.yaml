@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.union([S.schema({ kind: "a", v: S.string.with(S.to, S.number) }), S.schema({ kind: "b", v: S.number })]))'
+  input: Uint8Array<ArrayBufferLike>
+  output: '{ kind: "a"; v: number; } | { kind: "b"; v: number; }'
+  instantiations: 8373
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ anyOf: [{ type: "object", properties: { kind: { type: "string", const: "a" }, v: { type: "number" } }, additionalProperties: false, required: ["kind", "v"] }, { type: "object", properties: { kind: { type: "string", const: "b" }, v: { type: "number" } }, required: ["kind", "v"] }] }'
+  openapi-3.0:
+    output: '{ anyOf: [{ type: "object", properties: { kind: { type: "string", enum: ["a"] }, v: { type: "number" } }, additionalProperties: false, required: ["kind", "v"] }, { type: "object", properties: { kind: { type: "string", enum: ["b"] }, v: { type: "number" } }, required: ["kind", "v"] }] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||(a.kind==="a"?b.kind==="a"&&a.v===b.v:b.kind==="b"&&a.v===b.v)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { kind: \"a\"; v: number; } | { kind: \"b\"; v: number; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[4]||e[5](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind==="a"){let v2=v0.v;let v1=+v2;v1==v1&&(v1||v2.trim())||e[2](v2);v0={kind:"a",v:v1};break}if(v0.kind==="b")break;throw e[3](v0)}}else{throw e[3](v0)}return v0}catch(v3){e[6](v3)}}
+    examples:
+      a:
+        input: new Uint8Array([0, 1, 0, 0, 0, 53])
+        output: '{ kind: "a", v: 5 }'
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind==="a"){let v2=v0.v;let v1=+v2;v1==v1&&(v1||v2.trim())||e[2](v2);v0={kind:"a",v:v1};break}if(v0.kind==="b")break;throw e[3](v0)}}else{throw e[3](v0)}return v0}catch(v3){e[4](v3)}}
+    examples:
+      a:
+        input: new Uint8Array([0, 1, 0, 0, 0, 53])
+        output: '{ kind: "a", v: 5 }'
+      b:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 20, 64])
+        output: '{ kind: "b", v: 5 }'
+  encode:
+    expression: i=>{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.kind==="a"){let v1={kind:"a",v:""+i.v};let v0;try{v0=e[0](v1)}catch(x){e[1](x)}i=v0;break}if(i.kind==="b"){let v2;try{v2=e[2](i)}catch(x){e[3](x)}i=v2;break}throw e[4](i)}}else{throw e[4](i)}return i}catch(v3){e[5](v3)}}
+    examples:
+      a:
+        input: '{ kind: "a", v: 5 }'
+        output: new Uint8Array([0, 1, 0, 0, 0, 53])
+      b:
+        input: '{ kind: "b", v: 5 }'
+        output: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 20, 64])
