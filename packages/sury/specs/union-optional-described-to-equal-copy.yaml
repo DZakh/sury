@@ -14,8 +14,16 @@ vs:
     _skip: todo(#…)
 operations:
   parse:
-    # FIXME: the same union built twice converts member to member, as one
-    # instance does: a description must not make the copy ambiguous.
-    creationError: 'SuryError: Ambiguous "a" | "b" | undefined -> "a" | "b" | undefined. Should "a" | "b" be decoded or ignored? Choose with S.to for "a" | "b" -> "a" | "b", or S.never -> "a" | "b"'
+    expression: i=>{try{(i===void 0||typeof i==="string"&&(i==="a"||i==="b"))||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      a:
+        input: '"a"'
+        output: '"a"'
+      none:
+        input: undefined
+        output: undefined
+      other:
+        input: '"c"'
+        error: Expected "a" | "b" | undefined, received "c"
   decode: eq-to-parse
   encode: eq-to-parse

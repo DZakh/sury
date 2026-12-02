@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.record(S.string.with(S.to, S.number))
+  input: "{ [x: string]: string; }"
+  output: "{ [x: string]: number; }"
+  instantiations: 4759
+jsonSchema:
+  input: '{ type: "object", additionalProperties: { type: "string" } }'
+  output: '{ type: "object", additionalProperties: { type: "number" } }'
+isEqual: (a,b)=>{if(a===b)return true;let n=0;for(const k in a){if(!(k in b)||!(a[k]===b[k]))return false;n++}for(const k in b)n--;return !n}
+compare:
+  input: "throws: [Sury] Can't compare { [key: string]: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { [key: string]: number; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[2](i);let v3={};for(let v0 in i){let v2=i[v0];typeof v2==="string"||e[1](v2,[v0]);let v1=+v2;v1==v1&&(v1||v2.trim())||e[0](v2,[v0]);v3[v0]=v1}return v3}catch(v4){e[3](v4)}}
+    examples:
+      proto-key:
+        input: '{ ["__proto__"]: "1", a: "2" }'
+        # FIXME: a key named __proto__ is an own key like any other, kept
+        # when its value converts, as it is when it doesn't.
+        output: "{ a: 2 }"
+  decode:
+    expression: i=>{try{let v3={};for(let v0 in i){let v2=i[v0];let v1=+v2;v1==v1&&(v1||v2.trim())||e[0](v2,[v0]);v3[v0]=v1}return v3}catch(v4){e[1](v4)}}
+    examples:
+      proto-key:
+        input: '{ ["__proto__"]: "1", a: "2" }'
+        # FIXME: a key named __proto__ is an own key like any other, kept
+        # when its value converts, as it is when it doesn't.
+        output: "{ a: 2 }"
+  encode:
+    expression: i=>{let v1={};for(let v0 in i){v1[v0]=""+i[v0]}return v1}
+    examples:
+      proto-key:
+        input: '{ ["__proto__"]: 1, a: 2 }'
+        # FIXME: a key named __proto__ is an own key like any other, kept
+        # when its value converts, as it is when it doesn't.
+        output: '{ a: "2" }'

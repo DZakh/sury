@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.recursive("R", (self) => S.schema({ value: S.string.with(S.to, S.number), next: S.optional(self) })))'
+  input: Uint8Array<ArrayBufferLike>
+  output: unknown
+  instantiations: 8467
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ $ref: "#/$defs/R", $defs: { R: { type: "object", properties: { value: { type: "number" }, next: { $ref: "#/$defs/R" } }, required: ["value"] } } }'
+  fromOutputType: "{ value: number; next?: ... | undefined; }"
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare R. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[3]||e[4](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1;v1=e[2](v0);return v1}catch(v2){e[5](v2)}}
+    examples:
+      two:
+        input: new Uint8Array([1, 0, 0, 0, 49, 1, 1, 0, 0, 0, 50, 0])
+        output: "{ value: 1, next: { value: 2, next: undefined } }"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1;v1=e[2](v0);return v1}catch(v2){e[3](v2)}}
+    examples:
+      two:
+        input: new Uint8Array([1, 0, 0, 0, 49, 1, 1, 0, 0, 0, 50, 0])
+        output: "{ value: 1, next: { value: 2, next: undefined } }"
+  encode:
+    expression: i=>{try{let v0;v0=e[0](i);let v1;try{v1=e[1](v0)}catch(x){e[2](x)}return v1}catch(v2){e[3](v2)}}
+    examples:
+      two:
+        input: "{ value: 1, next: { value: 2 } }"
+        output: new Uint8Array([1, 0, 0, 0, 49, 1, 1, 0, 0, 0, 50, 0])

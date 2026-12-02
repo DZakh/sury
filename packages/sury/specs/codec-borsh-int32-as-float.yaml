@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.schema({ a: S.int32.with(S.borshType, "f32"), b: S.integer.with(S.borshType, "f64") }))'
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ a: number; b: number; }"
+  instantiations: 5968
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ type: "object", properties: { a: { type: "integer", minimum: -2147483648, maximum: 2147483647 }, b: { type: "integer" } }, required: ["a", "b"] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||a.a===b.a&&a.b===b.b
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { a: int32; b: integer; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[4]||e[5](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1=v0.a,v2=v0.b;v1<=2147483647&&v1>=-2147483648&&v1%1==0||e[2](v1);v2%1==0||e[3](v2);return v0}catch(v3){e[6](v3)}}
+    examples:
+      whole:
+        input: new Uint8Array([0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 64])
+        output: "{ a: 1, b: 2 }"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1=v0.a,v2=v0.b;v1<=2147483647&&v1>=-2147483648&&v1%1==0||e[2](v1);v2%1==0||e[3](v2);return v0}catch(v3){e[4](v3)}}
+    examples:
+      whole:
+        input: new Uint8Array([0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 64])
+        output: "{ a: 1, b: 2 }"
+      fraction:
+        input: new Uint8Array([0, 0, 192, 63, 0, 0, 0, 0, 0, 0, 0, 64])
+        error: "Failed at a: Expected int32, received 1.5"
+      integer-fraction:
+        input: new Uint8Array([0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 224, 63])
+        error: "Failed at b: Expected integer, received 0.5"
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      whole:
+        input: "{ a: 1, b: 2 }"
+        output: new Uint8Array([0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 64])

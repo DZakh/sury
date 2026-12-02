@@ -1017,6 +1017,24 @@ export const B_field = (container: Val, location: string, produce: () => Val): v
 export const B_addKey = (objVal: Val, key: string, value: Val): string =>
   `${objVal.v()}[${key}]=${value.i}`;
 
+// The schemas a value's history converts from into `input.e`, the nearest
+// first. A union reaches its target member by member, so a codec a member
+// reaches asks which schema the value came through: protobuf's Any the union,
+// S.borsh the outermost, whose reverse is the schema its decode reads.
+export const B_linksInto = (input: Val): Internal[] => {
+  const stack: (Val | undefined)[] = [input];
+  const seen = new Set<Val>();
+  const links: Internal[] = [];
+  while (stack.length) {
+    const val = stack.pop();
+    if (val === U || seen.has(val)) continue;
+    seen.add(val);
+    if (val.e.to === input.e) links.push(val.e);
+    stack.push(val.prev, val.b);
+  }
+  return links;
+};
+
 export const B_scope = (val: Val): Val => {
   const shouldLink = val.v !== _var;
 

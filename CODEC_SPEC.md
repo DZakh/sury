@@ -315,6 +315,15 @@ S.optional(S.string).with(S.to, S.shape(S.nullable(S.string), (v) => ({ v }))); 
 S.union(["a", "b"]).with(S.to, S.meta(S.union([0, 1]), { description: "x" })); // ❌ "a" has no same-type target variant
 ```
 
+Such a union keeps its members to itself inside another: `S.optional` of it
+holds it whole. Opposite one held the same way, it is a variant of union type,
+and the two convert member to member (`union-optional-described-to-equal-copy`):
+
+```ts
+const AB = () => S.optional(S.union(["a", "b"]).with(S.meta, { description: "d" }));
+AB().with(S.to, AB()); // ✅ "a" -> "a", undefined -> undefined
+```
+
 A transformed source variant matches by its output type, and a transformed
 target variant by its input type - so per-variant conversion is always available
 explicitly:

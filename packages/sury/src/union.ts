@@ -1980,11 +1980,13 @@ const unionResolveToUnion = (
       }
       continue;
     }
+    // A union kept whole inside another, for what describes it, meets one
+    // kept whole on the other side as a union, member to member.
     let sameTyped = targets.filter(
       (targetVariant, t) =>
         targetVariant.type !== neverTag &&
         !unionNeverLink(targetVariant) &&
-        unionSameType(sourceOut, targetVariant) &&
+        (unionSameType(sourceOut, targetVariant) || (sourceOut.type === anyOfTag && targetVariant.type === anyOfTag)) &&
         (covered[t] = true)
     );
     sourceNullish |= tagFlags[sourceOut.type]! & (32 | 16);

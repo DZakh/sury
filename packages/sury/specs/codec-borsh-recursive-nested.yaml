@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.recursive("Outer", (self) => S.schema({ inner: S.recursive("Inner", (inner) => S.schema({ on: S.boolean, next: S.optional(inner) })), next: S.optional(self) })))'
+  input: Uint8Array<ArrayBufferLike>
+  output: unknown
+  instantiations: 9964
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ $ref: "#/$defs/Outer", $defs: { Outer: { type: "object", properties: { inner: { $ref: "#/$defs/Inner" }, next: { $ref: "#/$defs/Outer" } }, required: ["inner"] }, Inner: { type: "object", properties: { on: { type: "boolean" }, next: { $ref: "#/$defs/Inner" } }, required: ["on"] } } }'
+  fromOutputType: "{ inner: { on: boolean; next?: ... | undefined; }; next?: ... | undefined; }"
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Outer. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[3]||e[4](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}e[2](v0);return v0}catch(v1){e[5](v1)}}
+    examples:
+      values:
+        input: new Uint8Array([1, 1, 0, 0, 0])
+        output: "{ inner: { on: true, next: { on: false, next: undefined } }, next: undefined }"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}e[2](v0);return v0}catch(v1){e[3](v1)}}
+    examples:
+      values:
+        input: new Uint8Array([1, 1, 0, 0, 0])
+        output: "{ inner: { on: true, next: { on: false, next: undefined } }, next: undefined }"
+  encode:
+    expression: i=>{try{e[0](i);let v0;try{v0=e[1](i)}catch(x){e[2](x)}return v0}catch(v1){e[3](v1)}}
+    examples:
+      values:
+        input: "{ inner: { on: true, next: { on: false } } }"
+        output: new Uint8Array([1, 1, 0, 0, 0])

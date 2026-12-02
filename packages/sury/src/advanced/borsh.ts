@@ -41,6 +41,7 @@ import {
   B_fail,
   B_invalidOperation,
   B_let,
+  B_linksInto,
   B_next,
   B_refine,
   B_unsupportedDecode,
@@ -68,7 +69,7 @@ const widths: Record<string, number> = { u8: 8, u16: 16, u32: 32, u64: 64, u128:
 
 // @__NO_SIDE_EFFECTS__
 export const borshType = (schema: Internal, type: BorshType): Internal => {
-  const valid = typeof type === "object" ? Number.isInteger(type.length) && type.length >= 0 : type in widths || type === "f32" || type === "f64";
+  const valid = typeof type === "object" ? Number.isInteger(type.length) && type.length >= 0 : Object.hasOwn(widths, type) || type === "f32" || type === "f64";
   if (!valid) {
     return panic(`Invalid Borsh type ${stringify(type)}. Expected an integer or float type name, such as "u64", or { length } for a fixed-size array`);
   }
@@ -142,11 +143,13 @@ const leaf = (schema: Internal, node: Node): Plan => ({ node, wire: wired(schema
 
 // An integer whose wire type holds values the schema doesn't is handed on as a
 // plain number, so the schema's own check runs: S.int32 as u32, a literal.
-const holds = (schema: Internal, node: Node & { k: 0 }): boolean =>
-  !isLiteral(schema) && schema.type !== anyOfTag && (schema.format === "int32" ? (Math.abs(node.w) <= 16 || node.w === -32) : schema.format === "port" ? node.w === 8 || node.w === 16 : true);
+const holds = (schema: Internal, node: Node & { k: 0 | 1 }): boolean =>
+  !isLiteral(schema) &&
+  schema.type !== anyOfTag &&
+  (node.k === 1 ? schema.format === U : schema.format === "int32" ? Math.abs(node.w) <= 16 || node.w === -32 : schema.format === "port" ? node.w === 8 || node.w === 16 : true);
 
-const integer = (schema: Internal, node: Node): Plan =>
-  node.k === 1 || holds(schema, node as Node & { k: 0 }) ? leaf(schema, node) : { node, wire: (node as Node & { k: 0 }).big ? bigint : float };
+const integer = (schema: Internal, node: Node & { k: 0 | 1 }): Plan =>
+  holds(schema, node) ? leaf(schema, node) : { node, wire: node.k === 0 && node.big ? bigint : float };
 
 const planOf = (schema: Internal): Plan => {
   const type = schema.borshType as BorshType | undefined;
@@ -266,7 +269,7 @@ const discriminant = (member: Internal, fail: (why: string) => never): number =>
   return tag;
 };
 
-const number = (schema: Internal, type: string, fail: (why: string) => never): Node => {
+const number = (schema: Internal, type: string, fail: (why: string) => never): Node & { k: 0 | 1 } => {
   const big = schema.type === bigintTag;
   if (type === "f32" || type === "f64") {
     if (big) fail(` as ${type}`);
@@ -307,7 +310,7 @@ const family = (kind: string): string => (kind === "record" ? "object" : kind.st
 // Whether some value fits both members, which then need a literal at a key
 // both hold to tell them apart. A literal fits a member of its own type.
 const overlaps = (a: Shape, b: Shape): boolean =>
-  a.kind === "literal" ? (b.kind === "literal" ? Object.is(a.literal, b.literal) : typeof a.literal === b.kind)
+  a.kind === "literal" ? (b.kind === "literal" ? Object.is(a.literal, b.literal) : a.literal !== null && typeof a.literal === b.kind)
   : b.kind === "literal" ? overlaps(b, a)
   : family(a.kind) === family(b.kind) && (a.kind === b.kind || !a.kind.startsWith("tuple") || !b.kind.startsWith("tuple"));
 
@@ -470,7 +473,7 @@ const readInto = (g: Gen, node: Node, dest: string, vars: string[]): string => {
     }
     case 9: {
       const [l, i, start, end, prevStart, prevEnd, key, value] = [0, 0, 0, 0, 0, 0, 0, 0].map(() => local(g, vars)) as [string, string, string, string, string, string, string, string];
-      return `${l}=${readInt(g, 32, false, vars)};${l}>n-p&&T();${dest}={};${prevStart}=-1;for(${i}=0;${i}<${l};${i}++){${start}=p;${key}=${readInt(g, 32, false, vars)};p+${key}>n&&T();${start}=p;${end}=p+=${key};${prevStart}<0||O(b,${prevStart},${prevEnd},${start},${end});${prevStart}=${start};${prevEnd}=${end};${key}=S(b,${start},${end});try{${readInto(g, node.value, value, vars)}}catch(x){throw at(x,${key})}${key}==="__proto__"?Object.defineProperty(${dest},${key},{value:${value},enumerable:true,writable:true,configurable:true}):${dest}[${key}]=${value}}`;
+      return `${l}=${readInt(g, 32, false, vars)};${l}>n-p&&T();${dest}={};${prevStart}=-1;for(${i}=0;${i}<${l};${i}++){${key}=${readInt(g, 32, false, vars)};p+${key}>n&&T();${start}=p;${end}=p+=${key};${prevStart}<0||O(b,${prevStart},${prevEnd},${start},${end});${prevStart}=${start};${prevEnd}=${end};${key}=S(b,${start},${end});try{${readInto(g, node.value, value, vars)}}catch(x){throw at(x,${key})}${key}==="__proto__"?Object.defineProperty(${dest},${key},{value:${value},enumerable:true,writable:true,configurable:true}):${dest}[${key}]=${value}}`;
     }
     case 10: {
       const tag = local(g, vars);
@@ -492,7 +495,9 @@ const refFn = (g: Gen, ref: Internal, prefix: string, body: (g: Gen, node: Node)
   let name = g.refs.get(definition);
   if (name === U) {
     g.refs.set(definition, (name = `${prefix}${g.refs.size}`));
-    g.fns += body(g, plan(definition).node).replace("function", `function ${name}`);
+    // Built before it is appended: a definition it holds appends its own.
+    const fn = body(g, plan(definition).node).replace("function", `function ${name}`);
+    g.fns += fn;
   }
   return name;
 };
@@ -600,7 +605,7 @@ const writeHelpers = {
   K: byKey,
   F: fail,
   at,
-  f32: (value: number): boolean => Math.abs(value) <= 3.4028234663852886e38 || !Number.isFinite(value),
+  f32: (value: number): boolean => Number.isFinite(Math.fround(value)) || !Number.isFinite(value),
 };
 
 const intRange = (w: number, big: boolean): [string, string] => {
@@ -724,35 +729,19 @@ const planned = (input: Val, schema: Internal): Plan | undefined => {
 const isBytes = (schema: Internal): boolean =>
   schema.class === Uint8Array || (schema.class as Function).prototype instanceof Uint8Array;
 
-// A union converts into its target member by member, and an enum's tag is
-// which member: the union's own writer picks it again from the value. The
-// outermost, since `S.optional` of an enum with explicit discriminants keeps
-// that enum as a union inside its own.
-const convertingUnion = (input: Val): Internal | undefined => {
-  const stack: (Val | undefined)[] = [input];
-  const seen = new Set<Val>();
-  let union: Internal | undefined;
-  while (stack.length) {
-    const val = stack.pop();
-    if (val === U || seen.has(val)) continue;
-    seen.add(val);
-    if (val.e.type === anyOfTag && val.e.to === input.e) union = val.e;
-    stack.push(val.prev, val.b);
-  }
-  return union;
-};
-
 const borshDecoder = (input: Val): Val => {
   const sourceTagFlag = tagFlags[input.s.type]!;
   if (sourceTagFlag & 1) return instanceDecoder(input);
-  const union = convertingUnion(input);
-  if (union === U && sourceTagFlag & 8192) return isBytes(input.s) ? B_refine(input, input.e) : B_unsupportedDecode(input, input.s, input.e);
-  // The union met here is the encode's, reversed: the schema a decode plans
-  // from is its reverse, and each member's value reaches the writer as that
-  // schema's input side.
+  // The value reaches the writer as the input side of the reverse of what it
+  // converts from, which is the schema a decode of the same bytes reads: the
+  // val's own schema is what the conversion rebuilt, without `S.borshType`.
+  // A union reaches it member by member, and the writer picks the member again.
+  const links = B_linksInto(input);
+  const from = links[links.length - 1];
+  if (from?.type !== anyOfTag && sourceTagFlag & 8192) return isBytes(input.s) ? B_refine(input, input.e) : B_unsupportedDecode(input, input.s, input.e);
   let source = input.s;
-  if (union !== U) {
-    const own = copySchema(union);
+  if (from !== U) {
+    const own = copySchema(from);
     delete own.to;
     source = reverse(own);
   }

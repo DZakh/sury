@@ -8,10 +8,10 @@ export type Int = "u8" | "u16" | "u32" | "u64" | "u128" | "i8" | "i16" | "i32" |
 export type Field = [name: string, shape: Shape];
 export type Variant = { name: string; fields?: Field[] };
 export type Shape =
-  | { t: "int"; w: Int; big: boolean }
+  | { t: "int"; w: Int; big: boolean; link?: boolean } // link: converted with S.to after the wire type
   | { t: "float"; w: 32 | 64 }
   | { t: "bool" }
-  | { t: "string" }
+  | { t: "string"; refined?: boolean }
   | { t: "bytes"; n?: number }
   | { t: "unit" }
   | { t: "vec"; item: Shape; n?: number }
@@ -19,7 +19,8 @@ export type Shape =
   | { t: "struct"; fields: Field[] }
   | { t: "option"; some: Shape }
   | { t: "enum"; variants: Variant[]; tags?: number[] }
-  | { t: "map"; value: Shape };
+  | { t: "map"; value: Shape }
+  | { t: "rec"; value: Shape }; // S.recursive: { value, next?: itself }
 
 export type Random = { int: (max: number) => number; pick: <T>(items: readonly T[]) => T; chance: (p: number) => boolean };
 
@@ -52,21 +53,22 @@ export const shape = (r: Random, depth = 0): Shape => {
       case 0:
       case 1: {
         const w = r.pick(ints);
-        return { t: "int", w, big: bitsOf(w) > 32 ? w.endsWith("128") || r.chance(0.7) : r.chance(0.2) };
+        const big = bitsOf(w) > 32 ? w.endsWith("128") || r.chance(0.7) : r.chance(0.2);
+        return { t: "int", w, big, link: r.chance(0.25) };
       }
       case 2:
         return { t: "float", w: r.pick([32, 64] as const) };
       case 3:
         return { t: "bool" };
       case 4:
-        return { t: "string" };
+        return { t: "string", refined: r.chance(0.3) };
       case 5:
         return { t: "bytes", n: r.chance(0.3) ? r.int(5) : undefined };
       default:
         return { t: "unit" };
     }
   }
-  switch (r.int(6)) {
+  switch (r.int(7)) {
     case 0: {
       let item = shape(r, depth + 1);
       while (zeroSized(item)) item = shape(r, depth + 1);
@@ -94,8 +96,10 @@ export const shape = (r: Random, depth = 0): Shape => {
       const tags = explicit ? [...new Set(Array.from({ length: count * 3 }, () => r.int(256)))].slice(0, count) : undefined;
       return tags && tags.length === count ? { t: "enum", variants, tags } : { t: "enum", variants };
     }
-    default:
+    case 5:
       return { t: "map", value: shape(r, depth + 1) };
+    default:
+      return { t: "rec", value: shape(r, depth + 1) };
   }
 };
 
@@ -103,14 +107,18 @@ const typed = (schema: S.Schema<unknown, unknown>, type: S.BorshType) => schema.
 
 export const sury = (shape: Shape): S.Schema<unknown, unknown> => {
   switch (shape.t) {
-    case "int":
-      return typed((shape.big ? S.bigint : S.number) as S.Schema<unknown, unknown>, shape.w);
+    case "int": {
+      // A link reads the wire type, then converts: a bigint to its digits, a
+      // number to a plain number past the integer check.
+      const wire = typed((shape.big ? S.bigint : shape.link ? S.integer : S.number) as S.Schema<unknown, unknown>, shape.w);
+      return shape.link ? (wire.with(S.to, (shape.big ? S.string : S.number) as S.Schema<unknown, unknown>) as S.Schema<unknown, unknown>) : wire;
+    }
     case "float":
       return shape.w === 32 ? typed(S.number as S.Schema<unknown, unknown>, "f32") : (S.number as S.Schema<unknown, unknown>);
     case "bool":
       return S.boolean as S.Schema<unknown, unknown>;
     case "string":
-      return S.string as S.Schema<unknown, unknown>;
+      return (shape.refined ? S.string.with(S.maxLength, 100000) : S.string) as S.Schema<unknown, unknown>;
     case "bytes":
       return shape.n === undefined ? (S.uint8Array as S.Schema<unknown, unknown>) : typed(S.uint8Array as S.Schema<unknown, unknown>, { length: shape.n });
     case "unit":
@@ -137,6 +145,10 @@ export const sury = (shape: Shape): S.Schema<unknown, unknown> => {
     }
     case "map":
       return S.record(sury(shape.value)) as S.Schema<unknown, unknown>;
+    case "rec": {
+      const value = sury(shape.value);
+      return S.recursive("Rec", (self) => S.schema({ value, next: S.optional(self) })) as S.Schema<unknown, unknown>;
+    }
   }
 };
 
@@ -157,12 +169,21 @@ const randomBig = (r: Random, bits: number, signed: boolean): bigint => {
   return min + (value % (max - min));
 };
 
+const converts = (shape: Shape): boolean =>
+  (shape.t === "int" && !!shape.link) ||
+  (shape.t === "vec" && converts(shape.item)) ||
+  (shape.t === "tuple" && shape.items.some(converts)) ||
+  (shape.t === "struct" && shape.fields.some(([, field]) => converts(field))) ||
+  (shape.t === "option" && converts(shape.some)) ||
+  (shape.t === "enum" && shape.variants.some((variant) => variant.fields?.some(([, field]) => converts(field)))) ||
+  ((shape.t === "map" || shape.t === "rec") && converts(shape.value));
+
 export const value = (r: Random, shape: Shape): unknown => {
   switch (shape.t) {
     case "int": {
       const bits = bitsOf(shape.w);
       const signed = shape.w.startsWith("i");
-      if (shape.big) return randomBig(r, bits, signed);
+      if (shape.big) return shape.link ? `${randomBig(r, bits, signed)}` : randomBig(r, bits, signed);
       if (bits === 64) return r.pick(signed ? [0, -1, 9007199254740991, -9007199254740991, 42] : [0, 1, 9007199254740991, 4294967296]);
       return Number(randomBig(r, bits, signed));
     }
@@ -192,11 +213,19 @@ export const value = (r: Random, shape: Shape): unknown => {
       return { kind, ...Object.fromEntries(variant.fields.map(([name, field]) => [name, value(r, field)])) };
     }
     case "map": {
-      const entries = Array.from({ length: r.int(4) }, () => [r.pick(strings), value(r, shape.value)]);
+      // A record whose values convert drops a key named __proto__ before the
+      // codec sees it, a core bug recorded in specs/record-proto-key-converted.
+      const keys = converts(shape.value) ? strings.filter((key) => key !== "__proto__") : strings;
+      const entries = Array.from({ length: r.int(4) }, () => [r.pick(keys), value(r, shape.value)]);
       // Defined, so `__proto__` is a key like any other.
       const map: Record<string, unknown> = {};
       for (const [key, item] of entries) Object.defineProperty(map, key as string, { value: item, enumerable: true, writable: true, configurable: true });
       return map;
+    }
+    case "rec": {
+      const node: { value: unknown; next?: unknown } = { value: value(r, shape.value), next: undefined };
+      if (r.chance(0.5)) node.next = value(r, shape);
+      return node;
     }
   }
 };
@@ -250,6 +279,8 @@ export const js = (shape: Shape): unknown => {
       const value = js(shape.value);
       return value === undefined ? undefined : { map: { key: "string", value } };
     }
+    case "rec":
+      return undefined;
   }
 };
 
@@ -264,7 +295,7 @@ const byCodePoint = (a: string, b: string): number => {
 export const jsValue = (shape: Shape, v: unknown): unknown => {
   switch (shape.t) {
     case "int":
-      return bitsOf(shape.w) > 32 ? BigInt(v as number) : Number(v);
+      return bitsOf(shape.w) > 32 ? BigInt(v as number | string) : Number(v);
     case "bytes":
       return Array.from(v as Uint8Array);
     case "vec":
@@ -291,8 +322,6 @@ export const jsValue = (shape: Shape, v: unknown): unknown => {
 
 export const describe = (shape: Shape): string => {
   switch (shape.t) {
-    case "int":
-      return shape.big ? `${shape.w}n` : shape.w;
     case "float":
       return `f${shape.w}`;
     case "bytes":
@@ -311,6 +340,10 @@ export const describe = (shape: Shape): string => {
       return `enum${shape.tags ? `[${shape.tags.join(",")}]` : ""} { ${shape.variants.map((variant) => (variant.fields ? `${variant.name} { ${variant.fields.map(([name, field]) => `${name}: ${describe(field)}`).join(", ")} }` : variant.name)).join(", ")} }`;
     case "map":
       return `HashMap<String, ${describe(shape.value)}>`;
+    case "rec":
+      return `Rec<${describe(shape.value)}>`;
+    case "int":
+      return `${shape.big ? `${shape.w}n` : shape.w}${shape.link ? "->" : ""}`;
     default:
       return shape.t;
   }

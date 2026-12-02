@@ -37,18 +37,21 @@ const rust = (s: Shape, decls: string[], prefix: string): string => {
     case "tuple":
       return `(${s.items.map((item, idx) => rust(item, decls, `${prefix}T${idx}`)).join(", ")},)`;
     case "struct":
-      decls.push(`#[derive(BorshSerialize, BorshDeserialize)] struct ${prefix} { ${named(s.fields, prefix)} }`);
+      decls.push(`#[derive(BorshSerialize, BorshDeserialize, Clone)] struct ${prefix} { ${named(s.fields, prefix)} }`);
       return prefix;
     case "option":
       return `Option<${rust(s.some, decls, `${prefix}O`)}>`;
     case "enum": {
       const variants = s.variants.map((variant, idx) => `${variant.name}${variant.fields ? ` { ${named(variant.fields, `${prefix}_${variant.name}`)} }` : ""}${s.tags ? ` = ${s.tags[idx]}` : ""}`);
       const attrs = s.tags ? "#[borsh(use_discriminant = true)] #[repr(u8)] " : "";
-      decls.push(`#[derive(BorshSerialize, BorshDeserialize)] ${attrs}enum ${prefix} { ${variants.join(", ")} }`);
+      decls.push(`#[derive(BorshSerialize, BorshDeserialize, Clone)] ${attrs}enum ${prefix} { ${variants.join(", ")} }`);
       return prefix;
     }
     case "map":
       return `BTreeMap<String, ${rust(s.value, decls, `${prefix}V`)}>`;
+    case "rec":
+      decls.push(`#[derive(BorshSerialize, BorshDeserialize, Clone)] struct ${prefix} { value: ${rust(s.value, decls, `${prefix}V`)}, next: Option<Box<${prefix}>> }`);
+      return prefix;
   }
 };
 
