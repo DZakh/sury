@@ -45,6 +45,7 @@ import {
   _notVarAtParent,
   _var,
   B_addKey,
+  B_setDynamicKey,
   B_addObjectField,
   B_asyncVal,
   B_child,
@@ -614,9 +615,7 @@ export const objectDecoder = (unknownInput: Val): Val => {
       const wrap = collects ? B_child(input.g, emit) : (emit(), U);
       const code = itemOutput.t!
         ? itemMerge +
-          (settles
-            ? `${output2.v()}[${keyVar}]=${B_settle(output2, itemOutput)}`
-            : B_addKey(output2, keyVar, itemOutput))
+          B_setDynamicKey(output2, keyVar, settles ? B_settle(output2, itemOutput) : itemOutput.i)
         : input.g.t + input.g.j === failCountBefore
           ? ""
           : itemMerge;

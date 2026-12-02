@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.borsh.with(S.to, S.union([S.string, S.int32]).with(S.refine, (v) => v !== "bad"))
+  input: Uint8Array<ArrayBufferLike>
+  output: string | number
+  instantiations: 5702
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ anyOf: [{ type: "string" }, { type: "integer", minimum: -2147483648, maximum: 2147483647 }] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare string | int32. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[5]||e[6](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}(typeof v0==="string"||typeof v0==="number"&&v0==v0&&v0<=2147483647&&v0>=-2147483648&&v0%1==0)||e[4](v0);e[2](v0)||e[3](v0);return v0}catch(v1){e[7](v1)}}
+    examples:
+      string:
+        input: new Uint8Array([0, 1, 0, 0, 0, 120])
+        output: '"x"'
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}(typeof v0==="string"||typeof v0==="number"&&v0==v0&&v0<=2147483647&&v0>=-2147483648&&v0%1==0)||e[4](v0);e[2](v0)||e[3](v0);return v0}catch(v1){e[5](v1)}}
+    examples:
+      string:
+        input: new Uint8Array([0, 1, 0, 0, 0, 120])
+        output: '"x"'
+      int:
+        input: new Uint8Array([1, 5, 0, 0, 0])
+        output: "5"
+      refused:
+        input: new Uint8Array([0, 3, 0, 0, 0, 98, 97, 100])
+        error: Refinement failed
+  encode:
+    expression: i=>{try{for(;;){if(typeof i==="string"){e[0](i)||e[3](i);let v0;try{v0=e[1](i)}catch(x){e[2](x)}i=v0;break}if(typeof i==="number"&&i==i){e[0](i)||e[6](i);let v1;try{v1=e[4](i)}catch(x){e[5](x)}i=v1;break}throw e[7](i)}return i}catch(v2){e[8](v2)}}
+    examples:
+      int:
+        input: "5"
+        output: new Uint8Array([1, 5, 0, 0, 0])
+      refused:
+        input: '"bad"'
+        error: Refinement failed

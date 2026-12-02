@@ -6,9 +6,9 @@ ts:
   instantiations: 8373
 jsonSchema:
   input: Expected JSON, received Uint8Array
-  output: '{ anyOf: [{ type: "object", properties: { kind: { type: "string", const: "a" }, v: { type: "number" } }, additionalProperties: false, required: ["kind", "v"] }, { type: "object", properties: { kind: { type: "string", const: "b" }, v: { type: "number" } }, required: ["kind", "v"] }] }'
+  output: '{ anyOf: [{ type: "object", properties: { kind: { type: "string", const: "a" }, v: { type: "number" } }, additionalProperties: false, required: ["kind", "v"] }, { type: "object", properties: { kind: { type: "string", const: "b" }, v: { type: "number" } }, additionalProperties: false, required: ["kind", "v"] }] }'
   openapi-3.0:
-    output: '{ anyOf: [{ type: "object", properties: { kind: { type: "string", enum: ["a"] }, v: { type: "number" } }, additionalProperties: false, required: ["kind", "v"] }, { type: "object", properties: { kind: { type: "string", enum: ["b"] }, v: { type: "number" } }, required: ["kind", "v"] }] }'
+    output: '{ anyOf: [{ type: "object", properties: { kind: { type: "string", enum: ["a"] }, v: { type: "number" } }, additionalProperties: false, required: ["kind", "v"] }, { type: "object", properties: { kind: { type: "string", enum: ["b"] }, v: { type: "number" } }, additionalProperties: false, required: ["kind", "v"] }] }'
 isEqual:
   input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
   output: (a,b)=>a===b||(a.kind==="a"?b.kind==="a"&&a.v===b.v:b.kind==="b"&&a.v===b.v)
@@ -20,13 +20,13 @@ vs:
     _skip: todo(#…)
 operations:
   parse:
-    expression: i=>{try{i instanceof e[4]||e[5](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind==="a"){let v2=v0.v;let v1=+v2;v1==v1&&(v1||v2.trim())||e[2](v2);v0={kind:"a",v:v1};break}if(v0.kind==="b")break;throw e[3](v0)}}else{throw e[3](v0)}return v0}catch(v3){e[6](v3)}}
+    expression: i=>{try{i instanceof e[6]||e[7](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind==="a"){let v2=v0.v;typeof v2==="string"||e[3](v2);let v1=+v2;v1==v1&&(v1||v2.trim())||e[2](v2);v0={kind:v0.kind,v:v1};break}if(v0.kind==="b"){let v3=v0.v;typeof v3==="number"&&v3==v3||e[4](v3);v0={kind:v0.kind,v:v3};break}throw e[5](v0)}}else{throw e[5](v0)}return v0}catch(v4){e[8](v4)}}
     examples:
       a:
         input: new Uint8Array([0, 1, 0, 0, 0, 53])
         output: '{ kind: "a", v: 5 }'
   decode:
-    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind==="a"){let v2=v0.v;let v1=+v2;v1==v1&&(v1||v2.trim())||e[2](v2);v0={kind:"a",v:v1};break}if(v0.kind==="b")break;throw e[3](v0)}}else{throw e[3](v0)}return v0}catch(v3){e[4](v3)}}
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind==="a"){let v2=v0.v;typeof v2==="string"||e[3](v2);let v1=+v2;v1==v1&&(v1||v2.trim())||e[2](v2);v0={kind:v0.kind,v:v1};break}if(v0.kind==="b"){let v3=v0.v;typeof v3==="number"&&v3==v3||e[4](v3);v0={kind:v0.kind,v:v3};break}throw e[5](v0)}}else{throw e[5](v0)}return v0}catch(v4){e[6](v4)}}
     examples:
       a:
         input: new Uint8Array([0, 1, 0, 0, 0, 53])

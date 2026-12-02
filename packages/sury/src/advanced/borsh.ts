@@ -33,6 +33,7 @@ import {
   U,
   undefinedTag,
   type Val,
+  unknown,
 } from "../base";
 import {
   _var,
@@ -237,12 +238,11 @@ const planOf = (schema: Internal): Plan => {
     const noneTag = schema.has![undefinedTag] ? undefinedTag : nullTag;
     const none = tags !== U ? [] : anyOf.filter((member) => member.type === noneTag);
     const rest = anyOf.filter((member) => !none.includes(member));
+    // A union with anything to check or convert is parsed whole from what the
+    // reader built: converting a copy of it to it would be a union to union
+    // conversion, which pairs members by type and can pick another's.
     const members = (union: Internal, plans: Plan[]): Internal =>
-      wired(union, plans.map((member, idx) => [member, union.anyOf![idx]!]), (mut) => {
-        mut.anyOf = plans.map((member) => member.wire);
-        mut.has = {};
-        for (const member of mut.anyOf) setHas(mut.has, member);
-      });
+      union.refiner === U && union.inputRefiner === U && union.to === U && plans.every((member, idx) => member.wire === union.anyOf![idx]) ? union : unknown;
     if (none.length) {
       // `S.optional(S.union([a, b]))` flattens to one union: what is left of it
       // is the enum the Option holds, planned member by member as written.
@@ -321,7 +321,7 @@ const overlaps = (a: Shape, b: Shape): boolean =>
 const testsOf = (members: Internal[], fail: (why: string) => never): MemberCondition[] => {
   const shapes = members.map(shapeOf);
   return shapes.map((shape, idx) => {
-    if (shape.kind === "ref") fail(`. An S.recursive enum member can't be told from the others. Hold it in an object with a literal beside it`);
+    if (shape.kind === "ref") fail(`. Member ${idx}, a union or S.recursive schema, can't be told from the others. Hold it in an object with a literal beside it`);
     const keys = new Set<string>();
     shapes.forEach((other, otherIdx) => {
       if (otherIdx === idx || !overlaps(shape, other)) return;
@@ -726,6 +726,8 @@ const planned = (input: Val, schema: Internal): Plan | undefined => {
   }
 };
 
+const leaves = (schema: Internal): number => (schema.anyOf ? schema.anyOf.reduce((count, member) => count + leaves(member), 0) : 1);
+
 const isBytes = (schema: Internal): boolean =>
   schema.class === Uint8Array || (schema.class as Function).prototype instanceof Uint8Array;
 
@@ -736,8 +738,11 @@ const borshDecoder = (input: Val): Val => {
   // converts from, which is the schema a decode of the same bytes reads: the
   // val's own schema is what the conversion rebuilt, without `S.borshType`.
   // A union reaches it member by member, and the writer picks the member again.
-  const links = B_linksInto(input);
-  const from = links[links.length - 1];
+  const links = B_linksInto(input, true);
+  const unions = links.filter((link) => link.type === anyOfTag);
+  // The outermost union, which holds the most members: an Option of an enum
+  // is one union around another.
+  const from = unions.length ? unions.reduce((best, union) => (leaves(union) > leaves(best) ? union : best)) : links[0];
   if (from?.type !== anyOfTag && sourceTagFlag & 8192) return isBytes(input.s) ? B_refine(input, input.e) : B_unsupportedDecode(input, input.s, input.e);
   let source = input.s;
   if (from !== U) {

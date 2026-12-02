@@ -1017,11 +1017,20 @@ export const B_field = (container: Val, location: string, produce: () => Val): v
 export const B_addKey = (objVal: Val, key: string, value: Val): string =>
   `${objVal.v()}[${key}]=${value.i}`;
 
-// The schemas a value's history converts from into `input.e`, the nearest
-// first. A union reaches its target member by member, so a codec a member
-// reaches asks which schema the value came through: protobuf's Any the union,
-// S.borsh the outermost, whose reverse is the schema its decode reads.
-export const B_linksInto = (input: Val): Internal[] => {
+// A dict's key comes from the value, and assigning one named `__proto__` would
+// set the rebuilt object's prototype rather than add the key: a computed key in
+// a literal is always an own property.
+export const B_setDynamicKey = (objVal: Val, key: string, value: string): string => {
+  const object = objVal.v();
+  return `${key}==="__proto__"?${object}={...${object},[${key}]:${value}}:${object}[${key}]=${value}`;
+};
+
+// The schemas a value's history converts from into `input.e`. A union reaches
+// its target member by member, so a codec a member reaches asks which schema
+// the value came through: protobuf's Any the union, S.borsh the whole union.
+// `through` follows each schema's links too, which finds a union another
+// union converted into on the way, whose members each carry the link.
+export const B_linksInto = (input: Val, through?: boolean): Internal[] => {
   const stack: (Val | undefined)[] = [input];
   const seen = new Set<Val>();
   const links: Internal[] = [];
@@ -1029,7 +1038,9 @@ export const B_linksInto = (input: Val): Internal[] => {
     const val = stack.pop();
     if (val === U || seen.has(val)) continue;
     seen.add(val);
-    if (val.e.to === input.e) links.push(val.e);
+    for (let schema: Internal | undefined = val.e; schema !== U && schema !== input.e; schema = through ? schema.to : U) {
+      if (schema.to === input.e) links.push(schema);
+    }
     stack.push(val.prev, val.b);
   }
   return links;

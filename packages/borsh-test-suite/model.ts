@@ -17,8 +17,8 @@ export type Shape =
   | { t: "vec"; item: Shape; n?: number }
   | { t: "tuple"; items: Shape[] }
   | { t: "struct"; fields: Field[] }
-  | { t: "option"; some: Shape }
-  | { t: "enum"; variants: Variant[]; tags?: number[] }
+  | { t: "option"; some: Shape; swap?: boolean } // swap: null on the wire side, undefined after S.to
+  | { t: "enum"; variants: Variant[]; tags?: number[]; refined?: boolean }
   | { t: "map"; value: Shape }
   | { t: "rec"; value: Shape }; // S.recursive: { value, next?: itself }
 
@@ -82,7 +82,9 @@ export const shape = (r: Random, depth = 0): Shape => {
       // Option directly inside Option is S.optional of S.optional, one union.
       let some = shape(r, depth + 1);
       while (some.t === "option") some = shape(r, depth + 1);
-      return { t: "option", some };
+      // S.nullable(T).with(S.to, S.optional(T)) is refused by the core where T
+      // converts, is recursive or is a refined union, whatever the target.
+      return { t: "option", some, swap: some.t !== "unit" && some.t !== "rec" && !(some.t === "enum" && some.refined) && !converts(some) && r.chance(0.25) };
     }
     case 4: {
       const count = 1 + r.int(4);
@@ -94,7 +96,8 @@ export const shape = (r: Random, depth = 0): Shape => {
       const explicit = count === 1 || r.chance(0.25);
       if (count === 1) variants[0]!.fields ??= [];
       const tags = explicit ? [...new Set(Array.from({ length: count * 3 }, () => r.int(256)))].slice(0, count) : undefined;
-      return tags && tags.length === count ? { t: "enum", variants, tags } : { t: "enum", variants };
+      const refined = r.chance(0.2);
+      return tags && tags.length === count ? { t: "enum", variants, tags, refined } : { t: "enum", variants, refined };
     }
     case 5:
       return { t: "map", value: shape(r, depth + 1) };
@@ -132,7 +135,7 @@ export const sury = (shape: Shape): S.Schema<unknown, unknown> => {
     case "struct":
       return S.schema(Object.fromEntries(shape.fields.map(([name, field]) => [name, sury(field)]))) as S.Schema<unknown, unknown>;
     case "option":
-      return S.optional(sury(shape.some)) as S.Schema<unknown, unknown>;
+      return (shape.swap ? S.nullable(sury(shape.some)).with(S.to, S.optional(sury(shape.some))) : S.optional(sury(shape.some))) as S.Schema<unknown, unknown>;
     case "enum": {
       const members = shape.variants.map((variant, idx) => {
         const kind = shape.tags ? shape.tags[idx] : variant.name;
@@ -140,7 +143,8 @@ export const sury = (shape: Shape): S.Schema<unknown, unknown> => {
         return S.schema({ kind, ...Object.fromEntries(variant.fields.map(([name, field]) => [name, sury(field)])) });
       });
       if (members.length === 1) return typed(members[0] as S.Schema<unknown, unknown>, "u8");
-      const union = S.union(members) as S.Schema<unknown, unknown>;
+      let union = S.union(members) as S.Schema<unknown, unknown>;
+      if (shape.refined) union = union.with(S.refine, () => true) as S.Schema<unknown, unknown>;
       return shape.tags ? typed(union, "u8") : union;
     }
     case "map":
@@ -174,7 +178,7 @@ const converts = (shape: Shape): boolean =>
   (shape.t === "vec" && converts(shape.item)) ||
   (shape.t === "tuple" && shape.items.some(converts)) ||
   (shape.t === "struct" && shape.fields.some(([, field]) => converts(field))) ||
-  (shape.t === "option" && converts(shape.some)) ||
+  (shape.t === "option" && (!!shape.swap || converts(shape.some))) ||
   (shape.t === "enum" && shape.variants.some((variant) => variant.fields?.some(([, field]) => converts(field)))) ||
   ((shape.t === "map" || shape.t === "rec") && converts(shape.value));
 
@@ -213,10 +217,7 @@ export const value = (r: Random, shape: Shape): unknown => {
       return { kind, ...Object.fromEntries(variant.fields.map(([name, field]) => [name, value(r, field)])) };
     }
     case "map": {
-      // A record whose values convert drops a key named __proto__ before the
-      // codec sees it, a core bug recorded in specs/record-proto-key-converted.
-      const keys = converts(shape.value) ? strings.filter((key) => key !== "__proto__") : strings;
-      const entries = Array.from({ length: r.int(4) }, () => [r.pick(keys), value(r, shape.value)]);
+      const entries = Array.from({ length: r.int(4) }, () => [r.pick(strings), value(r, shape.value)]);
       // Defined, so `__proto__` is a key like any other.
       const map: Record<string, unknown> = {};
       for (const [key, item] of entries) Object.defineProperty(map, key as string, { value: item, enumerable: true, writable: true, configurable: true });
@@ -335,9 +336,9 @@ export const describe = (shape: Shape): string => {
     case "struct":
       return `{ ${shape.fields.map(([name, field]) => `${name}: ${describe(field)}`).join(", ")} }`;
     case "option":
-      return `Option<${describe(shape.some)}>`;
+      return `Option${shape.swap ? "~" : ""}<${describe(shape.some)}>`;
     case "enum":
-      return `enum${shape.tags ? `[${shape.tags.join(",")}]` : ""} { ${shape.variants.map((variant) => (variant.fields ? `${variant.name} { ${variant.fields.map(([name, field]) => `${name}: ${describe(field)}`).join(", ")} }` : variant.name)).join(", ")} }`;
+      return `enum${shape.tags ? `[${shape.tags.join(",")}]` : ""}${shape.refined ? "!" : ""} { ${shape.variants.map((variant) => (variant.fields ? `${variant.name} { ${variant.fields.map(([name, field]) => `${name}: ${describe(field)}`).join(", ")} }` : variant.name)).join(", ")} }`;
     case "map":
       return `HashMap<String, ${describe(shape.value)}>`;
     case "rec":

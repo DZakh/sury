@@ -82,7 +82,8 @@ import { nestedLoc, never_, parse, typeCheckCond } from "./parse";
 
 // The spec's "same type": tags match, including the class for instances and the
 // format for formatted primitives. A schema with no tag of its own to compare
-// (a union treated as a normal schema, a recursive ref) matches only itself.
+// (a union treated as a normal schema, a recursive ref) matches only itself,
+// but for two unions kept whole inside others (`unionResolveToUnion`).
 const unionRuntimeSame = (a: Internal, b: Internal): boolean =>
   a.type === b.type && a.class === b.class;
 
