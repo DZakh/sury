@@ -595,7 +595,7 @@ export const uint8Array: Schema<Uint8Array, Uint8Array>;
 /**
  * An `ArrayBuffer` of its own. Converting bytes to it takes ownership: a view
  * that covers its whole buffer hands that buffer over, any other view (a
- * `Buffer` from Node's pool, an `S.protobuf` result) is copied to size.
+ * `Buffer` from Node's pool, an `S.protobuf` or `S.borsh` result) is copied to size.
  */
 export const arrayBuffer: Schema<ArrayBuffer, ArrayBuffer>;
 /**

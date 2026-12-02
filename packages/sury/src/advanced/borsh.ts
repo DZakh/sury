@@ -521,13 +521,17 @@ const reader = (node: Node): Reader => {
   return found;
 };
 
-// Writes go to one buffer, grown in place and copied out at the end; a write
-// that starts while another is under way (a getter encoding) gets its own.
-type Sink = { b: Uint8Array; d: DataView; busy: boolean };
-const shared: Sink = /* @__PURE__ */ (() => {
-  const b = new Uint8Array(1024);
-  return { b, d: new DataView(b.buffer), busy: false };
-})();
+// Messages are written back to back into one slab and handed out as views of
+// it, as protobuf.ts's Writer does: a fresh typed array per message costs more
+// than encoding a small one. `base` is where the next message starts. A write
+// that starts while another is under way (a getter encoding) gets a slab of
+// its own.
+type Sink = { b: Uint8Array; d: DataView; base: number; busy: boolean };
+const slab = (): Sink => {
+  const b = new Uint8Array(8192);
+  return { b, d: new DataView(b.buffer), base: 0, busy: false };
+};
+const shared: Sink = /* @__PURE__ */ slab();
 
 const grow = (s: Sink, p: number, need: number): void => {
   const b = new Uint8Array(Math.max(s.b.length * 2, p + need));
@@ -589,6 +593,7 @@ const byKey = (a: string, b: string): number => {
 
 const writeHelpers = {
   s: shared,
+  N: slab,
   G: grow,
   E: expected,
   W: writeString,
@@ -684,7 +689,7 @@ const writer = (node: Node): Writer => {
     const code = writeFrom(g, node, "x", g.vars);
     // `p`, `b` and `d` are the cursor, buffer and its view, shared with the
     // functions of recursive definitions; a nested write saves them.
-    const body = `let p,b,d;${g.fns}return function(x){let ${["_", ...g.vars].join(",")},t=s,q=p,c=b,a=d;if(s.busy){s={b:new Uint8Array(64),busy:false};s.d=new DataView(s.b.buffer)}s.busy=true;p=0;b=s.b;d=s.d;try{${code}return b.slice(0,p)}finally{s.busy=false;s=t;p=q;b=c;d=a}}`;
+    const body = `let p,b,d;${g.fns}return function(x){let ${["_", ...g.vars].join(",")},t=s,q=p,c=b,a=d,o;if(s.busy||s.b.length-s.base<1024)s.busy?s=N():Object.assign(s,N());s.busy=true;o=p=s.base;b=s.b;d=s.d;try{${code}s.base=p;return b.subarray(o,p)}finally{s.busy=false;s=t;p=q;b=c;d=a}}`;
     found = new Function(...Object.keys(writeHelpers), body)(...Object.values(writeHelpers)) as Writer;
     writers.set(node, found);
   }
