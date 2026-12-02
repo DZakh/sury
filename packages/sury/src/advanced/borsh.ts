@@ -561,9 +561,10 @@ const reader = (node: Node): Reader => {
 
 // Messages are written back to back into one slab and handed out as views of
 // it, as protobuf.ts's Writer does: a fresh typed array per message costs more
-// than encoding a small one. `base` is where the next message starts. A write
-// that starts while another is under way (a getter encoding) gets a slab of
-// its own.
+// than encoding a small one. `base` is where the next message starts. A slab
+// grown for a large message is left to it, so a small one after it doesn't
+// keep it alive. A write that starts while another is under way (a getter
+// encoding) gets a slab of its own.
 type Sink = { b: Uint8Array; d: DataView; base: number; busy: boolean };
 const slab = (): Sink => {
   const b = new Uint8Array(8192);
@@ -728,7 +729,7 @@ const writer = (node: Node): Writer => {
     // `p`, `b`, `d` and `h` are the cursor, buffer, its view and the nesting
     // depth, shared with the functions of recursive definitions; a nested
     // write saves them. Writing stops at the depth reading does.
-    const body = `let p,b,d,h;${g.fns}return function(x){let ${["_", ...g.vars].join(",")},t=s,q=p,c=b,a=d,k=h,o;if(s.busy||s.b.length-s.base<1024)s.busy?s=N():Object.assign(s,N());s.busy=true;o=p=s.base;b=s.b;d=s.d;h=0;try{${code}s.base=p;return b.subarray(o,p)}finally{s.busy=false;s=t;p=q;b=c;d=a;h=k}}`;
+    const body = `let p,b,d,h;${g.fns}return function(x){let ${["_", ...g.vars].join(",")},t=s,q=p,c=b,a=d,k=h,o;if(s.busy||s.b.length-s.base<1024||s.b.length>8192)s.busy?s=N():Object.assign(s,N());s.busy=true;o=p=s.base;b=s.b;d=s.d;h=0;try{${code}s.base=p;return b.subarray(o,p)}finally{s.busy=false;s=t;p=q;b=c;d=a;h=k}}`;
     found = new Function(...Object.keys(writeHelpers), body)(...Object.values(writeHelpers)) as Writer;
     writers.set(node, found);
   }

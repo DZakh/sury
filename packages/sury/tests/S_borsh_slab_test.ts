@@ -28,10 +28,11 @@ test("an encode inside a getter of another encode writes its own bytes", () => {
   expect(S.decodeOrThrow(S.borsh, Message)(inner!)).toEqual({ id: 8, name: "in" });
 });
 
-test("a message larger than the slab grows it", () => {
+test("a message larger than the slab grows it, and the next starts a slab of its own", () => {
   const encode = S.encodeOrThrow(Message, S.borsh);
   const name = "é".repeat(20000);
   expect(S.decodeOrThrow(S.borsh, Message)(encode({ id: 1, name }))).toEqual({ id: 1, name });
+  expect(encode({ id: 2, name: "y" }).buffer.byteLength).toBe(8192);
 });
 
 test("an encode stops at the nesting a decode reads", () => {
