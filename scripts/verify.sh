@@ -89,6 +89,10 @@ if [ $FAST -eq 0 ]; then
   step "jsr dry run" packages/sury/artifacts npx --yes jsr@0.14.3 publish --dry-run --allow-dirty
   step "benchmarks" . pnpm benchmarks
   step "JSON Schema compliance" . pnpm compliance
+  step "borsh compliance" . pnpm borsh:compliance
+  step "borsh fuzz" . pnpm borsh:fuzz
+  # Needs cargo: borsh-rs is the reference the generated types are held to.
+  step "borsh oracle" . pnpm borsh:oracle
   step "protobuf compliance" . pnpm protobuf:compliance
   step "protobuf fuzz" . pnpm protobuf:fuzz
   step "protobuf conformance" . pnpm protobuf:conformance

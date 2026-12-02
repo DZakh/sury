@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.schema({ small: S.int32.with(S.borshType, "u32"), port: S.port.with(S.borshType, "u32") }))'
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ small: number; port: number; }"
+  instantiations: 5890
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ type: "object", properties: { small: { type: "integer", minimum: -2147483648, maximum: 2147483647 }, port: { type: "integer", minimum: 0, maximum: 65535 } }, required: ["small", "port"] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||a.small===b.small&&a.port===b.port
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { small: int32; port: port; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[4]||e[5](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1=v0.small,v2=v0.port;v1<=2147483647&&v1>=-2147483648&&v1%1==0||e[2](v1);v2>=0&&v2<65536&&v2%1==0||e[3](v2);return v0}catch(v3){e[6](v3)}}
+    examples:
+      in-range:
+        input: new Uint8Array([255, 255, 255, 127, 80, 0, 0, 0])
+        output: "{ small: 2147483647, port: 80 }"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1=v0.small,v2=v0.port;v1<=2147483647&&v1>=-2147483648&&v1%1==0||e[2](v1);v2>=0&&v2<65536&&v2%1==0||e[3](v2);return v0}catch(v3){e[4](v3)}}
+    examples:
+      in-range:
+        input: new Uint8Array([255, 255, 255, 127, 80, 0, 0, 0])
+        output: "{ small: 2147483647, port: 80 }"
+      int32-overflow:
+        input: new Uint8Array([0, 0, 0, 128, 80, 0, 0, 0])
+        error: "Failed at small: Expected int32, received 2147483648"
+      port-overflow:
+        input: new Uint8Array([0, 0, 0, 0, 0, 0, 1, 0])
+        error: "Failed at port: Expected port, received 65536"
+  encode:
+    expression: i=>{try{let v0=i.port;v0>=0&&v0<65536&&v0%1==0||e[0](v0);let v1;try{v1=e[1](i)}catch(x){e[2](x)}return v1}catch(v2){e[3](v2)}}
+    examples:
+      in-range:
+        input: "{ small: 2147483647, port: 80 }"
+        output: new Uint8Array([255, 255, 255, 127, 80, 0, 0, 0])

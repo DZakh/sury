@@ -1,0 +1,318 @@
+// A Borsh type drawn at random, and how each implementation spells it: the
+// Sury schema, the borsh-js schema and the Rust type. Values are drawn as the
+// Sury schema reads them.
+
+import * as S from "sury";
+
+export type Int = "u8" | "u16" | "u32" | "u64" | "u128" | "i8" | "i16" | "i32" | "i64" | "i128";
+export type Field = [name: string, shape: Shape];
+export type Variant = { name: string; fields?: Field[] };
+export type Shape =
+  | { t: "int"; w: Int; big: boolean }
+  | { t: "float"; w: 32 | 64 }
+  | { t: "bool" }
+  | { t: "string" }
+  | { t: "bytes"; n?: number }
+  | { t: "unit" }
+  | { t: "vec"; item: Shape; n?: number }
+  | { t: "tuple"; items: Shape[] }
+  | { t: "struct"; fields: Field[] }
+  | { t: "option"; some: Shape }
+  | { t: "enum"; variants: Variant[]; tags?: number[] }
+  | { t: "map"; value: Shape };
+
+export type Random = { int: (max: number) => number; pick: <T>(items: readonly T[]) => T; chance: (p: number) => boolean };
+
+export const random = (seed: number): Random => {
+  let state = seed >>> 0 || 1;
+  const next = (): number => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return { int: (max) => Math.floor(next() * max), pick: (items) => items[Math.floor(next() * items.length)]!, chance: (p) => next() < p };
+};
+
+const ints: Int[] = ["u8", "u16", "u32", "u64", "u128", "i8", "i16", "i32", "i64", "i128"];
+const bitsOf = (w: Int): number => Number(w.slice(1));
+
+export const zeroSized = (shape: Shape): boolean =>
+  shape.t === "unit" ||
+  (shape.t === "bytes" && shape.n === 0) ||
+  (shape.t === "vec" && shape.n !== undefined && (shape.n === 0 || zeroSized(shape.item))) ||
+  (shape.t === "tuple" && shape.items.every(zeroSized)) ||
+  (shape.t === "struct" && shape.fields.every(([, field]) => zeroSized(field)));
+
+// Option directly inside Option is S.optional of S.optional, one union.
+export const shape = (r: Random, depth = 0): Shape => {
+  const leaf = depth > 2 || r.chance(0.45);
+  if (leaf) {
+    switch (r.int(7)) {
+      case 0:
+      case 1: {
+        const w = r.pick(ints);
+        return { t: "int", w, big: bitsOf(w) > 32 ? w.endsWith("128") || r.chance(0.7) : r.chance(0.2) };
+      }
+      case 2:
+        return { t: "float", w: r.pick([32, 64] as const) };
+      case 3:
+        return { t: "bool" };
+      case 4:
+        return { t: "string" };
+      case 5:
+        return { t: "bytes", n: r.chance(0.3) ? r.int(5) : undefined };
+      default:
+        return { t: "unit" };
+    }
+  }
+  switch (r.int(6)) {
+    case 0: {
+      let item = shape(r, depth + 1);
+      while (zeroSized(item)) item = shape(r, depth + 1);
+      return { t: "vec", item, n: r.chance(0.25) ? r.int(4) : undefined };
+    }
+    case 1:
+      return { t: "tuple", items: Array.from({ length: 1 + r.int(3) }, () => shape(r, depth + 1)) };
+    case 2:
+      return { t: "struct", fields: Array.from({ length: r.int(4) }, (_, idx) => [`f${idx}`, shape(r, depth + 1)] as Field) };
+    case 3: {
+      let some = shape(r, depth + 1);
+      while (some.t === "option") some = shape(r, depth + 1);
+      return { t: "option", some };
+    }
+    case 4: {
+      const count = 1 + r.int(4);
+      const variants: Variant[] = Array.from({ length: count }, (_, idx) => ({
+        name: `V${idx}`,
+        fields: r.chance(0.6) ? Array.from({ length: r.int(3) }, (_, f) => [`g${f}`, shape(r, depth + 1)] as Field) : undefined,
+      }));
+      // An enum of one variant is spelled by its discriminant.
+      const explicit = count === 1 || r.chance(0.25);
+      if (count === 1) variants[0]!.fields ??= [];
+      const tags = explicit ? [...new Set(Array.from({ length: count * 3 }, () => r.int(256)))].slice(0, count) : undefined;
+      return tags && tags.length === count ? { t: "enum", variants, tags } : { t: "enum", variants };
+    }
+    default:
+      return { t: "map", value: shape(r, depth + 1) };
+  }
+};
+
+const typed = (schema: S.Schema<unknown, unknown>, type: S.BorshType) => schema.with(S.borshType, type) as S.Schema<unknown, unknown>;
+
+export const sury = (shape: Shape): S.Schema<unknown, unknown> => {
+  switch (shape.t) {
+    case "int":
+      return typed((shape.big ? S.bigint : S.number) as S.Schema<unknown, unknown>, shape.w);
+    case "float":
+      return shape.w === 32 ? typed(S.number as S.Schema<unknown, unknown>, "f32") : (S.number as S.Schema<unknown, unknown>);
+    case "bool":
+      return S.boolean as S.Schema<unknown, unknown>;
+    case "string":
+      return S.string as S.Schema<unknown, unknown>;
+    case "bytes":
+      return shape.n === undefined ? (S.uint8Array as S.Schema<unknown, unknown>) : typed(S.uint8Array as S.Schema<unknown, unknown>, { length: shape.n });
+    case "unit":
+      return S.schema(null) as S.Schema<unknown, unknown>;
+    case "vec": {
+      const list = S.array(sury(shape.item)) as S.Schema<unknown, unknown>;
+      return shape.n === undefined ? list : typed(list, { length: shape.n });
+    }
+    case "tuple":
+      return S.tuple(shape.items.map(sury)) as S.Schema<unknown, unknown>;
+    case "struct":
+      return S.schema(Object.fromEntries(shape.fields.map(([name, field]) => [name, sury(field)]))) as S.Schema<unknown, unknown>;
+    case "option":
+      return S.optional(sury(shape.some)) as S.Schema<unknown, unknown>;
+    case "enum": {
+      const members = shape.variants.map((variant, idx) => {
+        const kind = shape.tags ? shape.tags[idx] : variant.name;
+        if (!variant.fields) return S.schema(kind);
+        return S.schema({ kind, ...Object.fromEntries(variant.fields.map(([name, field]) => [name, sury(field)])) });
+      });
+      if (members.length === 1) return typed(members[0] as S.Schema<unknown, unknown>, "u8");
+      const union = S.union(members) as S.Schema<unknown, unknown>;
+      return shape.tags ? typed(union, "u8") : union;
+    }
+    case "map":
+      return S.record(sury(shape.value)) as S.Schema<unknown, unknown>;
+  }
+};
+
+const strings = ["", "a", "Ada", "é", "€", "🦀", "￿", "", "\u{10000}", "__proto__", "constructor", "\u0000", "a".repeat(40), "é".repeat(20), "z"];
+const floats64 = [0, -0, 1, -1.5, Infinity, -Infinity, Number.MIN_VALUE, Number.MAX_VALUE, -Number.MAX_VALUE, 0.1, 1e-310];
+const floats32 = [0, -0, 1, -1.5, Infinity, -Infinity, 1.401298464324817e-45, 3.4028234663852886e38, Math.fround(0.1), Math.fround(1e-40)];
+
+const randomBig = (r: Random, bits: number, signed: boolean): bigint => {
+  const max = 1n << BigInt(bits - (signed ? 1 : 0));
+  const min = signed ? -max : 0n;
+  const pick = r.int(6);
+  if (pick === 0) return min;
+  if (pick === 1) return max - 1n;
+  if (pick === 2) return 0n;
+  if (pick === 3 && signed) return -1n;
+  let value = 0n;
+  for (let i = 0; i < bits; i += 16) value = (value << 16n) | BigInt(r.int(65536));
+  return min + (value % (max - min));
+};
+
+export const value = (r: Random, shape: Shape): unknown => {
+  switch (shape.t) {
+    case "int": {
+      const bits = bitsOf(shape.w);
+      const signed = shape.w.startsWith("i");
+      if (shape.big) return randomBig(r, bits, signed);
+      if (bits === 64) return r.pick(signed ? [0, -1, 9007199254740991, -9007199254740991, 42] : [0, 1, 9007199254740991, 4294967296]);
+      return Number(randomBig(r, bits, signed));
+    }
+    case "float":
+      return r.chance(0.5) ? r.pick(shape.w === 32 ? floats32 : floats64) : shape.w === 32 ? Math.fround((r.int(2e6) - 1e6) / 7) : (r.int(2e6) - 1e6) / 7;
+    case "bool":
+      return r.chance(0.5);
+    case "string":
+      return r.chance(0.7) ? r.pick(strings) : Array.from({ length: r.int(6) }, () => r.pick(strings)).join("");
+    case "bytes":
+      return new Uint8Array(Array.from({ length: shape.n ?? r.int(5) }, () => r.int(256)));
+    case "unit":
+      return null;
+    case "vec":
+      return Array.from({ length: shape.n ?? r.int(4) }, () => value(r, shape.item));
+    case "tuple":
+      return shape.items.map((item) => value(r, item));
+    case "struct":
+      return Object.fromEntries(shape.fields.map(([name, field]) => [name, value(r, field)]));
+    case "option":
+      return r.chance(0.3) ? undefined : value(r, shape.some);
+    case "enum": {
+      const idx = r.int(shape.variants.length);
+      const variant = shape.variants[idx]!;
+      const kind = shape.tags ? shape.tags[idx] : variant.name;
+      if (!variant.fields) return kind;
+      return { kind, ...Object.fromEntries(variant.fields.map(([name, field]) => [name, value(r, field)])) };
+    }
+    case "map": {
+      const entries = Array.from({ length: r.int(4) }, () => [r.pick(strings), value(r, shape.value)]);
+      // Defined, so `__proto__` is a key like any other.
+      const map: Record<string, unknown> = {};
+      for (const [key, item] of entries) Object.defineProperty(map, key as string, { value: item, enumerable: true, writable: true, configurable: true });
+      return map;
+    }
+  }
+};
+
+// The borsh-js schema, or undefined for a shape it can't spell: a unit, an
+// explicit discriminant, a fixed array of zero (its `len: 0` reads as a Vec).
+export const js = (shape: Shape): unknown => {
+  switch (shape.t) {
+    case "int":
+      return shape.w;
+    case "float":
+      return `f${shape.w}`;
+    case "bool":
+    case "string":
+      return shape.t;
+    case "bytes":
+      return shape.n === 0 ? undefined : { array: { type: "u8", len: shape.n } };
+    case "unit":
+      return undefined;
+    case "vec": {
+      const item = js(shape.item);
+      return item === undefined || shape.n === 0 ? undefined : { array: { type: item, len: shape.n } };
+    }
+    case "tuple":
+    case "struct": {
+      const fields: [string, Shape][] = shape.t === "tuple" ? shape.items.map((item, idx) => [`${idx}`, item]) : shape.fields;
+      const struct: Record<string, unknown> = {};
+      for (const [name, field] of fields) {
+        if (field.t === "unit") continue;
+        const spelled = js(field);
+        if (spelled === undefined) return undefined;
+        struct[name] = spelled;
+      }
+      return { struct };
+    }
+    case "option": {
+      const some = js(shape.some);
+      return some === undefined ? undefined : { option: some };
+    }
+    case "enum": {
+      if (shape.tags) return undefined;
+      const variants = [];
+      for (const variant of shape.variants) {
+        const body = js({ t: "struct", fields: variant.fields ?? [] });
+        if (body === undefined) return undefined;
+        variants.push({ struct: { [variant.name]: body } });
+      }
+      return { enum: variants };
+    }
+    case "map": {
+      const value = js(shape.value);
+      return value === undefined ? undefined : { map: { key: "string", value } };
+    }
+  }
+};
+
+// Rust orders String keys by their bytes, which is code point order.
+const byCodePoint = (a: string, b: string): number => {
+  const x = [...a].map((c) => c.codePointAt(0)!);
+  const y = [...b].map((c) => c.codePointAt(0)!);
+  for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i]! - y[i]!;
+  return x.length - y.length;
+};
+
+// A value as borsh-js writes it and reads it back.
+export const jsValue = (shape: Shape, v: unknown): unknown => {
+  switch (shape.t) {
+    case "int":
+      return bitsOf(shape.w) > 32 ? BigInt(v as number) : Number(v);
+    case "bytes":
+      return Array.from(v as Uint8Array);
+    case "vec":
+      return (v as unknown[]).map((item) => jsValue(shape.item, item));
+    case "tuple":
+    case "struct": {
+      const fields: [string, Shape][] = shape.t === "tuple" ? shape.items.map((item, idx) => [`${idx}`, item]) : shape.fields;
+      const out: Record<string, unknown> = {};
+      for (const [name, field] of fields) if (field.t !== "unit") out[name] = jsValue(field, (v as Record<string, unknown>)[name]);
+      return out;
+    }
+    case "option":
+      return v === undefined ? null : jsValue(shape.some, v);
+    case "enum": {
+      const variant = shape.variants.find((variant) => (variant.fields ? (v as { kind: string }).kind : v) === variant.name)!;
+      return { [variant.name]: jsValue({ t: "struct", fields: variant.fields ?? [] }, v) };
+    }
+    case "map":
+      return new Map(Object.keys(v as object).sort(byCodePoint).map((key) => [key, jsValue(shape.value, (v as Record<string, unknown>)[key])]));
+    default:
+      return v;
+  }
+};
+
+export const describe = (shape: Shape): string => {
+  switch (shape.t) {
+    case "int":
+      return shape.big ? `${shape.w}n` : shape.w;
+    case "float":
+      return `f${shape.w}`;
+    case "bytes":
+      return shape.n === undefined ? "Vec<u8>" : `[u8; ${shape.n}]`;
+    case "unit":
+      return "()";
+    case "vec":
+      return shape.n === undefined ? `Vec<${describe(shape.item)}>` : `[${describe(shape.item)}; ${shape.n}]`;
+    case "tuple":
+      return `(${shape.items.map(describe).join(", ")})`;
+    case "struct":
+      return `{ ${shape.fields.map(([name, field]) => `${name}: ${describe(field)}`).join(", ")} }`;
+    case "option":
+      return `Option<${describe(shape.some)}>`;
+    case "enum":
+      return `enum${shape.tags ? `[${shape.tags.join(",")}]` : ""} { ${shape.variants.map((variant) => (variant.fields ? `${variant.name} { ${variant.fields.map(([name, field]) => `${name}: ${describe(field)}`).join(", ")} }` : variant.name)).join(", ")} }`;
+    case "map":
+      return `HashMap<String, ${describe(shape.value)}>`;
+    default:
+      return shape.t;
+  }
+};

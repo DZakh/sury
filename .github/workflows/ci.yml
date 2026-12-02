@@ -133,6 +133,26 @@ jobs:
 
       - run: pnpm compliance
 
+  borsh-compliance:
+    name: Borsh - Test Suite
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.16.0
+          cache: "pnpm"
+      - run: pnpm install
+
+      # Byte vectors from zorsh's borsh-rs oracle, borsh-rs, borsh-js and
+      # borsh-construct-py.
+      - run: pnpm borsh:compliance
+      # Generated schemas, round-tripped and mutated, against borsh-js.
+      - run: pnpm borsh:fuzz
+      # The same, compiled as Rust types against borsh-rs 1.8.1, the reference.
+      - run: pnpm borsh:oracle
+
   protobuf-compliance:
     name: Protobuf - Conformance & Test Suite
     runs-on: ubuntu-24.04

@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.array(S.union([S.schema({ kind: 166, ratio: S.number }), 135, 201]).with(S.borshType, "u8")))'
+  input: Uint8Array<ArrayBufferLike>
+  output: "({ kind: 166; ratio: number; } | 135 | 201)[]"
+  instantiations: 7493
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ items: { anyOf: [{ type: "object", properties: { kind: { type: "number", const: 166 }, ratio: { type: "number" } }, required: ["kind", "ratio"] }, { type: "number", const: 135 }, { type: "number", const: 201 }] }, type: "array" }'
+  openapi-3.0:
+    output: '{ items: { anyOf: [{ type: "object", properties: { kind: { type: "number", enum: [166] }, ratio: { type: "number" } }, required: ["kind", "ratio"] }, { type: "number", enum: [135] }, { type: "number", enum: [201] }] }, type: "array" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(!!(typeof a[i]==="object"&&a[i]&&!Array.isArray(a[i])?typeof b[i]==="object"&&b[i]&&!Array.isArray(b[i])&&a[i].ratio===b[i].ratio:a[i]===135?b[i]===135:b[i]===201)))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare ({ kind: 166; ratio: number; } | 135 | 201)[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[2]||e[3](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v2){e[4](v2)}}
+    examples:
+      members:
+        input: new Uint8Array([3, 0, 0, 0, 135, 166, 0, 0, 0, 0, 0, 0, 240, 63, 201])
+        output: "[135, { kind: 166, ratio: 1 }, 201]"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v2){e[2](v2)}}
+    examples:
+      members:
+        input: new Uint8Array([3, 0, 0, 0, 135, 166, 0, 0, 0, 0, 0, 0, 240, 63, 201])
+        output: "[135, { kind: 166, ratio: 1 }, 201]"
+      unknown-tag:
+        input: new Uint8Array([1, 0, 0, 0, 0])
+        error: "Failed at [0]: Unexpected variant tag: 0"
+  encode:
+    expression: i=>{try{let v1;try{v1=e[0](i)}catch(x){e[1](x)}return v1}catch(v2){e[2](v2)}}
+    examples:
+      members:
+        input: "[135, { kind: 166, ratio: 1 }, 201]"
+        output: new Uint8Array([3, 0, 0, 0, 135, 166, 0, 0, 0, 0, 0, 0, 240, 63, 201])

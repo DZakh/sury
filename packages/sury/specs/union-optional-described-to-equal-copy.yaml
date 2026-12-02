@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.optional(S.union(["a", "b"]).with(S.meta, { description: "d" })).with(S.to, S.optional(S.union(["a", "b"]).with(S.meta, { description: "d" })))'
+  input: '"a" | "b" | undefined'
+  output: '"a" | "b" | undefined'
+  instantiations: 6211
+jsonSchema:
+  input: Expected JSON, received "a" | "b" | undefined
+  output: Expected JSON, received "a" | "b" | undefined
+isEqual: strictEqual
+compare: "throws: [Sury] Can't compare \"a\" | \"b\" | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    # FIXME: the same union built twice converts member to member, as one
+    # instance does: a description must not make the copy ambiguous.
+    creationError: 'SuryError: Ambiguous "a" | "b" | undefined -> "a" | "b" | undefined. Should "a" | "b" be decoded or ignored? Choose with S.to for "a" | "b" -> "a" | "b", or S.never -> "a" | "b"'
+  decode: eq-to-parse
+  encode: eq-to-parse

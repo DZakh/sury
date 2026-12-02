@@ -47,6 +47,7 @@ import {
   B_varWithoutAllocation,
 } from "../builder";
 import { instanceDecoder } from "../parse";
+import { bigint, float } from "../primitives";
 
 export type BorshType =
   | "u8"
@@ -126,6 +127,26 @@ const plan = (schema: Internal): Plan => {
   return found;
 };
 
+// The schema itself when nothing under it checks or converts, so a decode
+// hands what it read on as it is; otherwise a copy without the checks and
+// links, which converting to the schema then runs.
+const wired = (schema: Internal, children: [Plan, Internal][], rebuild: (mut: Internal) => void): Internal => {
+  if (schema.refiner === U && schema.inputRefiner === U && schema.to === U && children.every(([child, of]) => child.wire === of)) return schema;
+  const mut = unchecked(schema);
+  rebuild(mut);
+  return mut;
+};
+
+const leaf = (schema: Internal, node: Node): Plan => ({ node, wire: wired(schema, [], () => {}) });
+
+// An integer whose wire type holds values the schema doesn't is handed on as a
+// plain number, so the schema's own check runs: S.int32 as u32, a literal.
+const holds = (schema: Internal, node: Node & { k: 0 }): boolean =>
+  !isLiteral(schema) && schema.type !== anyOfTag && (schema.format === "int32" ? (Math.abs(node.w) <= 16 || node.w === -32) : schema.format === "port" ? node.w === 8 || node.w === 16 : true);
+
+const integer = (schema: Internal, node: Node): Plan =>
+  node.k === 1 || holds(schema, node as Node & { k: 0 }) ? leaf(schema, node) : { node, wire: (node as Node & { k: 0 }).big ? bigint : float };
+
 const planOf = (schema: Internal): Plan => {
   const type = schema.borshType as BorshType | undefined;
   const fail = (why: string): never => panic(`S.borsh can't encode ${inputExpression(schema)}${why}`);
@@ -134,22 +155,20 @@ const planOf = (schema: Internal): Plan => {
     const length = (type as { length: number }).length;
     if (tag === arrayTag && typeof schema.additionalItems === objectTag && !schema.items!.length) {
       const item = plan(schema.additionalItems as Internal);
-      const wire = unchecked(schema);
-      wire.additionalItems = item.wire;
-      return { node: { k: 6, item: item.node, n: length }, wire };
+      return { node: { k: 6, item: item.node, n: length }, wire: wired(schema, [[item, schema.additionalItems as Internal]], (mut) => (mut.additionalItems = item.wire)) };
     }
-    if (tag === instanceTag && schema.class === Uint8Array) return { node: { k: 4, n: length }, wire: unchecked(schema) };
+    if (tag === instanceTag && schema.class === Uint8Array) return leaf(schema, { k: 4, n: length });
     return fail(" as a fixed-size array. Use { length } with S.array or S.uint8Array");
   }
   if (isLiteral(schema)) {
     if (type !== U) {
       if (tag !== numberTag && tag !== bigintTag) fail(` as ${type}`);
-      return { node: number(schema, type as string, fail), wire: unchecked(schema) };
+      return integer(schema, number(schema, type as string, fail));
     }
-    return { node: { k: 5, v: schema.const }, wire: unchecked(schema) };
+    return leaf(schema, { k: 5, v: schema.const });
   }
   if (tag === numberTag || tag === bigintTag) {
-    return { node: number(schema, (type as string | undefined) ?? (tag === bigintTag || schema.format === "integer" ? "i64" : schema.format === "int32" ? "i32" : schema.format === "port" ? "u16" : "f64"), fail), wire: unchecked(schema) };
+    return integer(schema, number(schema, (type as string | undefined) ?? (tag === bigintTag || schema.format === "integer" ? "i64" : schema.format === "int32" ? "i32" : schema.format === "port" ? "u16" : "f64"), fail));
   }
   // A struct or tuple with "u8" is an enum of one variant, which S.union
   // can't spell: a union of one member is that member.
@@ -157,38 +176,40 @@ const planOf = (schema: Internal): Plan => {
     const variant = copySchema(schema);
     delete variant.borshType;
     const { node, wire } = plan(variant);
-    return { node: { k: 11, members: [node], tests: [() => "true"], tags: [discriminant(schema, fail)] }, wire };
+    return { node: { k: 11, members: [node], tests: [() => "true"], tags: [discriminant(schema, fail)] }, wire: wire === variant ? schema : wire };
   }
   if (type !== U && tag !== anyOfTag) fail(` as ${type}`);
-  if (tag === stringTag) return { node: { k: 3 }, wire: unchecked(schema) };
-  if (tag === booleanTag) return { node: { k: 2 }, wire: unchecked(schema) };
-  if (tag === instanceTag && schema.class === Uint8Array) return { node: { k: 4 }, wire: unchecked(schema) };
+  if (tag === stringTag) return leaf(schema, { k: 3 });
+  if (tag === booleanTag) return leaf(schema, { k: 2 });
+  if (tag === instanceTag && schema.class === Uint8Array) return leaf(schema, { k: 4 });
   if (tag === refTag) return { node: { k: 12, ref: schema }, wire: schema };
   if (tag === arrayTag) {
-    const wire = unchecked(schema);
     if (typeof schema.additionalItems === objectTag) {
       const item = plan(schema.additionalItems as Internal);
       if (encodesToNothing(item.node)) fail(". Its items encode to no bytes, so its length can't be read back");
-      wire.additionalItems = item.wire;
-      return { node: { k: 6, item: item.node }, wire };
+      return { node: { k: 6, item: item.node }, wire: wired(schema, [[item, schema.additionalItems as Internal]], (mut) => (mut.additionalItems = item.wire)) };
     }
     const items = schema.items!.map(plan);
-    wire.items = items.map((item) => item.wire);
-    return { node: { k: 7, items: items.map((item) => item.node) }, wire };
+    return {
+      node: { k: 7, items: items.map((item) => item.node) },
+      wire: wired(schema, items.map((item, idx) => [item, schema.items![idx]!]), (mut) => (mut.items = items.map((item) => item.wire))),
+    };
   }
   if (tag === objectTag) {
-    const wire = unchecked(schema);
     if (typeof schema.additionalItems === objectTag) {
       if (Object.keys(schema.properties!).length) fail(". A record with fixed keys has no Borsh type");
       const value = plan(schema.additionalItems as Internal);
-      wire.additionalItems = value.wire;
-      return { node: { k: 9, value: value.node }, wire };
+      return { node: { k: 9, value: value.node }, wire: wired(schema, [[value, schema.additionalItems as Internal]], (mut) => (mut.additionalItems = value.wire)) };
     }
     const keys = Object.keys(schema.properties!);
     const fields = keys.map((key) => plan(schema.properties![key]!));
-    wire.properties = Object.create(null);
-    keys.forEach((key, idx) => (wire.properties![key] = fields[idx]!.wire));
-    return { node: { k: 8, keys, fields: fields.map((field) => field.node) }, wire };
+    return {
+      node: { k: 8, keys, fields: fields.map((field) => field.node) },
+      wire: wired(schema, fields.map((field, idx) => [field, schema.properties![keys[idx]!]!]), (mut) => {
+        mut.properties = Object.create(null);
+        keys.forEach((key, idx) => (mut.properties![key] = fields[idx]!.wire));
+      }),
+    };
   }
   if (tag === anyOfTag) {
     const anyOf = schema.anyOf!;
@@ -200,7 +221,7 @@ const planOf = (schema: Internal): Plan => {
       // Any other width is an integer that holds one of the literals.
       if (type !== "u8") {
         if (!anyOf.every((member) => isLiteral(member) && (member.type === numberTag || member.type === bigintTag))) fail(` as ${type}. An enum's discriminant is a u8`);
-        return { node: number(schema, type as string, fail), wire: unchecked(schema) };
+        return integer(schema, number(schema, type as string, fail));
       }
       tags = anyOf.map((member) => discriminant(member, fail));
       if (new Set(tags).size !== tags.length) fail(`. Two members share a discriminant`);
@@ -210,10 +231,15 @@ const planOf = (schema: Internal): Plan => {
     const noneTag = schema.has![undefinedTag] ? undefinedTag : nullTag;
     const none = tags !== U ? [] : anyOf.filter((member) => member.type === noneTag);
     const rest = anyOf.filter((member) => !none.includes(member));
-    const wire = unchecked(schema);
+    const members = (union: Internal, plans: Plan[]): Internal =>
+      wired(union, plans.map((member, idx) => [member, union.anyOf![idx]!]), (mut) => {
+        mut.anyOf = plans.map((member) => member.wire);
+        mut.has = {};
+        for (const member of mut.anyOf) setHas(mut.has, member);
+      });
     if (none.length) {
       // `S.optional(S.union([a, b]))` flattens to one union: what is left of it
-      // is the enum the Option holds.
+      // is the enum the Option holds, planned member by member as written.
       let inner = rest[0]!;
       if (rest.length > 1) {
         inner = copySchema(schema);
@@ -221,18 +247,11 @@ const planOf = (schema: Internal): Plan => {
         inner.has = {};
         for (const member of rest) setHas(inner.has, member);
       }
-      const some = plan(inner);
-      wire.anyOf = [...(some.wire.type === anyOfTag ? some.wire.anyOf! : [some.wire]), ...none];
-      wire.has = {};
-      for (const member of wire.anyOf) setHas(wire.has, member);
-      return { node: { k: 10, some: some.node, none: none[0]!.const }, wire };
+      return { node: { k: 10, some: plan(inner).node, none: none[0]!.const }, wire: members(schema, anyOf.map(plan)) };
     }
     if (anyOf.length > 256) fail(". An enum has at most 256 variants");
-    const members = anyOf.map(plan);
-    wire.anyOf = members.map((member) => member.wire);
-    wire.has = {};
-    for (const member of wire.anyOf) setHas(wire.has, member);
-    return { node: { k: 11, members: members.map((member) => member.node), tests: testsOf(anyOf, fail), tags }, wire };
+    const plans = anyOf.map(plan);
+    return { node: { k: 11, members: plans.map((member) => member.node), tests: testsOf(anyOf, fail), tags }, wire: members(schema, plans) };
   }
   return fail("");
 };
@@ -696,18 +715,21 @@ const isBytes = (schema: Internal): boolean =>
   schema.class === Uint8Array || (schema.class as Function).prototype instanceof Uint8Array;
 
 // A union converts into its target member by member, and an enum's tag is
-// which member: the union's own writer picks it again from the value.
+// which member: the union's own writer picks it again from the value. The
+// outermost, since `S.optional` of an enum with explicit discriminants keeps
+// that enum as a union inside its own.
 const convertingUnion = (input: Val): Internal | undefined => {
   const stack: (Val | undefined)[] = [input];
   const seen = new Set<Val>();
+  let union: Internal | undefined;
   while (stack.length) {
     const val = stack.pop();
     if (val === U || seen.has(val)) continue;
     seen.add(val);
-    if (val.e.type === anyOfTag && val.e.to === input.e) return val.e;
+    if (val.e.type === anyOfTag && val.e.to === input.e) union = val.e;
     stack.push(val.prev, val.b);
   }
-  return U;
+  return union;
 };
 
 // value -> bytes.

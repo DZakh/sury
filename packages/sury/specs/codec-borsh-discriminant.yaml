@@ -31,7 +31,7 @@ operations:
         error: Expected 1 | 5 | 200, received 2
   decode: eq-to-parse
   encode:
-    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}typeof v0==="number"&&v0==v0&&(v0===1||v0===5||v0===200)||e[2](v0);return v0}catch(v1){e[3](v1)}}
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
     examples:
       five:
         input: new Uint8Array([5])

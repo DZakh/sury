@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.optional(S.union([S.schema({ kind: 172 }), 94]).with(S.borshType, "u8")).with(S.to, S.borsh)'
+  input: "{ kind: 172; } | 94 | undefined"
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 7025
+jsonSchema:
+  input: "Expected JSON, received { kind: 172; } | 94 | undefined"
+  output: Expected JSON, received Uint8Array
+isEqual:
+  input: (a,b)=>a===b||!!(typeof a==="object"&&a&&!Array.isArray(a)?typeof b==="object"&&b&&!Array.isArray(b):a===94?b===94:b===void 0)
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare { kind: 172; } | 94 | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{let v3;for(;;){if(i===void 0){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}l4:{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)&&i.kind===172){let v2={kind:i.kind};let v1;try{v1=e[2](v2)}catch(x){{v3=[v3,e[3],x];break l4}}i=v1;break}if(typeof i==="number"&&i==i&&i===94){let v5;try{v5=e[4](i)}catch(x){{v3=[v3,e[5],x];break l4}}i=v5;break}v3=[v3,e[6](i)];break l4}break}catch(x){v3=[v3,e[7](x)]}}throw e[8](i,v3)}return i}catch(v6){e[9](v6)}}
+    examples:
+      none:
+        input: undefined
+        output: new Uint8Array([0])
+      literal:
+        input: "94"
+        output: new Uint8Array([1, 94])
+      object:
+        input: "{ kind: 172 }"
+        output: new Uint8Array([1, 172])
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      none:
+        input: new Uint8Array([0])
+        output: undefined
+      literal:
+        input: new Uint8Array([1, 94])
+        output: "94"
+      object:
+        input: new Uint8Array([1, 172])
+        output: "{ kind: 172 }"
+      unknown-tag:
+        input: new Uint8Array([1, 0])
+        error: "Unexpected variant tag: 0"
