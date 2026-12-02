@@ -13,7 +13,6 @@ const outcome = (run: () => unknown): { value: unknown } | { error: unknown } =>
   }
 };
 
-// A rejection is a Sury error: anything else thrown is the codec crashing.
 const rejected = (result: { value: unknown } | { error: unknown }): string | undefined =>
   !("error" in result) ? "accepted" : result.error instanceof S.Error ? undefined : `threw ${String(result.error)}`;
 

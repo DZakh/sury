@@ -1,6 +1,3 @@
-// One NEAR-shaped transaction, encoded and decoded by S.borsh and borsh-js:
-// operations per second of each, best of five runs.
-
 import * as borsh from "borsh";
 import * as S from "sury";
 

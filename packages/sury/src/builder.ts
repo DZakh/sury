@@ -1025,7 +1025,6 @@ export const B_setDynamicKey = (objVal: Val, key: string, value: string): string
   return `${key}==="__proto__"?${object}={...${object},[${key}]:${value}}:${object}[${key}]=${value}`;
 };
 
-// Every val a value's history passed through, each once.
 export const B_history = (input: Val, visit: (val: Val) => void): void => {
   const stack: (Val | undefined)[] = [input];
   const seen = new Set<Val>();

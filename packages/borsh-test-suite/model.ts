@@ -140,8 +140,9 @@ export const sury = (shape: Shape): S.Schema<unknown, unknown> => {
     case "struct":
       return S.schema(Object.fromEntries(shape.fields.map(([name, field]) => [name, sury(field)]))) as S.Schema<unknown, unknown>;
     case "option": {
-      // An inner Option kept whole by its meta, so the outer one meets it as
-      // a member: None is null inside, as undefined would read as the outer's.
+      // An inner Option kept whole by its meta, which the flat
+      // S.optional(S.nullable(T)) never reaches: the outer one meets it as a
+      // member. None is null inside, as undefined would read as the outer's.
       if (shape.some.t === "option" && !shape.some.swap) {
         return S.optional(S.meta(S.nullable(sury(shape.some.some)), { description: "inner" })) as S.Schema<unknown, unknown>;
       }
@@ -364,4 +365,16 @@ export const describe = (shape: Shape): string => {
     default:
       return shape.t;
   }
+};
+
+// Bytes one edit from a valid encoding: truncated, extended, a byte changed.
+export const mutations = (r: Random, bytes: Uint8Array): Uint8Array[] => {
+  const out: Uint8Array[] = [bytes.slice(0, Math.max(0, bytes.length - 1)), new Uint8Array([...bytes, r.int(256)])];
+  for (let i = 0; i < 6 && bytes.length; i++) {
+    const copy = bytes.slice();
+    const at = r.int(copy.length);
+    copy[at] = r.pick([0, 1, 2, 255, 128, copy[at]! ^ (1 << r.int(8))]);
+    out.push(copy);
+  }
+  return out;
 };

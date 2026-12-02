@@ -70,7 +70,6 @@ for (const [type, min, max, low, high] of bounds) {
 golden("zorsh", "u128 carry", () => big("u128"), 18446744073709551616n, "00000000000000000100000000000000");
 golden("zorsh", "i128 -1", () => big("i128"), -1n, "f".repeat(32));
 
-// zorsh: floats by their bits. Every NaN is refused, both ways.
 for (const [type, hex, wire] of [
   ["f32", "00000000", "00000000"],
   ["f32", "80000000", "00000080"],

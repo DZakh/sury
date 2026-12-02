@@ -8,7 +8,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as S from "sury";
-import { bareBytes, describe, type Field, random, type Shape, shape, sury, value } from "./model.ts";
+import { bareBytes, describe, mutations, type Field, random, type Shape, shape, sury, value } from "./model.ts";
 
 const SHAPES = 150;
 const VALUES = 8;
@@ -85,17 +85,6 @@ ${types.map((type, idx) => `            ${idx} => check::<${type}>(&bytes),`).jo
     }
 }
 `;
-
-const mutations = (r: ReturnType<typeof random>, bytes: Uint8Array): Uint8Array[] => {
-  const out: Uint8Array[] = [bytes.slice(0, Math.max(0, bytes.length - 1)), new Uint8Array([...bytes, r.int(256)])];
-  for (let i = 0; i < 6 && bytes.length; i++) {
-    const copy = bytes.slice();
-    const at = r.int(copy.length);
-    copy[at] = r.pick([0, 1, 2, 255, 128, copy[at]! ^ (1 << r.int(8))]);
-    out.push(copy);
-  }
-  return out;
-};
 
 // A number schema holds a u64 or i64 only up to 2^53, a limit of the schema
 // rather than the format: Rust reads past it, Sury refuses.

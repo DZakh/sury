@@ -82,8 +82,7 @@ import { nestedLoc, never_, parse, typeCheckCond } from "./parse";
 
 // The spec's "same type": tags match, including the class for instances and the
 // format for formatted primitives. A schema with no tag of its own to compare
-// (a union treated as a normal schema, a recursive ref) matches only itself,
-// but for two unions kept whole inside others (`unionResolveToUnion`).
+// (a union treated as a normal schema, a recursive ref) matches only itself.
 const unionRuntimeSame = (a: Internal, b: Internal): boolean =>
   a.type === b.type && a.class === b.class;
 
@@ -92,6 +91,11 @@ const unionSameType = (a: Internal, b: Internal): boolean =>
   (unionRuntimeSame(a, b) &&
     !(tagFlags[a.type]! & (512 | 256)) &&
     a.format === b.format);
+
+// A union kept whole inside another, for what describes it, meets one kept
+// whole on the other side as a union, member to member.
+const unionPairs = (a: Internal, b: Internal): boolean =>
+  unionSameType(a, b) || (a.type === anyOfTag && b.type === anyOfTag);
 
 const unionLiteralEqual = (a: unknown, b: unknown): boolean =>
   a === b || (a !== a && b !== b);
@@ -528,8 +532,9 @@ const unionDiscriminator = (schema: Internal): UnionDiscriminator | undefined =>
 // the pair ambiguous nor converts (never `"undefined"` text), and the value is
 // rejected - `S.optional(X)` meets a single T as X -> T. A place for it:
 // `unknown`, a nullish type, a union, a recursive ref (`S.json` among them),
-// an env var (unset, or `""`) or a JSON document string - the same test
-// composites.ts makes for an optional field encoded into a dict. Compared on
+// an env var (unset, or `""`), `S.borsh` (an Option's None) or a JSON
+// document string - the same test composites.ts makes for an optional field
+// encoded into a dict. Compared on
 // the side the other schema meets: output under rule 3, input under rule 2. A
 // list that would empty is kept whole: two literals, not a wrapper.
 const unionDropNullish = (
@@ -1981,13 +1986,11 @@ const unionResolveToUnion = (
       }
       continue;
     }
-    // A union kept whole inside another, for what describes it, meets one
-    // kept whole on the other side as a union, member to member.
     let sameTyped = targets.filter(
       (targetVariant, t) =>
         targetVariant.type !== neverTag &&
         !unionNeverLink(targetVariant) &&
-        (unionSameType(sourceOut, targetVariant) || (sourceOut.type === anyOfTag && targetVariant.type === anyOfTag)) &&
+        unionPairs(sourceOut, targetVariant) &&
         (covered[t] = true)
     );
     sourceNullish |= tagFlags[sourceOut.type]! & (32 | 16);

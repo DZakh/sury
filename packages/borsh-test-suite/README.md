@@ -7,6 +7,7 @@ pnpm borsh:compliance          # byte vectors from other suites (vectors.ts)
 pnpm borsh:fuzz --seed=N       # generated schemas against borsh-js and themselves
 pnpm borsh:oracle --seed=N     # the same, as Rust types, against borsh-rs (needs cargo)
 pnpm borsh:zorsh               # zorsh's vectors read by borsh-rs itself (needs cargo)
+pnpm borsh:bench               # a NEAR transaction against borsh-js
 ```
 
 - `vectors.ts` transcribes the vectors of zorsh's borsh-rs oracle, borsh-rs's

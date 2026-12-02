@@ -1,6 +1,6 @@
-// `S.borsh` - the Borsh binary format (borsh.io). The schema is the layout:
-// structs are their fields in order, nothing is tagged, so a reader and a
-// writer are compiled per schema once and the operation calls them. A decode
+// The schema is the layout: structs are their fields in order, nothing is
+// tagged, so a reader and a writer are compiled per schema once and the
+// operation calls them. A decode
 // hands what the reader built to the rest of the operation typed as the wire
 // shape (`plan`'s `wire`), so converting it to the schema emits only the
 // checks and links the reader didn't do.
@@ -146,8 +146,6 @@ const plan = (schema: Internal): Plan => {
 const untouched = (schema: Internal, plans: Plan[], of: Internal[]): boolean =>
   schema.refiner === U && schema.inputRefiner === U && schema.to === U && plans.every((child, idx) => child.wire === of[idx]);
 
-// The schema itself when untouched; otherwise a copy without the checks and
-// links, which converting to the schema then runs.
 const wired = (schema: Internal, plans: Plan[], of: Internal[], rebuild: (mut: Internal) => void): Internal => {
   if (untouched(schema, plans, of)) return schema;
   const mut = copySchema(schema);
@@ -179,7 +177,6 @@ const planOf = (schema: Internal): Plan => {
     throw `S.borsh can't encode ${inputExpression(schema)}${why}`;
   };
   const tag = schema.type;
-  // A JSON document has no Borsh layout, as it has no protobuf message.
   if (schema.flags & 16) fail(". JSON has no Borsh layout; give the value a schema of its own");
   const additional = schema.additionalItems;
   if (typeof type === "object") {
@@ -269,7 +266,6 @@ const planOf = (schema: Internal): Plan => {
     // reader built: converting a copy of it to it would be a union to union
     // conversion, which pairs members by type and can pick another's.
     const members = (plans: Plan[]): Internal => (untouched(schema, plans, anyOf) ? schema : unknown);
-    // Nothing but the empty value: the unit it always is.
     if (!rest.length) return leaf(schema, { k: 5, v: none[0]!.const });
     if (none.length) {
       // `S.optional(S.union([a, b]))` flattens to one union: what is left of it
@@ -292,8 +288,6 @@ const planOf = (schema: Internal): Plan => {
   return fail("");
 };
 
-// Whether a value of the node can be `none`, which an Option holding it
-// would write as Some and read back as its own None.
 const holdsNone = (node: Node, none: unknown, seen = new Set<Internal>()): boolean =>
   (node.k === 5 && node.v === none) ||
   (node.k === 10 && (node.none === none || holdsNone(node.some, none, seen))) ||
@@ -345,8 +339,6 @@ const kindTest = (kind: string, x: string): string =>
 // Kinds a value of one can also be a value of.
 const family = (kind: string): string => (kind === "record" ? "object" : kind.startsWith("tuple") ? "array" : kind);
 
-// Whether some value fits both members, which then need a literal at a key
-// both hold to tell them apart. A literal fits a member of its own type.
 const overlaps = (a: Shape, b: Shape): boolean =>
   a.kind === "literal" ? (b.kind === "literal" ? Object.is(a.literal, b.literal) : a.literal !== null && typeof a.literal === b.kind)
   : b.kind === "literal" ? overlaps(b, a)
@@ -813,8 +805,6 @@ const bytesBeside = (input: Val, schema: Internal, how: string): Val =>
 
 const borshEncoder = (input: Val, target: Internal): Val => {
   if (tagFlags[target.type]! & 8192) return target.borshType !== U ? bytesBeside(input, target, " with { length }") : input;
-  // Bytes beside S.borsh are its own, so a union of them and anything else
-  // can't be written back: the value side refuses it as ambiguous.
   if (target.anyOf?.some((member) => tagFlags[member.type]! & 8192 && isBytes(member))) return bytesBeside(input, target, "");
   const { node, wire } = planned(input, target)!;
   const out = B_varWithoutAllocation(input.g);

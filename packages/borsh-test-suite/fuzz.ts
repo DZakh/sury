@@ -11,23 +11,12 @@
 import { inspect, isDeepStrictEqual } from "node:util";
 import * as borsh from "borsh";
 import * as S from "sury";
-import { bareBytes, describe, js, jsValue, random, shape, sury, value } from "./model.ts";
+import { bareBytes, describe, mutations, js, jsValue, random, shape, sury, value } from "./model.ts";
 
 const SCHEMAS = 400;
 const VALUES = 12;
 
 const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
-
-const mutations = (r: ReturnType<typeof random>, bytes: Uint8Array): Uint8Array[] => {
-  const out: Uint8Array[] = [bytes.slice(0, Math.max(0, bytes.length - 1)), new Uint8Array([...bytes, r.int(256)])];
-  for (let i = 0; i < 6 && bytes.length; i++) {
-    const copy = bytes.slice();
-    const at = r.int(copy.length);
-    copy[at] = r.pick([0, 1, 2, 255, 128, copy[at]! ^ (1 << r.int(8))]);
-    out.push(copy);
-  }
-  return out;
-};
 
 export const fuzz = (seed: number): number => {
   const r = random(seed);
