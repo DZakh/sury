@@ -11,7 +11,7 @@
 import { inspect, isDeepStrictEqual } from "node:util";
 import * as borsh from "borsh";
 import * as S from "sury";
-import { describe, js, jsValue, random, shape, sury, value } from "./model.ts";
+import { bareBytes, describe, js, jsValue, random, shape, sury, value } from "./model.ts";
 
 const SCHEMAS = 400;
 const VALUES = 12;
@@ -35,10 +35,8 @@ export const fuzz = (seed: number): number => {
   let checked = 0;
   let againstJs = 0;
   for (let n = 0; n < SCHEMAS && failures.length < 20; n++) {
-    // A Uint8Array beside S.borsh is the bytes themselves, so a top-level
-    // Vec<u8>, or an Option of one, sits in a tuple.
     let s = shape(r);
-    if (s.t === "bytes" || (s.t === "option" && s.some.t === "bytes")) s = { t: "tuple", items: [s] };
+    if (bareBytes(s)) s = { t: "tuple", items: [s] };
     const name = describe(s);
     let encode: (value: unknown) => Uint8Array, decode: (bytes: Uint8Array) => unknown, parse: (bytes: unknown) => unknown;
     try {

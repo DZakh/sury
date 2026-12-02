@@ -248,6 +248,7 @@ const planOf = (schema: Internal): Plan => {
     if (type !== U) {
       if (type !== "u8") {
         if (!anyOf.every((member) => isLiteral(member) && (member.type === numberTag || member.type === bigintTag))) fail(` as ${type}. An enum's discriminant is a u8`);
+        if (!anyOf.every((member) => member.type === anyOf[0]!.type)) fail(` as ${type}. Use only numbers or only bigints`);
         return integer(schema, number(schema, type as string, fail));
       }
       tags = anyOf.map((member) => discriminant(member, fail));
@@ -275,7 +276,9 @@ const planOf = (schema: Internal): Plan => {
         inner.has = {};
         for (const member of rest) setHas(inner.has, member);
       }
-      return { node: { k: 10, some: plan(inner).node, none: none[0]!.const }, wire: members(schema, anyOf.map(plan)) };
+      const some = plan(inner).node;
+      if (holdsNone(some, none[0]!.const)) fail(`. Its Some can be ${String(none[0]!.const)} itself, which reads back as its None. Use S.nullable for one of the two levels`);
+      return { node: { k: 10, some, none: none[0]!.const }, wire: members(schema, anyOf.map(plan)) };
     }
     if (anyOf.length > 256) fail(". An enum has at most 256 variants");
     const plans = anyOf.map(plan);
@@ -283,6 +286,14 @@ const planOf = (schema: Internal): Plan => {
   }
   return fail("");
 };
+
+// Whether a value of the node can be `none`, which an Option holding it
+// would write as Some and read back as its own None.
+const holdsNone = (node: Node, none: unknown, seen = new Set<Internal>()): boolean =>
+  (node.k === 5 && node.v === none) ||
+  (node.k === 10 && (node.none === none || holdsNone(node.some, none, seen))) ||
+  (node.k === 11 && node.members.some((member) => holdsNone(member, none, seen))) ||
+  (node.k === 12 && !seen.has(node.ref) && !planning.has(node.ref.definition!()!) && (seen.add(node.ref), holdsNone(plan(node.ref.definition!()!).node, none, seen)));
 
 const discriminant = (member: Internal, fail: (why: string) => never): number => {
   const numbers = isLiteral(member) ? [member.const] : Object.values(shapeOf(member).literals).filter((value) => typeof value === "number");

@@ -39,6 +39,10 @@ export const random = (seed: number): Random => {
 const ints: Int[] = ["u8", "u16", "u32", "u64", "u128", "i8", "i16", "i32", "i64", "i128"];
 const bitsOf = (w: Int): number => Number(w.slice(1));
 
+// Bytes beside S.borsh are the bytes themselves, so a top-level Vec<u8>, or
+// an Option of one, sits in a tuple.
+export const bareBytes = (shape: Shape): boolean => shape.t === "bytes" || (shape.t === "option" && bareBytes(shape.some));
+
 export const zeroSized = (shape: Shape): boolean =>
   shape.t === "unit" ||
   (shape.t === "bytes" && shape.n === 0) ||
@@ -79,9 +83,10 @@ export const shape = (r: Random, depth = 0): Shape => {
     case 2:
       return { t: "struct", fields: Array.from({ length: r.int(4) }, (_, idx) => [`f${idx}`, shape(r, depth + 1)] as Field) };
     case 3: {
-      // Option directly inside Option is S.optional of S.optional, one union.
+      // Option directly inside Option is S.optional of S.optional, one union,
+      // so the inner one is drawn as an S.nullable kept whole (`sury`).
       let some = shape(r, depth + 1);
-      while (some.t === "option") some = shape(r, depth + 1);
+      while (some.t === "option" && (some.swap || some.some.t === "option" || some.some.t === "unit")) some = shape(r, depth + 1);
       // S.nullable(T).with(S.to, S.optional(T)) is refused by the core where T
       // converts, is recursive or is a refined union, whatever the target.
       return { t: "option", some, swap: some.t !== "unit" && some.t !== "rec" && !(some.t === "enum" && some.refined) && !converts(some) && r.chance(0.25) };
@@ -134,8 +139,14 @@ export const sury = (shape: Shape): S.Schema<unknown, unknown> => {
       return S.tuple(shape.items.map(sury)) as S.Schema<unknown, unknown>;
     case "struct":
       return S.schema(Object.fromEntries(shape.fields.map(([name, field]) => [name, sury(field)]))) as S.Schema<unknown, unknown>;
-    case "option":
+    case "option": {
+      // An inner Option kept whole by its meta, so the outer one meets it as
+      // a member: None is null inside, as undefined would read as the outer's.
+      if (shape.some.t === "option" && !shape.some.swap) {
+        return S.optional(S.meta(S.nullable(sury(shape.some.some)), { description: "inner" })) as S.Schema<unknown, unknown>;
+      }
       return (shape.swap ? S.nullable(sury(shape.some)).with(S.to, S.optional(sury(shape.some))) : S.optional(sury(shape.some))) as S.Schema<unknown, unknown>;
+    }
     case "enum": {
       const members = shape.variants.map((variant, idx) => {
         const kind = shape.tags ? shape.tags[idx] : variant.name;
@@ -208,7 +219,10 @@ export const value = (r: Random, shape: Shape): unknown => {
     case "struct":
       return Object.fromEntries(shape.fields.map(([name, field]) => [name, value(r, field)]));
     case "option":
-      return r.chance(0.3) ? undefined : value(r, shape.some);
+      if (r.chance(0.3)) return undefined;
+      // The inner Option of a kept-whole pair is S.nullable (`sury`).
+      if (shape.some.t === "option" && !shape.some.swap) return r.chance(0.3) ? null : value(r, shape.some.some);
+      return value(r, shape.some);
     case "enum": {
       const idx = r.int(shape.variants.length);
       const variant = shape.variants[idx]!;
@@ -263,6 +277,8 @@ export const js = (shape: Shape): unknown => {
       return { struct };
     }
     case "option": {
+      // borsh-js reads null as None at every level, so it has no Some(None).
+      if (shape.some.t === "option") return undefined;
       const some = js(shape.some);
       return some === undefined ? undefined : { option: some };
     }
