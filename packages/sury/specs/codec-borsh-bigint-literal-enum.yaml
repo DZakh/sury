@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.borsh.with(S.to, S.union([1n, 2n]).with(S.borshType, "u64"))
+  input: Uint8Array<ArrayBufferLike>
+  output: 1n | 2n
+  instantiations: 5168
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: Expected JSON, received 1n | 2n
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[3]||e[4](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}(v0===1n||v0===2n)||e[2](v0);return v0}catch(v1){e[5](v1)}}
+    examples:
+      two:
+        input: new Uint8Array([2, 0, 0, 0, 0, 0, 0, 0])
+        output: 2n
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}(v0===1n||v0===2n)||e[2](v0);return v0}catch(v1){e[3](v1)}}
+    examples:
+      two:
+        input: new Uint8Array([2, 0, 0, 0, 0, 0, 0, 0])
+        output: 2n
+      three:
+        input: new Uint8Array([3, 0, 0, 0, 0, 0, 0, 0])
+        error: Expected 1n | 2n, received 3n
+  encode:
+    expression: i=>{try{for(;;){if(typeof i==="bigint"&&i===1n){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}if(typeof i==="bigint"&&i===2n){let v1;try{v1=e[2](i)}catch(x){e[3](x)}i=v1;break}throw e[4](i)}return i}catch(v2){e[5](v2)}}
+    examples:
+      two:
+        input: 2n
+        output: new Uint8Array([2, 0, 0, 0, 0, 0, 0, 0])

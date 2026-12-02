@@ -190,6 +190,9 @@ const planOf = (schema: Internal): Plan => {
       if (tag !== numberTag && tag !== bigintTag) fail(` as ${type}`);
       return integer(schema, number(schema, type as string, fail));
     }
+    // Generated code spells the literal, and a symbol or function has no
+    // spelling, nor a value bytes could stand for.
+    if (typeof schema.const === "symbol" || typeof schema.const === "function") fail(". A symbol or function has no Borsh form");
     return leaf(schema, { k: 5, v: schema.const });
   }
   if (tag === numberTag || tag === bigintTag) {
@@ -260,6 +263,8 @@ const planOf = (schema: Internal): Plan => {
     // conversion, which pairs members by type and can pick another's.
     const members = (union: Internal, plans: Plan[]): Internal =>
       union.refiner === U && union.inputRefiner === U && union.to === U && plans.every((member, idx) => member.wire === union.anyOf![idx]) ? union : unknown;
+    // Nothing but the empty value: the unit it always is.
+    if (!rest.length) return leaf(schema, { k: 5, v: none[0]!.const });
     if (none.length) {
       // `S.optional(S.union([a, b]))` flattens to one union: what is left of it
       // is the enum the Option holds, planned member by member as written.
@@ -287,7 +292,7 @@ const discriminant = (member: Internal, fail: (why: string) => never): number =>
 };
 
 const number = (schema: Internal, type: string, fail: (why: string) => never): Node & { k: 0 | 1 } => {
-  const big = schema.type === bigintTag;
+  const big = schema.type === bigintTag || !!schema.anyOf?.every((member) => member.type === bigintTag);
   if (type === "f32" || type === "f64") {
     if (big) fail(` as ${type}`);
     return { k: 1, w: type === "f32" ? 32 : 64 };
