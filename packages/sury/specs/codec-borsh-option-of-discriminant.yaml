@@ -18,7 +18,7 @@ vs:
     _skip: todo(#…)
 operations:
   parse:
-    expression: i=>{try{let v3;for(;;){if(i===void 0){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}l4:{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)&&i.kind===172){let v2={kind:i.kind};let v1;try{v1=e[2](v2)}catch(x){{v3=[v3,e[3],x];break l4}}i=v1;break}if(typeof i==="number"&&i==i&&i===94){let v5;try{v5=e[4](i)}catch(x){{v3=[v3,e[5],x];break l4}}i=v5;break}v3=[v3,e[6](i)];break l4}break}catch(x){v3=[v3,e[7](x)]}}throw e[8](i,v3)}return i}catch(v6){e[9](v6)}}
+    expression: i=>{try{let v0;for(;;){if(i===void 0)break;l1:{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)&&i.kind===172){i={kind:i.kind};break}if(typeof i==="number"&&i==i&&i===94)break;v0=[v0,e[0](i)];break l1}break}throw e[1](i,v0)}let v2;try{v2=e[2](i)}catch(x){e[3](x)}return v2}catch(v3){e[4](v3)}}
     examples:
       none:
         input: undefined
@@ -29,7 +29,18 @@ operations:
       object:
         input: "{ kind: 172 }"
         output: new Uint8Array([1, 172])
-  decode: eq-to-parse
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      none:
+        input: undefined
+        output: new Uint8Array([0])
+      literal:
+        input: "94"
+        output: new Uint8Array([1, 94])
+      object:
+        input: "{ kind: 172 }"
+        output: new Uint8Array([1, 172])
   encode:
     expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
     examples:

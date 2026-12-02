@@ -41,7 +41,7 @@ operations:
         input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 0, 8, 64])
         output: '["rect", 2, 3]'
   encode:
-    expression: i=>{try{if(Array.isArray(i)){for(;;){if(i["0"]==="circle"){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}if(i["0"]==="rect"){let v1;try{v1=e[2](i)}catch(x){e[3](x)}i=v1;break}throw e[4](i)}}else{throw e[4](i)}return i}catch(v2){e[5](v2)}}
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
     examples:
       circle:
         input: '["circle", 1]'

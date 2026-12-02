@@ -30,7 +30,7 @@ operations:
         input: new Uint8Array([1])
         output: '"b"'
   encode:
-    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="a"){let v1=0;let v0;try{v0=e[0](v1)}catch(x){e[1](x)}i=v0;break}if(typeof i==="string"&&i==="b"){let v3=1;let v2;try{v2=e[2](v3)}catch(x){e[3](x)}i=v2;break}throw e[4](i)}return i}catch(v4){e[5](v4)}}
+    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="a"){i=0;break}if(typeof i==="string"&&i==="b"){i=1;break}throw e[0](i)}let v0;try{v0=e[1](i)}catch(x){e[2](x)}return v0}catch(v1){e[3](v1)}}
     examples:
       a:
         input: '"a"'

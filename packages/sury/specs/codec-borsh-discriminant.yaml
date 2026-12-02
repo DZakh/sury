@@ -18,7 +18,7 @@ vs:
     _skip: todo(#…)
 operations:
   parse:
-    expression: i=>{try{for(;;){if(typeof i==="number"&&i==i&&i===1){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}if(typeof i==="number"&&i==i&&i===5){let v1;try{v1=e[2](i)}catch(x){e[3](x)}i=v1;break}if(typeof i==="number"&&i==i&&i===200){let v2;try{v2=e[4](i)}catch(x){e[5](x)}i=v2;break}throw e[6](i)}return i}catch(v3){e[7](v3)}}
+    expression: i=>{try{typeof i==="number"&&i==i&&(i===1||i===5||i===200)||e[2](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[3](v1)}}
     examples:
       five:
         input: "5"
@@ -29,7 +29,18 @@ operations:
       other:
         input: "2"
         error: Expected 1 | 5 | 200, received 2
-  decode: eq-to-parse
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      five:
+        input: "5"
+        output: new Uint8Array([5])
+      two-hundred:
+        input: "200"
+        output: new Uint8Array([200])
+      other:
+        input: "2"
+        error: Expected one of the enum's members, received 2
   encode:
     expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
     examples:

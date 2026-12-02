@@ -18,7 +18,7 @@ vs:
     _skip: todo(#…)
 operations:
   parse:
-    expression: i=>{try{for(;;){if(typeof i==="string"){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}if(typeof i==="boolean"){let v1;try{v1=e[2](i)}catch(x){e[3](x)}i=v1;break}if(i===void 0){let v2;try{v2=e[4](i)}catch(x){e[5](x)}i=v2;break}throw e[6](i)}return i}catch(v3){e[7](v3)}}
+    expression: i=>{try{(typeof i==="string"||typeof i==="boolean"||i===void 0)||e[2](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[3](v1)}}
     examples:
       none:
         input: undefined
@@ -32,7 +32,21 @@ operations:
       other:
         input: "1"
         error: Expected string | boolean | undefined, received 1
-  decode: eq-to-parse
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      none:
+        input: undefined
+        output: new Uint8Array([0])
+      string:
+        input: '"a"'
+        output: new Uint8Array([1, 0, 1, 0, 0, 0, 97])
+      boolean:
+        input: "true"
+        output: new Uint8Array([1, 1, 1])
+      other:
+        input: "1"
+        error: Expected one of the enum's members, received 1
   encode:
     expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
     examples:

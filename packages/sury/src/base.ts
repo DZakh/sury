@@ -464,9 +464,12 @@ export type Internal = {
   //   32768 a hand-off link: a source union member's output link, copied for
   //     that union alone, whose `.to` is the target it converts into
   //     (union.ts `unionHand`). The parse loop sets `g.o` 32 on following it.
-  //   65536 a target with a place for `null` and `undefined` of its own
-  //     (`S.borsh`, an Option's None): a nullish union member converts into
-  //     it rather than being dropped (union.ts `unionDropNullish`).
+  //   65536 a target that takes a union whole (`S.borsh`, which writes which
+  //     member the value is): a union, or a JSON document, converts into it
+  //     once, past the member it picked, never member by member (union.ts
+  //     `unionDecoder`, `unionTargetOwns`, `unionResolveToUnion`; json.ts
+  //     `jsonEncoderFn`), so the codec reads the whole schema off the link it
+  //     converts from.
   // Reads 0 off the prototype when a schema claims nothing. Never write 0 on
   // a schema a union could hold: `unionIsTransparent` counts own fields, and
   // the key alone would stop every union from flattening. The two container

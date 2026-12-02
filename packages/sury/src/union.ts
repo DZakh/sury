@@ -532,9 +532,8 @@ const unionDiscriminator = (schema: Internal): UnionDiscriminator | undefined =>
 // the pair ambiguous nor converts (never `"undefined"` text), and the value is
 // rejected - `S.optional(X)` meets a single T as X -> T. A place for it:
 // `unknown`, a nullish type, a union, a recursive ref (`S.json` among them),
-// an env var (unset, or `""`), `S.borsh` (an Option's None) or a JSON
-// document string - the same test composites.ts makes for an optional field
-// encoded into a dict. Compared on
+// an env var (unset, or `""`) or a JSON document string - the same test
+// composites.ts makes for an optional field encoded into a dict. Compared on
 // the side the other schema meets: output under rule 3, input under rule 2. A
 // list that would empty is kept whole: two literals, not a wrapper.
 const unionDropNullish = (
@@ -545,7 +544,6 @@ const unionDropNullish = (
   if (
     other === U ||
     tagFlags[other.type]! & (1 | 16 | 32 | 256 | 512) ||
-    other.flags & 65536 ||
     other.format === "json" ||
     other.format === "env"
   ) {
@@ -1623,9 +1621,10 @@ export const unionDecoder: Builder = (input: Val) => {
   // custom parser owns the conversion, or when the target is the `noValidation`
   // sentinel `S.assertInputOrThrow` appends: fusing that into every case replaces each
   // member's own check with the sentinel's, which silently breaks dispatch.
+  // Nor when the target takes a union whole.
   // Left alone, it converts the union's assembled output once instead.
   const toPerCase =
-    self.parser === U && self.to !== U && self.to.noValidation !== true ? self.to : U;
+    self.parser === U && self.to !== U && self.to.noValidation !== true && !(self.to.flags & 65536) ? self.to : U;
   let variants = self.anyOf!;
 
   if (
@@ -1868,12 +1867,14 @@ export const unionRewriteTo = (input: Val, target: Internal): Val =>
 
 
 // Whether the union should hand itself to the target untouched - recursive
-// schemas and `S.json` decode a union source per variant on their own, and a
+// schemas and `S.json` decode a union source per variant on their own,
+// `S.borsh` takes the union whole (schema flag 65536), and a
 // `noValidation` target (`S.assertInputOrThrow`'s result sentinel) discards the value, so
 // converting each member into it would replace every member's check with the
 // sentinel's.
 const unionTargetOwns = (target: Internal) =>
   target.noValidation === true ||
+  target.flags & 65536 ||
   (tagFlags[unionOutput(target).type]! & 512) ||
   (target.type === anyOfTag && target.anyOf!.some((v) => tagFlags[v.type]! & 512));
 
@@ -2055,8 +2056,14 @@ const unionResolveToUnion = (
     }
   }
 
+  // A target whose `.to` takes it whole is converted into whole past the
+  // variant each member takes, rather than handing that `.to` the member alone.
+  const whole = target.to !== U && target.to.flags & 65536;
   return matches.map((matched, idx) => {
     if (matched === U) return matched;
+    if (whole) return updateOutput<Internal>(matched, (mut) => {
+      mut.to = target;
+    });
     if (attach !== U) return updateOutput<Internal>(matched, attach);
     const sourceOut = unionOutput(variants[idx]!);
     // Whether the matched target adds nothing to the source variant's output:

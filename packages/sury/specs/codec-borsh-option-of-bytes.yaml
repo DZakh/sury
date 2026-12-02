@@ -16,7 +16,6 @@ vs:
     _skip: todo(#…)
 operations:
   parse:
-    creationError: "SuryError: Ambiguous Uint8Array | undefined -> Uint8Array. Should undefined be decoded or ignored? Choose with S.to for undefined -> Uint8Array, or S.never -> undefined"
-  decode: eq-to-parse
-  encode:
     creationError: "SuryError: S.borsh can't encode Uint8Array | undefined. A Uint8Array beside S.borsh is the bytes themselves, so hold it in a struct or tuple"
+  decode: eq-to-parse
+  encode: eq-to-parse

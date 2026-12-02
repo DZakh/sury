@@ -60,7 +60,7 @@ operations:
         input: new Uint8Array([1, 1, 2])
         error: "Failed at amount: Unexpected length of input"
   encode:
-    expression: i=>{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.type==="transfer"){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}if(i.type==="stake"){let v1;try{v1=e[2](i)}catch(x){e[3](x)}i=v1;break}if(i.type==="noop"){let v2;try{v2=e[4](i)}catch(x){e[5](x)}i=v2;break}throw e[6](i)}}else{throw e[6](i)}return i}catch(v3){e[7](v3)}}
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
     examples:
       transfer:
         input: '{ type: "transfer", to: "bob", amount: 5n }'
@@ -70,4 +70,4 @@ operations:
         output: new Uint8Array([2])
       unknown-type:
         input: '{ type: "other" }'
-        error: 'Expected { type: "transfer"; to: string; amount: bigint; } | { type: "stake"; amount: bigint; } | { type: "noop"; }, received { type: "other"; }'
+        error: "Expected one of the enum's members, received { type: \"other\"; }"

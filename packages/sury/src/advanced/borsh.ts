@@ -42,7 +42,6 @@ import {
   B_fail,
   B_invalidOperation,
   B_let,
-  B_history,
   B_next,
   B_refine,
   B_unsupportedDecode,
@@ -752,10 +751,10 @@ const planned = (input: Val, schema: Internal): Plan | undefined => {
   }
 };
 
-const leaves = (schema: Internal): number => (schema.anyOf ? schema.anyOf.reduce((count, member) => count + leaves(member), 0) : 1);
-
 const isBytes = (schema: Internal): boolean =>
   schema.class === Uint8Array || (schema.class as Function).prototype instanceof Uint8Array;
+
+const holdsBytes = (schema: Internal): boolean | undefined => schema.anyOf?.some((member) => tagFlags[member.type]! & 8192 && isBytes(member));
 
 const borshDecoder = (input: Val): Val => {
   const sourceTagFlag = tagFlags[input.s.type]!;
@@ -763,23 +762,13 @@ const borshDecoder = (input: Val): Val => {
   // The value reaches the writer as the input side of the reverse of what it
   // converts from, which is the schema a decode of the same bytes reads: the
   // val's own schema is what the conversion rebuilt, without `S.borshType`.
-  // A union reaches it member by member, and the writer picks the member again.
-  // A union another union converted into on the way carries the link only on
-  // its members, so each schema's links are followed too.
-  const links: Internal[] = [];
-  let document: Internal | undefined;
-  B_history(input, (val) => {
-    if (val.e === input.e && val.s.flags & 16) document = val.s;
-    for (let schema: Internal | undefined = val.e; schema !== U && schema !== input.e; schema = schema.to) {
-      if (schema.to === input.e) links.push(schema);
-    }
-  });
-  const unions = links.filter((link) => link.type === anyOfTag);
-  // The outermost union, which holds the most members: an Option of an enum
-  // is one union around another.
-  // A JSON document converting into S.borsh reaches it member by member, a
-  // field of one too, and planning the document refuses it.
-  const from = document ?? links.find((link) => link.flags & 16) ?? (unions.length ? unions.reduce((best, union) => (leaves(union) > leaves(best) ? union : best)) : links[0]);
+  // The parse loop follows a `.to` by refining the val holding the link, and a
+  // union or a JSON document meets S.borsh whole (schema flag 65536), so that
+  // link is the whole schema. A document comes as the val's own schema, and
+  // planning it refuses it.
+  const link = input.prev?.e;
+  const from = input.s.flags & 16 ? input.s : link?.to === input.e ? link : U;
+  if (from !== U && holdsBytes(from)) return bytesBeside(input, from, "");
   if (from?.type !== anyOfTag && sourceTagFlag & 8192) {
     if (!isBytes(input.s)) return B_unsupportedDecode(input, input.s, input.e);
     const schema = from ?? input.s;
@@ -805,7 +794,7 @@ const bytesBeside = (input: Val, schema: Internal, how: string): Val =>
 
 const borshEncoder = (input: Val, target: Internal): Val => {
   if (tagFlags[target.type]! & 8192) return target.borshType !== U ? bytesBeside(input, target, " with { length }") : input;
-  if (target.anyOf?.some((member) => tagFlags[member.type]! & 8192 && isBytes(member))) return bytesBeside(input, target, "");
+  if (holdsBytes(target)) return bytesBeside(input, target, "");
   const { node, wire } = planned(input, target)!;
   const out = B_varWithoutAllocation(input.g);
   const output = B_next(input, out, wire, target);

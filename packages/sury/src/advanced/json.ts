@@ -100,6 +100,7 @@ const B_parseCall = (i: string): string => `JSON.parse(${i})`;
 
 export const jsonEncoderFn = (input: Val, target: Internal): Val => {
   B_rejectUnsettled(input, target);
+  if (target.flags & 65536) return input;
   // A json-formatted string target means "serialize", not "coerce to string":
   // without this branch the string case below would re-validate the JSON value
   // as being a string, making S.json -> S.jsonString reject every non-string.

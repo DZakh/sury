@@ -36,7 +36,7 @@ operations:
         input: new Uint8Array([0, 3, 0, 0, 0, 98, 97, 100])
         error: Refinement failed
   encode:
-    expression: i=>{try{for(;;){if(typeof i==="string"){e[0](i)||e[3](i);let v0;try{v0=e[1](i)}catch(x){e[2](x)}i=v0;break}if(typeof i==="number"&&i==i){e[0](i)||e[6](i);let v1;try{v1=e[4](i)}catch(x){e[5](x)}i=v1;break}throw e[7](i)}return i}catch(v2){e[8](v2)}}
+    expression: i=>{try{e[0](i)||e[3](i);let v0;try{v0=e[1](i)}catch(x){e[2](x)}return v0}catch(v1){e[4](v1)}}
     examples:
       int:
         input: "5"
