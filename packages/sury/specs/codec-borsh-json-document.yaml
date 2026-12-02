@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.json.with(S.to, S.schema({ a: S.borsh }))"
+  input: JSON
+  output: "{ a: Uint8Array<ArrayBufferLike>; }"
+  instantiations: 5446
+jsonSchema:
+  input: "{}"
+  output: "Failed at a: Expected JSON, received Uint8Array"
+isEqual:
+  input: (a,b)=>a===b||e[0](a,b)
+  output: (a,b)=>a===b||e[0](a.a,b.a)
+compare:
+  input: "throws: [Sury] Can't compare JSON. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { a: Uint8Array; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    creationError: "SuryError: Failed at a: Can't decode string -> Uint8Array. Define custom codec with S.to"
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Failed at a: Can't decode Uint8Array -> JSON. Define custom codec with S.to"

@@ -452,9 +452,10 @@ so a `Vec<u8>` is read from or written to bytes only inside a struct or tuple:
 S.borsh.with(S.to, S.uint8Array);                    // the bytes as they are
 S.borsh.with(S.to, S.tuple([S.uint8Array]));         // reads [1, 0, 0, 0, 7] as [Uint8Array [7]]
 S.optional(S.uint8Array).with(S.to, S.borsh);        // refused: ambiguous
+S.json.with(S.to, S.schema({ a: S.borsh }));         // refused: JSON has no Borsh layout, as for S.protobuf
 ```
 
-The specs: `codec-borsh-bytes-passthrough`, `codec-borsh-bytes`.
+The specs: `codec-borsh-bytes-passthrough`, `codec-borsh-bytes`, `codec-borsh-json-document`.
 
 ## Protobuf oneof
 

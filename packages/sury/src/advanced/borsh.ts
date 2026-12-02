@@ -42,6 +42,7 @@ import {
   B_fail,
   B_invalidOperation,
   B_let,
+  B_history,
   B_linksInto,
   B_next,
   B_refine,
@@ -739,6 +740,12 @@ const borshDecoder = (input: Val): Val => {
   // val's own schema is what the conversion rebuilt, without `S.borshType`.
   // A union reaches it member by member, and the writer picks the member again.
   const links = B_linksInto(input, true);
+  // A JSON document has no Borsh layout, as it has no protobuf message: what
+  // reaches here from one, member by member or field by field, is refused
+  // rather than written as the Borsh type of its JSON kind.
+  let document = false;
+  B_history(input, (val) => (document ||= !!((val.s.flags | val.e.flags) & 16)));
+  if (document) return B_unsupportedDecode(input, input.s, input.e);
   const unions = links.filter((link) => link.type === anyOfTag);
   // The outermost union, which holds the most members: an Option of an enum
   // is one union around another.
@@ -761,6 +768,7 @@ const borshDecoder = (input: Val): Val => {
 
 const borshEncoder = (input: Val, target: Internal): Val => {
   if (tagFlags[target.type]! & 8192) return input;
+  if (target.flags & 16) return B_unsupportedDecode(input, input.s, target);
   // Bytes beside S.borsh are its own, so a union of them and anything else
   // can't be written back: the value side refuses it as ambiguous.
   if (target.anyOf?.some((member) => tagFlags[member.type]! & 8192 && isBytes(member))) {

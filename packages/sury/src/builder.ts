@@ -1025,24 +1025,31 @@ export const B_setDynamicKey = (objVal: Val, key: string, value: string): string
   return `${key}==="__proto__"?${object}={...${object},[${key}]:${value}}:${object}[${key}]=${value}`;
 };
 
+// Every val a value's history passed through, each once.
+export const B_history = (input: Val, visit: (val: Val) => void): void => {
+  const stack: (Val | undefined)[] = [input];
+  const seen = new Set<Val>();
+  while (stack.length) {
+    const val = stack.pop();
+    if (val === U || seen.has(val)) continue;
+    seen.add(val);
+    visit(val);
+    stack.push(val.prev, val.b);
+  }
+};
+
 // The schemas a value's history converts from into `input.e`. A union reaches
 // its target member by member, so a codec a member reaches asks which schema
 // the value came through: protobuf's Any the union, S.borsh the whole union.
 // `through` follows each schema's links too, which finds a union another
 // union converted into on the way, whose members each carry the link.
 export const B_linksInto = (input: Val, through?: boolean): Internal[] => {
-  const stack: (Val | undefined)[] = [input];
-  const seen = new Set<Val>();
   const links: Internal[] = [];
-  while (stack.length) {
-    const val = stack.pop();
-    if (val === U || seen.has(val)) continue;
-    seen.add(val);
+  B_history(input, (val) => {
     for (let schema: Internal | undefined = val.e; schema !== U && schema !== input.e; schema = through ? schema.to : U) {
       if (schema.to === input.e) links.push(schema);
     }
-    stack.push(val.prev, val.b);
-  }
+  });
   return links;
 };
 

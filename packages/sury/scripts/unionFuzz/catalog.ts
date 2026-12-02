@@ -57,6 +57,8 @@ export const FUZZ_EXPORTS: Record<string, FuzzExport> = {
   bigint: schema((S) => S.bigint),
   blob: schema((S) => S.blob),
   boolean: schema((S) => S.boolean),
+  borsh: schema((S) => S.borsh),
+  borshType: skip("Borsh wire type metadata, does not change parse"),
   brand: skip("nominal metadata, does not change parse"),
   cidrv4: schema((S) => S.cidrv4),
   cidrv6: schema((S) => S.cidrv6),
