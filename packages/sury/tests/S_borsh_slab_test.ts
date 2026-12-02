@@ -33,3 +33,14 @@ test("a message larger than the slab grows it", () => {
   const name = "é".repeat(20000);
   expect(S.decodeOrThrow(S.borsh, Message)(encode({ id: 1, name }))).toEqual({ id: 1, name });
 });
+
+test("an encode stops at the nesting a decode reads", () => {
+  const Tree = S.recursive("Tree", (self) => S.schema({ kids: S.array(self) }));
+  const encode = S.encodeOrThrow(Tree, S.borsh);
+  let ok: { kids: unknown[] } = { kids: [] };
+  for (let i = 0; i < 900; i++) ok = { kids: [ok] };
+  expect(S.decodeOrThrow(S.borsh, Tree)(encode(ok as never))).toEqual(ok);
+  let deep = ok;
+  for (let i = 0; i < 200; i++) deep = { kids: [deep] };
+  expect(() => encode(deep as never)).toThrow("Nesting too deep");
+});

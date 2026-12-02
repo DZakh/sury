@@ -98,12 +98,16 @@ type Node =
 
 type MemberCondition = (x: string) => string;
 
-const encodesToNothing = (node: Node): boolean =>
+// A recursive definition is followed once: reached again, it adds no bytes
+// beyond what the first visit counts. One still being planned counts as
+// taking bytes, since what makes it take none, `[Self; 0]`, needs no follow.
+const encodesToNothing = (node: Node, seen = new Set<Internal>()): boolean =>
   node.k === 5 ||
   ((node.k === 4 || node.k === 6) && node.n === 0) ||
-  (node.k === 6 && node.n !== U && encodesToNothing(node.item)) ||
-  (node.k === 7 && node.items.every(encodesToNothing)) ||
-  (node.k === 8 && node.fields.every(encodesToNothing));
+  (node.k === 6 && node.n !== U && encodesToNothing(node.item, seen)) ||
+  (node.k === 7 && node.items.every((item) => encodesToNothing(item, seen))) ||
+  (node.k === 8 && node.fields.every((field) => encodesToNothing(field, seen))) ||
+  (node.k === 12 && (seen.has(node.ref) || (!planning.has(node.ref.definition!()!) && (seen.add(node.ref), encodesToNothing(plan(node.ref.definition!()!).node, seen)))));
 
 const literalSource = (value: unknown): string => (typeof value === "bigint" ? `${value}n` : value === U ? "void 0" : Number.isNaN(value) ? "NaN" : JSON.stringify(value));
 
@@ -124,9 +128,20 @@ const unchecked = (schema: Internal): Internal => {
   return mut;
 };
 
+// Definitions whose plan is being built: a ref back to one is followed when
+// it has its plan, not while it is building it.
+const planning = /* @__PURE__ */ new Set<Internal>();
+
 const plan = (schema: Internal): Plan => {
   let found = plans.get(schema);
-  if (found === U) plans.set(schema, (found = planOf(schema)));
+  if (found === U) {
+    planning.add(schema);
+    try {
+      plans.set(schema, (found = planOf(schema)));
+    } finally {
+      planning.delete(schema);
+    }
+  }
   return found;
 };
 
@@ -471,7 +486,7 @@ const readInto = (g: Gen, node: Node, dest: string, vars: string[]): string => {
     }
     case 8: {
       const fields = node.fields.map(() => local(g, vars));
-      return `${node.fields.map((field, idx) => `try{${readInto(g, field, fields[idx]!, vars)}}catch(x){throw at(x,${JSON.stringify(node.keys[idx])})}`).join("")}${dest}={${node.keys.map((key, idx) => `${JSON.stringify(key)}:${fields[idx]}`).join(",")}};`;
+      return `${node.fields.map((field, idx) => `try{${readInto(g, field, fields[idx]!, vars)}}catch(x){throw at(x,${JSON.stringify(node.keys[idx])})}`).join("")}${dest}={${node.keys.map((key, idx) => `${key === "__proto__" ? `[${JSON.stringify(key)}]` : JSON.stringify(key)}:${fields[idx]}`).join(",")}};`;
     }
     case 9: {
       const [l, i, start, end, prevStart, prevEnd, key, value] = [0, 0, 0, 0, 0, 0, 0, 0].map(() => local(g, vars)) as [string, string, string, string, string, string, string, string];
@@ -683,7 +698,7 @@ const writeFrom = (g: Gen, node: Node, x: string, vars: string[]): string => {
 const writeFn = (g: Gen, node: Node): string => {
   const vars: string[] = [];
   const code = writeFrom(g, node, "x", vars);
-  return `function(x){let ${["_", ...vars].join(",")};${code}}`;
+  return `function(x){if(++h>1000)F("Nesting too deep");let ${["_", ...vars].join(",")};${code}h--}`;
 };
 
 type Writer = (value: unknown) => Uint8Array;
@@ -694,9 +709,10 @@ const writer = (node: Node): Writer => {
   if (found === U) {
     const g: Gen = { vars: [], fns: "", refs: new Map(), seq: 0, view: true };
     const code = writeFrom(g, node, "x", g.vars);
-    // `p`, `b` and `d` are the cursor, buffer and its view, shared with the
-    // functions of recursive definitions; a nested write saves them.
-    const body = `let p,b,d;${g.fns}return function(x){let ${["_", ...g.vars].join(",")},t=s,q=p,c=b,a=d,o;if(s.busy||s.b.length-s.base<1024)s.busy?s=N():Object.assign(s,N());s.busy=true;o=p=s.base;b=s.b;d=s.d;try{${code}s.base=p;return b.subarray(o,p)}finally{s.busy=false;s=t;p=q;b=c;d=a}}`;
+    // `p`, `b`, `d` and `h` are the cursor, buffer, its view and the nesting
+    // depth, shared with the functions of recursive definitions; a nested
+    // write saves them. Writing stops at the depth reading does.
+    const body = `let p,b,d,h;${g.fns}return function(x){let ${["_", ...g.vars].join(",")},t=s,q=p,c=b,a=d,k=h,o;if(s.busy||s.b.length-s.base<1024)s.busy?s=N():Object.assign(s,N());s.busy=true;o=p=s.base;b=s.b;d=s.d;h=0;try{${code}s.base=p;return b.subarray(o,p)}finally{s.busy=false;s=t;p=q;b=c;d=a;h=k}}`;
     found = new Function(...Object.keys(writeHelpers), body)(...Object.values(writeHelpers)) as Writer;
     writers.set(node, found);
   }
@@ -756,7 +772,10 @@ const borshDecoder = (input: Val): Val => {
   // A JSON document converting into S.borsh reaches it member by member, a
   // field of one too, and planning the document refuses it.
   const from = document ?? links.find((link) => link.flags & 16) ?? (unions.length ? unions.reduce((best, union) => (leaves(union) > leaves(best) ? union : best)) : links[0]);
-  if (from?.type !== anyOfTag && sourceTagFlag & 8192) return isBytes(input.s) ? B_refine(input, input.e) : B_unsupportedDecode(input, input.s, input.e);
+  if (from?.type !== anyOfTag && sourceTagFlag & 8192) {
+    if (!isBytes(input.s)) return B_unsupportedDecode(input, input.s, input.e);
+    return (from ?? input.s).borshType !== U ? fixedBytes(input, from ?? input.s) : B_refine(input, input.e);
+  }
   let source = input.s;
   if (from !== U) {
     const own = copySchema(from);
@@ -772,8 +791,11 @@ const borshDecoder = (input: Val): Val => {
   return output;
 };
 
+const fixedBytes = (input: Val, schema: Internal): Val =>
+  B_invalidOperation(input, `S.borsh can't encode ${inputExpression(schema)} with { length }. A Uint8Array beside S.borsh is the bytes themselves, so hold it in a struct or tuple`);
+
 const borshEncoder = (input: Val, target: Internal): Val => {
-  if (tagFlags[target.type]! & 8192) return input;
+  if (tagFlags[target.type]! & 8192) return target.borshType !== U ? fixedBytes(input, target) : input;
   // Bytes beside S.borsh are its own, so a union of them and anything else
   // can't be written back: the value side refuses it as ambiguous.
   if (target.anyOf?.some((member) => tagFlags[member.type]! & 8192 && isBytes(member))) {

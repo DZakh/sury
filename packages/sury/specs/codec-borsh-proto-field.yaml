@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.schema({ ["__proto__"]: S.schema({ isAdmin: S.boolean }), name: S.string }))'
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ __proto__: { isAdmin: boolean; }; name: string; }"
+  instantiations: 6619
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ type: "object", properties: { ["__proto__"]: { type: "object", properties: { isAdmin: { type: "boolean" } }, required: ["isAdmin"] }, name: { type: "string" } }, required: ["__proto__", "name"] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||a["__proto__"].isAdmin===b["__proto__"].isAdmin&&a.name===b.name
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { __proto__: { isAdmin: boolean; }; name: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[2]||e[3](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1=(Object.hasOwn(v0,"__proto__")?v0["__proto__"]:void 0);return v0}catch(v2){e[4](v2)}}
+    examples:
+      field:
+        input: new Uint8Array([1, 1, 0, 0, 0, 117])
+        output: '{ ["__proto__"]: { isAdmin: true }, name: "u" }'
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1=(Object.hasOwn(v0,"__proto__")?v0["__proto__"]:void 0);return v0}catch(v2){e[2](v2)}}
+    examples:
+      field:
+        input: new Uint8Array([1, 1, 0, 0, 0, 117])
+        output: '{ ["__proto__"]: { isAdmin: true }, name: "u" }'
+  encode:
+    expression: i=>{try{let v0=(Object.hasOwn(i,"__proto__")?i["__proto__"]:void 0);let v1;try{v1=e[0](i)}catch(x){e[1](x)}return v1}catch(v2){e[2](v2)}}
+    examples:
+      field:
+        input: '{ ["__proto__"]: { isAdmin: true }, name: "u" }'
+        output: new Uint8Array([1, 1, 0, 0, 0, 117])
