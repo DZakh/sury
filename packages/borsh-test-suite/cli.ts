@@ -65,7 +65,8 @@ if (command === "compliance") process.exit(compliance());
 else if (command === "fuzz") process.exit((await import("./fuzz.ts")).fuzz(seed));
 else if (command === "oracle") process.exit(await (await import("./oracle.ts")).oracle(seed));
 else if (command === "bench") process.exit((await import("./bench.ts")).bench());
+else if (command === "zorsh") process.exit((await import("./zorsh.ts")).zorsh());
 else {
-  console.error(`Unknown command ${command}. Expected compliance, fuzz, oracle or bench`);
+  console.error(`Unknown command ${command}. Expected compliance, fuzz, oracle, zorsh or bench`);
   process.exit(1);
 }

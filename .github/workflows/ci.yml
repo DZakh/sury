@@ -148,6 +148,7 @@ jobs:
       - run: pnpm borsh:compliance
       - run: pnpm borsh:fuzz
       - run: pnpm borsh:oracle
+      - run: pnpm borsh:zorsh
 
   protobuf-compliance:
     name: Protobuf - Conformance & Test Suite

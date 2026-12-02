@@ -13,6 +13,7 @@
     "borsh:compliance": "pnpm --filter=sury build:entry && tsx packages/borsh-test-suite/cli.ts compliance",
     "borsh:fuzz": "pnpm --filter=sury build:entry && tsx packages/borsh-test-suite/cli.ts fuzz",
     "borsh:bench": "pnpm --filter=sury build:entry && tsx packages/borsh-test-suite/cli.ts bench",
+    "borsh:zorsh": "pnpm --filter=sury build:entry && tsx packages/borsh-test-suite/cli.ts zorsh",
     "borsh:oracle": "pnpm --filter=sury build:entry && tsx packages/borsh-test-suite/cli.ts oracle",
     "protobuf:codegen": "pnpm --filter=sury build:entry && tsx packages/protoc-gen-sury/test/cli.ts",
     "benchmarks": "pnpm --filter=sury build:entry && tsx packages/benchmarks/cli.ts",
