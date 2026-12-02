@@ -182,7 +182,7 @@ export const KNOWN_BUGS: Known[] = [
     id: "union-json-binary-member",
     kind: "limitation",
     summary:
-      "`S.json` has no reading of `S.borsh` or `S.protobuf`, so the member-by-member reference can't build a " +
+      "`S.json` has no reading of `S.borsh`, so the member-by-member reference can't build a " +
       "member holding one and refuses what only it takes. The union under `S.json` still compiles, and takes " +
       "the bytes a member's own encode wrote, or that member's value with the field absent, which is right.",
     fuzzers: ["union"],
@@ -190,7 +190,7 @@ export const KNOWN_BUGS: Known[] = [
       f.fuzzer === "union" &&
       f.shape.name === "jsonTo" &&
       f.property === "acceptance" &&
-      some(f.shape, (node) => node.name === "borsh" || node.name === "protobuf"),
+      some(f.shape, (node) => node.name === "borsh"),
   },
   {
     id: "json-null-spells-nan",

@@ -1040,15 +1040,11 @@ export const B_history = (input: Val, visit: (val: Val) => void): void => {
 
 // The schemas a value's history converts from into `input.e`. A union reaches
 // its target member by member, so a codec a member reaches asks which schema
-// the value came through: protobuf's Any the union, S.borsh the whole union.
-// `through` follows each schema's links too, which finds a union another
-// union converted into on the way, whose members each carry the link.
-export const B_linksInto = (input: Val, through?: boolean): Internal[] => {
+// the value came through.
+export const B_linksInto = (input: Val): Internal[] => {
   const links: Internal[] = [];
   B_history(input, (val) => {
-    for (let schema: Internal | undefined = val.e; schema !== U && schema !== input.e; schema = through ? schema.to : U) {
-      if (schema.to === input.e) links.push(schema);
-    }
+    if (val.e.to === input.e) links.push(val.e);
   });
   return links;
 };

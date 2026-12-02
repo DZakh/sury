@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.borsh.with(S.to, S.schema({ a: S.int32, j: S.json }))"
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ a: number; j: JSON; }"
+  instantiations: 5713
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ type: "object", properties: { a: { type: "integer", minimum: -2147483648, maximum: 2147483647 }, j: {} }, required: ["a", "j"] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||a.a===b.a&&e[0](a.j,b.j)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { a: int32; j: JSON; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    creationError: "SuryError: S.borsh can't encode JSON. JSON has no Borsh layout; give the value a schema of its own"
+  decode: eq-to-parse
+  encode: eq-to-parse

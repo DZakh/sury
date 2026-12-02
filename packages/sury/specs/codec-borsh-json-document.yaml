@@ -18,7 +18,6 @@ vs:
     _skip: todo(#…)
 operations:
   parse:
-    creationError: "SuryError: Failed at a: Can't decode string -> Uint8Array. Define custom codec with S.to"
+    creationError: "SuryError: Failed at a: S.borsh can't encode JSON. JSON has no Borsh layout; give the value a schema of its own"
   decode: eq-to-parse
-  encode:
-    creationError: "SuryError: Failed at a: Can't decode Uint8Array -> JSON. Define custom codec with S.to"
+  encode: eq-to-parse

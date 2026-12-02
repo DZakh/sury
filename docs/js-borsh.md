@@ -32,8 +32,9 @@ S.decodeOrThrow(S.borsh, Transfer)(bytes);
 ```
 
 To get a single schema that parses bytes from `unknown`, use
-`S.borsh.with(S.to, Transfer)`. An encode hands back a view of a buffer it reuses
-for the next messages; `S.arrayBuffer` copies one out to a buffer of its own.
+`S.borsh.with(S.to, Transfer)`. An encode hands back a view of an 8 KB buffer it
+reuses for the next messages, so a result kept for long keeps that buffer;
+`S.arrayBuffer` copies one out to a buffer of its own.
 
 ## Types
 

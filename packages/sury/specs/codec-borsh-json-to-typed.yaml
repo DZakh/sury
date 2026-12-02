@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.json.with(S.to, S.schema({ a: S.int32 })).with(S.to, S.borsh)"
+  input: JSON
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 5373
+jsonSchema:
+  input: '{ type: "object", properties: { a: { type: "integer", minimum: -2147483648, maximum: 2147483647 } }, required: ["a"] }'
+  fromInputType: "{ a: number; }"
+  output: Expected JSON, received Uint8Array
+isEqual:
+  input: (a,b)=>a===b||e[0](a,b)
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare JSON. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[3](i);let v0=i.a;typeof v0==="number"&&v0<=2147483647&&v0>=-2147483648&&v0%1==0||e[0](v0);let v2={a:v0};let v1;try{v1=e[1](v2)}catch(x){e[2](x)}return v1}catch(v3){e[4](v3)}}
+    examples:
+      object:
+        input: "{ a: 1 }"
+        output: new Uint8Array([1, 0, 0, 0])
+      wrong:
+        input: '{ a: "1" }'
+        error: 'Failed at a: Expected int32, received "1"'
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      bytes:
+        input: new Uint8Array([1, 0, 0, 0])
+        output: "{ a: 1 }"
