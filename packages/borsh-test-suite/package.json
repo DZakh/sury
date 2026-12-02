@@ -1,0 +1,19 @@
+{
+  "name": "borsh-test-suite",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Holds S.borsh to other implementations' byte vectors, to borsh-js and to borsh-rs",
+  "scripts": {
+    "compliance": "pnpm --filter=sury build:entry && tsx ./cli.ts"
+  },
+  "dependencies": {
+    "sury": "file:../sury"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.41",
+    "borsh": "2.0.0",
+    "tsx": "4.22.4",
+    "typescript": "5.8.3"
+  }
+}

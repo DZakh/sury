@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.borsh.with(S.to, S.tuple([S.string, S.boolean, S.literal("unit")]))
+  input: Uint8Array<ArrayBufferLike>
+  output: '[string, boolean, "unit"]'
+  instantiations: 8044
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ type: "array", minItems: 3, maxItems: 3, items: [{ type: "string" }, { type: "boolean" }, { type: "string", const: "unit" }] }'
+  draft-2020-12:
+    output: '{ type: "array", minItems: 3, maxItems: 3, prefixItems: [{ type: "string" }, { type: "boolean" }, { type: "string", const: "unit" }], $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "array", minItems: 3, maxItems: 3, items: { anyOf: [{ type: "string" }, { type: "boolean" }, { type: "string", enum: ["unit"] }] } }'
+    fromOutputType: "[string | boolean, string | boolean, string | boolean]"
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||a[0]===b[0]&&a[1]===b[1]
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: (a,b)=>a===b?0:a[0]<b[0]?-1:a[0]>b[0]?1:a[1]<b[1]?-1:a[1]>b[1]?1:0
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[2]||e[3](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[4](v1)}}
+    examples:
+      values:
+        input: new Uint8Array([1, 0, 0, 0, 120, 1])
+        output: '["x", true, "unit"]'
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      values:
+        input: new Uint8Array([1, 0, 0, 0, 120, 1])
+        output: '["x", true, "unit"]'
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      values:
+        input: '["x", true, "unit"]'
+        output: new Uint8Array([1, 0, 0, 0, 120, 1])
+      wrong-literal:
+        input: '["x", true, "other"]'
+        error: 'Failed at [2]: Expected "unit", received "other"'

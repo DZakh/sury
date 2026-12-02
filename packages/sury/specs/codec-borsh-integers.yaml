@@ -1,0 +1,88 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ a: S.int32.with(S.borshType, "u8"), b: S.int32.with(S.borshType, "i8"), c: S.int32.with(S.borshType, "u16"), d: S.int32.with(S.borshType, "i16"), e: S.number.with(S.borshType, "u32"), f: S.int32, g: S.bigint.with(S.borshType, "u64"), h: S.bigint, i: S.bigint.with(S.borshType, "u128"), j: S.bigint.with(S.borshType, "i128"), k: S.integer.with(S.borshType, "u64"), l: S.port }).with(S.to, S.borsh)'
+  input: "{ a: number; b: number; c: number; d: number; e: number; f: number; g: bigint; h: bigint; i: bigint; j: bigint; k: number; l: number; }"
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 7057
+jsonSchema:
+  input: "Failed at g: Expected JSON, received bigint"
+  output: Expected JSON, received Uint8Array
+isEqual:
+  input: (a,b)=>a===b||a.a===b.a&&a.b===b.b&&a.c===b.c&&a.d===b.d&&a.e===b.e&&a.f===b.f&&a.g===b.g&&a.h===b.h&&a.i===b.i&&a.j===b.j&&a.k===b.k&&a.l===b.l
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare { a: int32; b: int32; c: int32; d: int32; e: number; f: int32; g: bigint; h: bigint; i: bigint; j: bigint; k: integer; l: port; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[15](i);let v0=i.a,v1=i.b,v2=i.c,v3=i.d,v4=i.e,v5=i.f,v6=i.g,v7=i.h,v8=i.i,v9=i.j,v10=i.k,v11=i.l;typeof v0==="number"&&v0<=2147483647&&v0>=-2147483648&&v0%1==0||e[0](v0);typeof v1==="number"&&v1<=2147483647&&v1>=-2147483648&&v1%1==0||e[1](v1);typeof v2==="number"&&v2<=2147483647&&v2>=-2147483648&&v2%1==0||e[2](v2);typeof v3==="number"&&v3<=2147483647&&v3>=-2147483648&&v3%1==0||e[3](v3);typeof v4==="number"&&v4==v4||e[4](v4);typeof v5==="number"&&v5<=2147483647&&v5>=-2147483648&&v5%1==0||e[5](v5);typeof v6==="bigint"||e[6](v6);typeof v7==="bigint"||e[7](v7);typeof v8==="bigint"||e[8](v8);typeof v9==="bigint"||e[9](v9);typeof v10==="number"&&v10%1==0||e[10](v10);typeof v11==="number"&&v11==v11||e[12](v11);v11>=0&&v11<65536&&v11%1==0||e[11](v11);let v13={a:v0,b:v1,c:v2,d:v3,e:v4,f:v5,g:v6,h:v7,i:v8,j:v9,k:v10,l:v11};let v12;try{v12=e[13](v13)}catch(x){e[14](x)}return v12}catch(v14){e[16](v14)}}
+    examples:
+      min:
+        input: "{ a: 0, b: -128, c: 0, d: -32768, e: 0, f: -2147483648, g: 0n, h: -9223372036854775808n, i: 0n, j: -170141183460469231731687303715884105728n, k: 0, l: 0 }"
+        output: new Uint8Array([0, 128, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+      max:
+        input: "{ a: 255, b: 127, c: 65535, d: 32767, e: 4294967295, f: 2147483647, g: 18446744073709551615n, h: 9223372036854775807n, i: 340282366920938463463374607431768211455n, j: 170141183460469231731687303715884105727n, k: 9007199254740991, l: 65535 }"
+        output: new Uint8Array([255, 127, 255, 255, 255, 127, 255, 255, 255, 255, 255, 255, 255, 127, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 127, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 127, 255, 255, 255, 255, 255, 255, 31, 0, 255, 255])
+      u8-overflow:
+        input: "{ a: 256, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0n, h: 0n, i: 0n, j: 0n, k: 0, l: 0 }"
+        error: "Failed at a: Expected u8, received 256"
+      u8-fraction:
+        input: "{ a: 1.5, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0n, h: 0n, i: 0n, j: 0n, k: 0, l: 0 }"
+        error: "Failed at a: Expected int32, received 1.5"
+      i8-underflow:
+        input: "{ a: 0, b: -129, c: 0, d: 0, e: 0, f: 0, g: 0n, h: 0n, i: 0n, j: 0n, k: 0, l: 0 }"
+        error: "Failed at b: Expected i8, received -129"
+      u32-negative:
+        input: "{ a: 0, b: 0, c: 0, d: 0, e: -1, f: 0, g: 0n, h: 0n, i: 0n, j: 0n, k: 0, l: 0 }"
+        error: "Failed at e: Expected u32, received -1"
+      i128-overflow:
+        input: "{ a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0n, h: 0n, i: 0n, j: 170141183460469231731687303715884105728n, k: 0, l: 0 }"
+        error: "Failed at j: Expected i128, received 170141183460469231731687303715884105728n"
+      u64-number-unsafe:
+        input: "{ a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0n, h: 0n, i: 0n, j: 0n, k: 9007199254740992, l: 0 }"
+        error: "Failed at k: Expected u64, received 9007199254740992"
+  decode:
+    expression: i=>{try{let v0=i.l;v0>=0&&v0<65536&&v0%1==0||e[0](v0);let v1;try{v1=e[1](i)}catch(x){e[2](x)}return v1}catch(v2){e[3](v2)}}
+    examples:
+      min:
+        input: "{ a: 0, b: -128, c: 0, d: -32768, e: 0, f: -2147483648, g: 0n, h: -9223372036854775808n, i: 0n, j: -170141183460469231731687303715884105728n, k: 0, l: 0 }"
+        output: new Uint8Array([0, 128, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+      max:
+        input: "{ a: 255, b: 127, c: 65535, d: 32767, e: 4294967295, f: 2147483647, g: 18446744073709551615n, h: 9223372036854775807n, i: 340282366920938463463374607431768211455n, j: 170141183460469231731687303715884105727n, k: 9007199254740991, l: 65535 }"
+        output: new Uint8Array([255, 127, 255, 255, 255, 127, 255, 255, 255, 255, 255, 255, 255, 127, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 127, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 127, 255, 255, 255, 255, 255, 255, 31, 0, 255, 255])
+      u8-overflow:
+        input: "{ a: 256, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0n, h: 0n, i: 0n, j: 0n, k: 0, l: 0 }"
+        error: "Failed at a: Expected u8, received 256"
+      u8-fraction:
+        input: "{ a: 1.5, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0n, h: 0n, i: 0n, j: 0n, k: 0, l: 0 }"
+        error: "Failed at a: Expected u8, received 1.5"
+      i8-underflow:
+        input: "{ a: 0, b: -129, c: 0, d: 0, e: 0, f: 0, g: 0n, h: 0n, i: 0n, j: 0n, k: 0, l: 0 }"
+        error: "Failed at b: Expected i8, received -129"
+      u32-negative:
+        input: "{ a: 0, b: 0, c: 0, d: 0, e: -1, f: 0, g: 0n, h: 0n, i: 0n, j: 0n, k: 0, l: 0 }"
+        error: "Failed at e: Expected u32, received -1"
+      i128-overflow:
+        input: "{ a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0n, h: 0n, i: 0n, j: 170141183460469231731687303715884105728n, k: 0, l: 0 }"
+        error: "Failed at j: Expected i128, received 170141183460469231731687303715884105728n"
+      u64-number-unsafe:
+        input: "{ a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0n, h: 0n, i: 0n, j: 0n, k: 9007199254740992, l: 0 }"
+        error: "Failed at k: Expected u64, received 9007199254740992"
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1=v0.l;v1>=0&&v1<65536&&v1%1==0||e[2](v1);return v0}catch(v2){e[3](v2)}}
+    examples:
+      min:
+        input: new Uint8Array([0, 128, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        output: "{ a: 0, b: -128, c: 0, d: -32768, e: 0, f: -2147483648, g: 0n, h: -9223372036854775808n, i: 0n, j: -170141183460469231731687303715884105728n, k: 0, l: 0 }"
+      max:
+        input: new Uint8Array([255, 127, 255, 255, 255, 127, 255, 255, 255, 255, 255, 255, 255, 127, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 127, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 127, 255, 255, 255, 255, 255, 255, 31, 0, 255, 255])
+        output: "{ a: 255, b: 127, c: 65535, d: 32767, e: 4294967295, f: 2147483647, g: 18446744073709551615n, h: 9223372036854775807n, i: 340282366920938463463374607431768211455n, j: 170141183460469231731687303715884105727n, k: 9007199254740991, l: 65535 }"
+      u64-number-unsafe:
+        input: new Uint8Array([0, 128, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0])
+        error: "Failed at k: Expected a safe integer, received 72057594037927935"
+      truncated:
+        input: new Uint8Array([255, 127, 255, 255, 255, 127, 255, 255, 255, 255, 255, 255, 255, 127, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 127, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255])
+        error: "Failed at i: Unexpected length of input"

@@ -464,6 +464,9 @@ export type Internal = {
   //   32768 a hand-off link: a source union member's output link, copied for
   //     that union alone, whose `.to` is the target it converts into
   //     (union.ts `unionHand`). The parse loop sets `g.o` 32 on following it.
+  //   65536 a target with a place for `null` and `undefined` of its own
+  //     (`S.borsh`, an Option's None): a nullish union member converts into
+  //     it rather than being dropped (union.ts `unionDropNullish`).
   // Reads 0 off the prototype when a schema claims nothing. Never write 0 on
   // a schema a union could hold: `unionIsTransparent` counts own fields, and
   // the key alone would stop every union from flattening. The two container
@@ -524,6 +527,8 @@ export type Internal = {
   // CODEC_SPEC.md, "Protobuf enum".
   openLiteral?: true;
   protobufTypeName?: string;
+  // What `S.borshType` stored: an integer or float type name, or `{ length }`.
+  borshType?: unknown;
   // On a target that builds its document piecewise (`S.jsonString`): asked by
   // a container decoder (`B_fused` in composites.ts) whose `.to` it is, with
   // the dynamic item for an array or dict, and answers the container's schema

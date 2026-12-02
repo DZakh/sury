@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.date.with(S.to, S.borsh)
+  input: Date
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 4419
+jsonSchema:
+  input: Expected JSON, received Date
+  output: Expected JSON, received Uint8Array
+isEqual:
+  input: (a,b)=>a===b||+a===+b
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: (a,b)=>a===b?0:+a<+b?-1:+a>+b?1:+a===+b?0:1
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    creationError: "SuryError: Can't decode Date -> Uint8Array. Define custom codec with S.to"
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Can't decode Uint8Array -> Date. Define custom codec with S.to"

@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.borsh.with(S.to, S.optional(S.string))
+  input: Uint8Array<ArrayBufferLike>
+  output: string | undefined
+  instantiations: 4620
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: Expected JSON, received string | undefined
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: (a,b)=>a===b?0:(a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[2]||e[3](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[4](v1)}}
+    examples:
+      none:
+        input: new Uint8Array([0])
+        output: undefined
+      some:
+        input: new Uint8Array([1, 1, 0, 0, 0, 97])
+        output: '"a"'
+      invalid-tag:
+        input: new Uint8Array([2])
+        error: "Invalid Option representation: 2. The first byte must be 0 or 1"
+      some-truncated:
+        input: new Uint8Array([1])
+        error: Unexpected length of input
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      none:
+        input: new Uint8Array([0])
+        output: undefined
+      some:
+        input: new Uint8Array([1, 1, 0, 0, 0, 97])
+        output: '"a"'
+      invalid-tag:
+        input: new Uint8Array([2])
+        error: "Invalid Option representation: 2. The first byte must be 0 or 1"
+      some-truncated:
+        input: new Uint8Array([1])
+        error: Unexpected length of input
+  encode:
+    expression: i=>{try{for(;;){if(typeof i==="string"){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}if(i===void 0){let v1;try{v1=e[2](i)}catch(x){e[3](x)}i=v1;break}throw e[4](i)}return i}catch(v2){e[5](v2)}}
+    examples:
+      none:
+        input: undefined
+        output: new Uint8Array([0])
+      some:
+        input: '"a"'
+        output: new Uint8Array([1, 1, 0, 0, 0, 97])

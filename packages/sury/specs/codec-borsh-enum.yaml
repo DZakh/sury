@@ -1,0 +1,73 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.union([S.schema({ type: "transfer", to: S.string, amount: S.bigint.with(S.borshType, "u128") }), S.schema({ type: "stake", amount: S.bigint.with(S.borshType, "u128") }), S.schema({ type: "noop" })]))'
+  input: Uint8Array<ArrayBufferLike>
+  output: '{ type: "transfer"; to: string; amount: bigint; } | { type: "stake"; amount: bigint; } | { type: "noop"; }'
+  instantiations: 9807
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: "Failed at amount: Expected JSON, received bigint"
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||(a.type==="transfer"?b.type==="transfer"&&a.to===b.to&&a.amount===b.amount:a.type==="stake"?b.type==="stake"&&a.amount===b.amount:b.type==="noop")
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { type: \"transfer\"; to: string; amount: bigint; } | { type: \"stake\"; amount: bigint; } | { type: \"noop\"; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[3]||e[4](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}typeof v0==="object"&&v0&&!Array.isArray(v0)&&(v0.type==="transfer"||v0.type==="stake"||v0.type==="noop")||e[2](v0);return v0}catch(v1){e[5](v1)}}
+    examples:
+      transfer:
+        input: new Uint8Array([0, 3, 0, 0, 0, 98, 111, 98, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        output: '{ type: "transfer", to: "bob", amount: 5n }'
+      stake:
+        input: new Uint8Array([1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        output: '{ type: "stake", amount: 1n }'
+      noop:
+        input: new Uint8Array([2])
+        output: '{ type: "noop" }'
+      unknown-tag:
+        input: new Uint8Array([3])
+        error: "Unexpected variant tag: 3"
+      tag-missing:
+        input: new Uint8Array([])
+        error: Unexpected length of input
+      variant-truncated:
+        input: new Uint8Array([1, 1, 2])
+        error: "Failed at amount: Unexpected length of input"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}typeof v0==="object"&&v0&&!Array.isArray(v0)&&(v0.type==="transfer"||v0.type==="stake"||v0.type==="noop")||e[2](v0);return v0}catch(v1){e[3](v1)}}
+    examples:
+      transfer:
+        input: new Uint8Array([0, 3, 0, 0, 0, 98, 111, 98, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        output: '{ type: "transfer", to: "bob", amount: 5n }'
+      stake:
+        input: new Uint8Array([1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        output: '{ type: "stake", amount: 1n }'
+      noop:
+        input: new Uint8Array([2])
+        output: '{ type: "noop" }'
+      unknown-tag:
+        input: new Uint8Array([3])
+        error: "Unexpected variant tag: 3"
+      tag-missing:
+        input: new Uint8Array([])
+        error: Unexpected length of input
+      variant-truncated:
+        input: new Uint8Array([1, 1, 2])
+        error: "Failed at amount: Unexpected length of input"
+  encode:
+    expression: i=>{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.type==="transfer"){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}if(i.type==="stake"){let v1;try{v1=e[2](i)}catch(x){e[3](x)}i=v1;break}if(i.type==="noop"){let v2;try{v2=e[4](i)}catch(x){e[5](x)}i=v2;break}throw e[6](i)}}else{throw e[6](i)}return i}catch(v3){e[7](v3)}}
+    examples:
+      transfer:
+        input: '{ type: "transfer", to: "bob", amount: 5n }'
+        output: new Uint8Array([0, 3, 0, 0, 0, 98, 111, 98, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+      noop:
+        input: '{ type: "noop" }'
+        output: new Uint8Array([2])
+      unknown-type:
+        input: '{ type: "other" }'
+        error: 'Expected { type: "transfer"; to: string; amount: bigint; } | { type: "stake"; amount: bigint; } | { type: "noop"; }, received { type: "other"; }'

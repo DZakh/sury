@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.borsh.with(S.to, S.record(S.int32.with(S.borshType, "u8")))
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ [x: string]: number; }"
+  instantiations: 5137
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ type: "object", additionalProperties: { type: "integer", minimum: -2147483648, maximum: 2147483647 } }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>{if(a===b)return true;let n=0;for(const k in a){if(!(k in b)||!(a[k]===b[k]))return false;n++}for(const k in b)n--;return !n}
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { [key: string]: int32; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[2]||e[3](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v2){e[4](v2)}}
+    examples:
+      sorted:
+        input: new Uint8Array([2, 0, 0, 0, 1, 0, 0, 0, 97, 1, 1, 0, 0, 0, 98, 2])
+        output: "{ a: 1, b: 2 }"
+      empty:
+        input: new Uint8Array([0, 0, 0, 0])
+        output: "{}"
+      prefix-first:
+        input: new Uint8Array([2, 0, 0, 0, 1, 0, 0, 0, 97, 1, 2, 0, 0, 0, 97, 97, 2])
+        output: "{ a: 1, aa: 2 }"
+      unsorted:
+        input: new Uint8Array([2, 0, 0, 0, 1, 0, 0, 0, 98, 1, 1, 0, 0, 0, 97, 2])
+        error: Keys were not serialized in ascending order
+      duplicate:
+        input: new Uint8Array([2, 0, 0, 0, 1, 0, 0, 0, 97, 1, 1, 0, 0, 0, 97, 2])
+        error: Keys were not serialized in ascending order
+      proto:
+        input: new Uint8Array([1, 0, 0, 0, 9, 0, 0, 0, 95, 95, 112, 114, 111, 116, 111, 95, 95, 1])
+        output: '{ ["__proto__"]: 1 }'
+      count-beyond-input:
+        input: new Uint8Array([255, 255, 255, 255, 0])
+        error: Unexpected length of input
+      value-fails:
+        input: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 97])
+        error: "Failed at a: Unexpected length of input"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v2){e[2](v2)}}
+    examples:
+      sorted:
+        input: new Uint8Array([2, 0, 0, 0, 1, 0, 0, 0, 97, 1, 1, 0, 0, 0, 98, 2])
+        output: "{ a: 1, b: 2 }"
+      empty:
+        input: new Uint8Array([0, 0, 0, 0])
+        output: "{}"
+      prefix-first:
+        input: new Uint8Array([2, 0, 0, 0, 1, 0, 0, 0, 97, 1, 2, 0, 0, 0, 97, 97, 2])
+        output: "{ a: 1, aa: 2 }"
+      unsorted:
+        input: new Uint8Array([2, 0, 0, 0, 1, 0, 0, 0, 98, 1, 1, 0, 0, 0, 97, 2])
+        error: Keys were not serialized in ascending order
+      duplicate:
+        input: new Uint8Array([2, 0, 0, 0, 1, 0, 0, 0, 97, 1, 1, 0, 0, 0, 97, 2])
+        error: Keys were not serialized in ascending order
+      proto:
+        input: new Uint8Array([1, 0, 0, 0, 9, 0, 0, 0, 95, 95, 112, 114, 111, 116, 111, 95, 95, 1])
+        output: '{ ["__proto__"]: 1 }'
+      count-beyond-input:
+        input: new Uint8Array([255, 255, 255, 255, 0])
+        error: Unexpected length of input
+      value-fails:
+        input: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 97])
+        error: "Failed at a: Unexpected length of input"
+  encode:
+    expression: i=>{try{let v1;try{v1=e[0](i)}catch(x){e[1](x)}return v1}catch(v2){e[2](v2)}}
+    examples:
+      sorted:
+        input: "{ b: 2, a: 1 }"
+        output: new Uint8Array([2, 0, 0, 0, 1, 0, 0, 0, 97, 1, 1, 0, 0, 0, 98, 2])
+      code-point-order:
+        input: '{ "￿": 1, "𐀀": 2, z: 3 }'
+        output: new Uint8Array([3, 0, 0, 0, 1, 0, 0, 0, 122, 3, 3, 0, 0, 0, 239, 191, 191, 1, 4, 0, 0, 0, 240, 144, 128, 128, 2])
+      value-fails:
+        input: "{ a: 256 }"
+        error: "Failed at a: Expected u8, received 256"

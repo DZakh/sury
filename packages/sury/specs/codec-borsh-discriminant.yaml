@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union([1, 5, 200]).with(S.borshType, "u8").with(S.to, S.borsh)
+  input: 1 | 5 | 200
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 5051
+jsonSchema:
+  input: "{ enum: [1, 5, 200] }"
+  output: Expected JSON, received Uint8Array
+isEqual:
+  input: strictEqual
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: strictCompare
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="number"&&i==i&&i===1){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}if(typeof i==="number"&&i==i&&i===5){let v1;try{v1=e[2](i)}catch(x){e[3](x)}i=v1;break}if(typeof i==="number"&&i==i&&i===200){let v2;try{v2=e[4](i)}catch(x){e[5](x)}i=v2;break}throw e[6](i)}return i}catch(v3){e[7](v3)}}
+    examples:
+      five:
+        input: "5"
+        output: new Uint8Array([5])
+      two-hundred:
+        input: "200"
+        output: new Uint8Array([200])
+      other:
+        input: "2"
+        error: Expected 1 | 5 | 200, received 2
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}typeof v0==="number"&&v0==v0&&(v0===1||v0===5||v0===200)||e[2](v0);return v0}catch(v1){e[3](v1)}}
+    examples:
+      five:
+        input: new Uint8Array([5])
+        output: "5"
+      two-hundred:
+        input: new Uint8Array([200])
+        output: "200"

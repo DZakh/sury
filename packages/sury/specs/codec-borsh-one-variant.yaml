@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.schema({ version: 0, owner: S.string }).with(S.borshType, "u8"))'
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ version: 0; owner: string; }"
+  instantiations: 5827
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ type: "object", properties: { version: { type: "number", const: 0 }, owner: { type: "string" } }, required: ["version", "owner"] }'
+  openapi-3.0:
+    output: '{ type: "object", properties: { version: { type: "number", enum: [0] }, owner: { type: "string" } }, required: ["version", "owner"] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||a.owner===b.owner
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { version: 0; owner: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[2]||e[3](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[4](v1)}}
+    examples:
+      v0:
+        input: new Uint8Array([0, 1, 0, 0, 0, 97])
+        output: '{ version: 0, owner: "a" }'
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      v0:
+        input: new Uint8Array([0, 1, 0, 0, 0, 97])
+        output: '{ version: 0, owner: "a" }'
+      other-tag:
+        input: new Uint8Array([1, 1, 0, 0, 0, 97])
+        error: "Unexpected variant tag: 1"
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      v0:
+        input: '{ version: 0, owner: "a" }'
+        output: new Uint8Array([0, 1, 0, 0, 0, 97])

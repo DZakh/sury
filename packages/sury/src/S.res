@@ -655,6 +655,16 @@ let protobufField = (schema, number, ~type_=?, ~packed=?, ~key=?, ~oneof=?) =>
   protobufField_(schema, {number, ?type_, ?packed, ?key, ?oneof})
 @module("sury") external protobufTypeName: (t<'value>, string) => t<'value> = "protobufTypeName"
 
+/** The Borsh binary format. An object is a struct, a variant an enum, an option an `Option`. */
+@module("sury") external borsh: t<Uint8Array.t> = "borsh"
+type borshType = [#u8 | #u16 | #u32 | #u64 | #u128 | #i8 | #i16 | #i32 | #i64 | #i128 | #f32 | #f64]
+/** The integer or float type a number, bigint or enum of number literals encodes as in `S.borsh`. */
+@module("sury") external borshType: (t<'value>, borshType) => t<'value> = "borshType"
+type borshLength = {length: int}
+@module("sury") external borshLength_: (t<'value>, borshLength) => t<'value> = "borshType"
+/** An array or `Uint8Array` written as `[T; length]` in `S.borsh`, without its length. */
+let borshLength = (schema, length) => borshLength_(schema, {length: length})
+
 // The public JS `refine` takes an options object; build it here from the
 // ReScript labeled args.
 type refineOptions = {error?: string, path?: Path.t}

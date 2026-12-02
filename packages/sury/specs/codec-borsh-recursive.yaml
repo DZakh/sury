@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.recursive("Tree", (self) => S.schema({ value: S.int32, children: S.array(self) })))'
+  input: Uint8Array<ArrayBufferLike>
+  output: unknown
+  instantiations: 7762
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ $ref: "#/$defs/Tree", $defs: { Tree: { type: "object", properties: { value: { type: "integer", minimum: -2147483648, maximum: 2147483647 }, children: { items: { $ref: "#/$defs/Tree" }, type: "array" } }, required: ["value", "children"] } } }'
+  fromOutputType: "{ value: number; children: ...[]; }"
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Tree. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[3]||e[4](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}e[2](v0);return v0}catch(v1){e[5](v1)}}
+    examples:
+      leaf:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0])
+        output: "{ value: 1, children: [] }"
+      nested:
+        input: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0])
+        output: "{ value: 1, children: [{ value: 2, children: [] }] }"
+      nested-truncated:
+        input: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 2, 0])
+        error: "Failed at children[0].value: Unexpected length of input"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}e[2](v0);return v0}catch(v1){e[3](v1)}}
+    examples:
+      leaf:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0])
+        output: "{ value: 1, children: [] }"
+      nested:
+        input: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0])
+        output: "{ value: 1, children: [{ value: 2, children: [] }] }"
+      nested-truncated:
+        input: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 2, 0])
+        error: "Failed at children[0].value: Unexpected length of input"
+  encode:
+    expression: i=>{try{e[0](i);let v0;try{v0=e[1](i)}catch(x){e[2](x)}return v0}catch(v1){e[3](v1)}}
+    examples:
+      nested:
+        input: "{ value: 1, children: [{ value: 2, children: [] }] }"
+        output: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0])
+      nested-wrong:
+        input: "{ value: 1, children: [{ value: 2.5, children: [] }] }"
+        error: "Failed at children[0].value: Expected i32, received 2.5"

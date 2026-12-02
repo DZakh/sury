@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.borsh.with(S.to, S.union([S.tuple(["circle", S.number]), S.tuple(["rect", S.number, S.number])]))
+  input: Uint8Array<ArrayBufferLike>
+  output: '["circle", number] | ["rect", number, number]'
+  instantiations: 6903
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ anyOf: [{ type: "array", minItems: 2, maxItems: 2, items: [{ type: "string", const: "circle" }, { type: "number" }] }, { type: "array", minItems: 3, maxItems: 3, items: [{ type: "string", const: "rect" }, { type: "number" }, { type: "number" }] }] }'
+  draft-2020-12:
+    output: '{ anyOf: [{ type: "array", minItems: 2, maxItems: 2, prefixItems: [{ type: "string", const: "circle" }, { type: "number" }] }, { type: "array", minItems: 3, maxItems: 3, prefixItems: [{ type: "string", const: "rect" }, { type: "number" }, { type: "number" }] }], $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ anyOf: [{ type: "array", minItems: 2, maxItems: 2, items: { anyOf: [{ type: "string", enum: ["circle"] }, { type: "number" }] } }, { type: "array", minItems: 3, maxItems: 3, items: { anyOf: [{ type: "string", enum: ["rect"] }, { type: "number" }, { type: "number" }] } }] }'
+    fromOutputType: '[number | "circle", number | "circle"] | [number | "rect", number | "rect", number | "rect"]'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare [\"circle\", number] | [\"rect\", number, number]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[3]||e[4](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}Array.isArray(v0)&&(v0["0"]==="circle"||v0["0"]==="rect")||e[2](v0);return v0}catch(v1){e[5](v1)}}
+    examples:
+      circle:
+        input: new Uint8Array([0, 0, 0, 0, 0, 0, 0, 240, 63])
+        output: '["circle", 1]'
+      rect:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 0, 8, 64])
+        output: '["rect", 2, 3]'
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}Array.isArray(v0)&&(v0["0"]==="circle"||v0["0"]==="rect")||e[2](v0);return v0}catch(v1){e[3](v1)}}
+    examples:
+      circle:
+        input: new Uint8Array([0, 0, 0, 0, 0, 0, 0, 240, 63])
+        output: '["circle", 1]'
+      rect:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 0, 8, 64])
+        output: '["rect", 2, 3]'
+  encode:
+    expression: i=>{try{if(Array.isArray(i)){for(;;){if(i["0"]==="circle"){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}if(i["0"]==="rect"){let v1;try{v1=e[2](i)}catch(x){e[3](x)}i=v1;break}throw e[4](i)}}else{throw e[4](i)}return i}catch(v2){e[5](v2)}}
+    examples:
+      circle:
+        input: '["circle", 1]'
+        output: new Uint8Array([0, 0, 0, 0, 0, 0, 0, 240, 63])
+      rect:
+        input: '["rect", 2, 3]'
+        output: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 0, 8, 64])

@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.schema({ single: S.number.with(S.borshType, "f32"), double: S.number }))'
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ single: number; double: number; }"
+  instantiations: 5866
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ type: "object", properties: { single: { type: "number" }, double: { type: "number" } }, required: ["single", "double"] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||a.single===b.single&&a.double===b.double
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { single: number; double: number; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[2]||e[3](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[4](v1)}}
+    examples:
+      values:
+        input: new Uint8Array([0, 0, 192, 63, 154, 153, 153, 153, 153, 153, 185, 191])
+        output: "{ single: 1.5, double: -0.1 }"
+      negative-zero:
+        input: new Uint8Array([0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 128])
+        output: "{ single: -0, double: -0 }"
+      infinity:
+        input: new Uint8Array([0, 0, 128, 127, 0, 0, 0, 0, 0, 0, 240, 255])
+        output: "{ single: Infinity, double: -Infinity }"
+      f32-nan:
+        input: new Uint8Array([0, 0, 192, 127, 0, 0, 0, 0, 0, 0, 0, 0])
+        error: "Failed at single: For portability reasons we do not allow to deserialize NaNs"
+      f64-nan-payload:
+        input: new Uint8Array([0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 248, 255])
+        error: "Failed at double: For portability reasons we do not allow to deserialize NaNs"
+      subnormal:
+        input: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])
+        output: "{ single: 1.401298464324817e-45, double: 5e-324 }"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      values:
+        input: new Uint8Array([0, 0, 192, 63, 154, 153, 153, 153, 153, 153, 185, 191])
+        output: "{ single: 1.5, double: -0.1 }"
+      negative-zero:
+        input: new Uint8Array([0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 128])
+        output: "{ single: -0, double: -0 }"
+      infinity:
+        input: new Uint8Array([0, 0, 128, 127, 0, 0, 0, 0, 0, 0, 240, 255])
+        output: "{ single: Infinity, double: -Infinity }"
+      f32-nan:
+        input: new Uint8Array([0, 0, 192, 127, 0, 0, 0, 0, 0, 0, 0, 0])
+        error: "Failed at single: For portability reasons we do not allow to deserialize NaNs"
+      f64-nan-payload:
+        input: new Uint8Array([0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 248, 255])
+        error: "Failed at double: For portability reasons we do not allow to deserialize NaNs"
+      subnormal:
+        input: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])
+        output: "{ single: 1.401298464324817e-45, double: 5e-324 }"
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      values:
+        input: "{ single: 1.5, double: -0.1 }"
+        output: new Uint8Array([0, 0, 192, 63, 154, 153, 153, 153, 153, 153, 185, 191])
+      rounds:
+        input: "{ single: 0.1, double: 0.1 }"
+        output: new Uint8Array([205, 204, 204, 61, 154, 153, 153, 153, 153, 153, 185, 63])
+      negative-zero:
+        input: "{ single: -0, double: -0 }"
+        output: new Uint8Array([0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 128])
+      infinity:
+        input: "{ single: Infinity, double: -Infinity }"
+        output: new Uint8Array([0, 0, 128, 127, 0, 0, 0, 0, 0, 0, 240, 255])
+      f32-overflow:
+        input: "{ single: 1e+39, double: 0 }"
+        error: "Failed at single: Expected f32, received 1e+39"
+      f32-max:
+        input: "{ single: 3.4028234663852886e+38, double: 0 }"
+        output: new Uint8Array([255, 255, 127, 127, 0, 0, 0, 0, 0, 0, 0, 0])

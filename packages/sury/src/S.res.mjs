@@ -41,6 +41,12 @@ function protobufField(schema, number, type_, packed, key, oneof) {
   });
 }
 
+function borshLength(schema, length) {
+  return Sury.borshType(schema, {
+    length: length
+  });
+}
+
 function refine(schema, refiner, error, path) {
   return Sury.refine(schema, refiner, {
     error: error,
@@ -304,6 +310,7 @@ export {
   $$Error,
   toProtoOrThrow,
   protobufField,
+  borshLength,
   refine,
   to,
   compileConvertOrThrow,

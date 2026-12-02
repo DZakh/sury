@@ -1,0 +1,97 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.schema({ id: S.bigint.with(S.borshType, "u64"), name: S.string.with(S.minLength, 1), active: S.boolean, tags: S.array(S.string), score: S.optional(S.number), count: S.string.with(S.to, S.int32) }))'
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ id: bigint; name: string; active: boolean; tags: string[]; count: number; score?: number | undefined; }"
+  instantiations: 9062
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: "Failed at id: Expected JSON, received bigint"
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||a.id===b.id&&a.name===b.name&&a.active===b.active&&e[0](a.tags,b.tags)&&a.score===b.score&&a.count===b.count
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { id: bigint; name: string.length >= 1; active: boolean; tags: string[]; score: number | undefined; count: int32; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[4]||e[5](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1=v0.name,v2=v0.tags,v5=v0.count;v1.length>0||e[2](v1);let v4=+v5;v4<=2147483647&&v4>=-2147483648&&v4%1==0&&(v4||v5.trim())||e[3](v5);return {id:v0.id,name:v1,active:v0.active,tags:v2,score:v0.score,count:v4}}catch(v6){e[6](v6)}}
+    examples:
+      valid:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 65, 100, 97, 1, 1, 0, 0, 0, 1, 0, 0, 0, 120, 0, 1, 0, 0, 0, 55])
+        output: '{ id: 1n, name: "Ada", active: true, tags: ["x"], score: undefined, count: 7 }'
+      not-bytes:
+        input: '"abc"'
+        error: Expected Uint8Array, received "abc"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1=v0.name,v2=v0.tags,v5=v0.count;v1.length>0||e[2](v1);let v4=+v5;v4<=2147483647&&v4>=-2147483648&&v4%1==0&&(v4||v5.trim())||e[3](v5);return {id:v0.id,name:v1,active:v0.active,tags:v2,score:v0.score,count:v4}}catch(v6){e[4](v6)}}
+    examples:
+      valid:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 65, 100, 97, 1, 1, 0, 0, 0, 1, 0, 0, 0, 120, 0, 1, 0, 0, 0, 55])
+        output: '{ id: 1n, name: "Ada", active: true, tags: ["x"], score: undefined, count: 7 }'
+      option-some:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 65, 100, 97, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 248, 63, 1, 0, 0, 0, 55])
+        output: '{ id: 1n, name: "Ada", active: true, tags: [], score: 1.5, count: 7 }'
+      empty:
+        input: new Uint8Array([])
+        error: "Failed at id: Unexpected length of input"
+      truncated-u64:
+        input: new Uint8Array([1, 0, 0])
+        error: "Failed at id: Unexpected length of input"
+      truncated-string:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 65])
+        error: "Failed at name: Unexpected length of input"
+      trailing-byte:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 65, 100, 97, 1, 1, 0, 0, 0, 1, 0, 0, 0, 120, 0, 1, 0, 0, 0, 55, 0])
+        error: Not all bytes read
+      invalid-bool:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 65, 100, 97, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 55])
+        error: "Failed at active: Invalid bool representation: 2"
+      invalid-option-tag:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 65, 100, 97, 1, 0, 0, 0, 0, 2])
+        error: "Failed at score: Invalid Option representation: 2. The first byte must be 0 or 1"
+      invalid-utf8-in-list:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 65, 100, 97, 1, 2, 0, 0, 0, 1, 0, 0, 0, 120, 1, 0, 0, 0, 255, 0, 1, 0, 0, 0, 55])
+        error: "Failed at tags[1]: Invalid UTF-8 in a string"
+      list-length-beyond-input:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 65, 100, 97, 1, 255, 255, 255, 255])
+        error: "Failed at tags: Unexpected length of input"
+      refinement-fails:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 55])
+        error: 'Failed at name: Expected string.length >= 1, received ""'
+      conversion-fails:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 65, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 120])
+        error: 'Failed at count: Expected int32, received "x"'
+      not-bytes:
+        input: "[1, 2]"
+        error: Expected Uint8Array, received [1, 2]
+  encode:
+    expression: i=>{try{let v0=i.name,v1=i.tags;v0.length>0||e[0](v0);let v4={id:i.id,name:v0,active:i.active,tags:v1,score:i.score,count:""+i.count};let v3;try{v3=e[1](v4)}catch(x){e[2](x)}return v3}catch(v5){e[3](v5)}}
+    examples:
+      valid:
+        input: '{ id: 1n, name: "Ada", active: true, tags: ["x"], count: 7 }'
+        output: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 65, 100, 97, 1, 1, 0, 0, 0, 1, 0, 0, 0, 120, 0, 1, 0, 0, 0, 55])
+      option-some:
+        input: '{ id: 1n, name: "Ada", active: true, tags: [], score: 1.5, count: 7 }'
+        output: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 65, 100, 97, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 248, 63, 1, 0, 0, 0, 55])
+      u64-negative:
+        input: '{ id: -1n, name: "Ada", active: true, tags: [], count: 7 }'
+        error: "Failed at id: Expected u64, received -1n"
+      u64-overflow:
+        input: '{ id: 18446744073709551616n, name: "Ada", active: true, tags: [], count: 7 }'
+        error: "Failed at id: Expected u64, received 18446744073709551616n"
+      nan-score:
+        input: '{ id: 1n, name: "Ada", active: true, tags: [], score: NaN, count: 7 }'
+        error: "Failed at score: Expected f64, received NaN"
+      lone-surrogate:
+        input: '{ id: 1n, name: "\ud800", active: true, tags: [], count: 7 }'
+        error: "Failed at name: Expected string without lone surrogates, received \"\ud800\""
+      wrong-item-type:
+        input: '{ id: 1n, name: "Ada", active: true, tags: ["a", 1], count: 7 }'
+        error: "Failed at tags[1]: Expected string, received 1"
+      refinement-fails:
+        input: '{ id: 1n, name: "", active: true, tags: [], count: 7 }'
+        error: 'Failed at name: Expected string.length >= 1, received ""'

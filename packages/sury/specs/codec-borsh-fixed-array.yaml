@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.array(S.int32.with(S.borshType, "u16")).with(S.borshType, { length: 3 }))'
+  input: Uint8Array<ArrayBufferLike>
+  output: number[]
+  instantiations: 5544
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ items: { type: "integer", minimum: -2147483648, maximum: 2147483647 }, type: "array" }'
+isEqual: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare int32[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[2]||e[3](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v2){e[4](v2)}}
+    examples:
+      exact:
+        input: new Uint8Array([1, 0, 2, 0, 255, 255])
+        output: "[1, 2, 65535]"
+      short:
+        input: new Uint8Array([1, 0])
+        error: "Failed at [1]: Unexpected length of input"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v2){e[2](v2)}}
+    examples:
+      exact:
+        input: new Uint8Array([1, 0, 2, 0, 255, 255])
+        output: "[1, 2, 65535]"
+      short:
+        input: new Uint8Array([1, 0])
+        error: "Failed at [1]: Unexpected length of input"
+  encode:
+    expression: i=>{try{let v1;try{v1=e[0](i)}catch(x){e[1](x)}return v1}catch(v2){e[2](v2)}}
+    examples:
+      exact:
+        input: "[1, 2, 65535]"
+        output: new Uint8Array([1, 0, 2, 0, 255, 255])
+      wrong:
+        input: "[1, 2]"
+        error: Expected array of 3, received [1, 2]

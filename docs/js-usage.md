@@ -452,6 +452,10 @@ S.uint8Array.with(S.to, S.arrayBuffer);
 S.protobuf;
 // Encodes an object with numbered fields to protobuf bytes
 S.schema({ id: S.int32.with(S.protobufField, 1) }).with(S.to, S.protobuf);
+
+// Borsh, whose payload is a struct laid out by the schema
+S.borsh;
+S.schema({ id: S.bigint.with(S.borshType, "u64") }).with(S.to, S.borsh);
 ```
 
 See [Content](#content) for what happens when bytes and a JSON document meet.
@@ -1451,6 +1455,23 @@ S.encodeOrThrow(User, S.protobuf)({ id: 150, name: "Ada" });
 
 Oneofs, well-known types, `google.protobuf.Any`, printing a `.proto` and
 generating schemas from one: [Protocol Buffers](./js-protobuf.md).
+
+## Borsh
+
+`S.borsh` encodes and decodes [Borsh](https://borsh.io). An object is a struct,
+its fields in order, and `S.borshType` picks an integer width:
+
+```ts
+const Transfer = S.schema({
+  receiver: S.string,
+  amount: S.bigint.with(S.borshType, "u128"),
+});
+
+S.encodeOrThrow(Transfer, S.borsh)({ receiver: "bob", amount: 5n });
+// Uint8Array [3, 0, 0, 0, 98, 111, 98, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+```
+
+Enums, options, maps and fixed-size arrays: [Borsh](./js-borsh.md).
 
 ## Content
 

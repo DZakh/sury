@@ -1537,6 +1537,24 @@ let userSchema = S.schema(s => {
 Oneofs as variants, well-known types, `toProtoOrThrow` and generating modules
 from `.proto`: [Protocol Buffers](./rescript-protobuf.md).
 
+### **Borsh**
+
+`S.borsh` encodes and decodes [Borsh](https://borsh.io). A record is a struct,
+its fields in order, and `S.borshType` picks an integer width:
+
+```rescript
+type transfer = {receiver: string, amount: bigint}
+
+let transferSchema = S.schema(s => {
+  receiver: s.matches(S.string),
+  amount: s.matches(S.bigint->S.borshType(#u128)),
+})
+
+{receiver: "bob", amount: 5n}->S.convertOrThrow(~from=transferSchema, ~to=S.borsh)
+```
+
+Variants, options and fixed-size arrays: [Borsh](./rescript-borsh.md).
+
 ### **`meta`**
 
 `(S.t<'value>, S.meta) => S.t<'value>`

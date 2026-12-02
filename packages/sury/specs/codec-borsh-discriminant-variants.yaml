@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.union([S.schema({ kind: 3 }), S.schema({ kind: 17, count: S.int32.with(S.borshType, "u16") }), S.schema({ kind: 250, label: S.string, enabled: S.boolean })]).with(S.borshType, "u8"))'
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ kind: 3; } | { kind: 17; count: number; } | { kind: 250; label: string; enabled: boolean; }"
+  instantiations: 10425
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ anyOf: [{ type: "object", properties: { kind: { type: "number", const: 3 } }, required: ["kind"] }, { type: "object", properties: { kind: { type: "number", const: 17 }, count: { type: "integer", minimum: -2147483648, maximum: 2147483647 } }, required: ["kind", "count"] }, { type: "object", properties: { kind: { type: "number", const: 250 }, label: { type: "string" }, enabled: { type: "boolean" } }, required: ["kind", "label", "enabled"] }] }'
+  openapi-3.0:
+    output: '{ anyOf: [{ type: "object", properties: { kind: { type: "number", enum: [3] } }, required: ["kind"] }, { type: "object", properties: { kind: { type: "number", enum: [17] }, count: { type: "integer", minimum: -2147483648, maximum: 2147483647 } }, required: ["kind", "count"] }, { type: "object", properties: { kind: { type: "number", enum: [250] }, label: { type: "string" }, enabled: { type: "boolean" } }, required: ["kind", "label", "enabled"] }] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||(a.kind===3?b.kind===3:a.kind===17?b.kind===17&&a.count===b.count:b.kind===250&&a.label===b.label&&a.enabled===b.enabled)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { kind: 3; } | { kind: 17; count: int32; } | { kind: 250; label: string; enabled: boolean; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[3]||e[4](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}typeof v0==="object"&&v0&&!Array.isArray(v0)&&(v0.kind===3||v0.kind===17||v0.kind===250)||e[2](v0);return v0}catch(v1){e[5](v1)}}
+    examples:
+      count:
+        input: new Uint8Array([17, 9, 0])
+        output: "{ kind: 17, count: 9 }"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}typeof v0==="object"&&v0&&!Array.isArray(v0)&&(v0.kind===3||v0.kind===17||v0.kind===250)||e[2](v0);return v0}catch(v1){e[3](v1)}}
+    examples:
+      idle:
+        input: new Uint8Array([3])
+        output: "{ kind: 3 }"
+      count:
+        input: new Uint8Array([17, 9, 0])
+        output: "{ kind: 17, count: 9 }"
+      named:
+        input: new Uint8Array([250, 1, 0, 0, 0, 120, 1])
+        output: '{ kind: 250, label: "x", enabled: true }'
+      index-is-not-a-tag:
+        input: new Uint8Array([1, 9, 0])
+        error: "Unexpected variant tag: 1"
+  encode:
+    expression: i=>{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.kind===3){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}if(i.kind===17){let v1;try{v1=e[2](i)}catch(x){e[3](x)}i=v1;break}if(i.kind===250){let v2;try{v2=e[4](i)}catch(x){e[5](x)}i=v2;break}throw e[6](i)}}else{throw e[6](i)}return i}catch(v3){e[7](v3)}}
+    examples:
+      idle:
+        input: "{ kind: 3 }"
+        output: new Uint8Array([3])
+      named:
+        input: '{ kind: 250, label: "x", enabled: true }'
+        output: new Uint8Array([250, 1, 0, 0, 0, 120, 1])

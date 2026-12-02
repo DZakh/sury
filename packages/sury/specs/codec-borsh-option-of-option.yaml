@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.borsh.with(S.to, S.optional(S.nullable(S.int32.with(S.borshType, "u8"))))
+  input: Uint8Array<ArrayBufferLike>
+  output: number | null | undefined
+  instantiations: 5356
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: Expected JSON, received int32 | null | undefined
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[2]||e[3](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[4](v1)}}
+    examples:
+      some-none:
+        input: new Uint8Array([1, 0])
+        output: "null"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      none:
+        input: new Uint8Array([0])
+        output: undefined
+      some-none:
+        input: new Uint8Array([1, 0])
+        output: "null"
+      some-some:
+        input: new Uint8Array([1, 1, 255])
+        output: "255"
+      inner-tag:
+        input: new Uint8Array([1, 2])
+        error: "Invalid Option representation: 2. The first byte must be 0 or 1"
+  encode:
+    expression: i=>{try{for(;;){if(typeof i==="number"&&i==i){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}if(i===null){let v1;try{v1=e[2](i)}catch(x){e[3](x)}i=v1;break}if(i===void 0){let v2;try{v2=e[4](i)}catch(x){e[5](x)}i=v2;break}throw e[6](i)}return i}catch(v3){e[7](v3)}}
+    examples:
+      none:
+        input: undefined
+        output: new Uint8Array([0])
+      some-none:
+        input: "null"
+        output: new Uint8Array([1, 0])
+      some-some:
+        input: "7"
+        output: new Uint8Array([1, 1, 7])

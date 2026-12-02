@@ -540,6 +540,7 @@ const unionDropNullish = (
   if (
     other === U ||
     tagFlags[other.type]! & (1 | 16 | 32 | 256 | 512) ||
+    other.flags & 65536 ||
     other.format === "json" ||
     other.format === "env"
   ) {

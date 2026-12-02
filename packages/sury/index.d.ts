@@ -732,6 +732,39 @@ export function protobufTypeName<TInput, TOutput>(
   typeName: string
 ): Schema<TInput, TOutput>;
 
+/**
+ * The Borsh binary format (borsh.io). The schema is the layout: an object is a
+ * struct, its fields in order, an `S.union` an enum, `S.optional` an `Option`.
+ * Convert to it with `S.to`, and pick integer widths with `S.borshType`.
+ */
+export const borsh: Schema<Uint8Array, Uint8Array>;
+
+/** An integer or float type of `S.borsh`, or `{ length }` for `[T; N]`. */
+export type BorshType =
+  | "u8"
+  | "u16"
+  | "u32"
+  | "u64"
+  | "u128"
+  | "i8"
+  | "i16"
+  | "i32"
+  | "i64"
+  | "i128"
+  | "f32"
+  | "f64"
+  | { length: number };
+
+/**
+ * The Borsh type a schema encodes as: an integer or float width for a number,
+ * a bigint or a union of number literals, or `{ length }` for an `S.array` or
+ * `S.uint8Array` written without its length.
+ */
+export function borshType<TInput, TOutput>(
+  schema: SchemaLike<TInput, TOutput>,
+  type: BorshType
+): Schema<TInput, TOutput>;
+
 // `Blob` and `File` are ambient globals, from lib.dom or @types/node. Naming
 // them bare fails to typecheck for a consumer who has neither - including one
 // who never touches these schemas - so they resolve through `globalThis`: the
