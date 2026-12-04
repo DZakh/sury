@@ -46,6 +46,7 @@ import {
   B_throw,
   B_next,
   B_refine,
+  B_unsupportedDecode,
   B_varWithoutAllocation,
 } from "../builder";
 import { instanceDecoder, reverse } from "../parse";
@@ -988,7 +989,9 @@ const checked = (schema: Internal): Plan => {
 };
 
 const borshEncoder = (input: Val, target: Internal): Val => {
-  if (tagFlags[target.type]! & 8192 && isBytes(target)) return target.borshType !== U ? bytesBeside(input, target, " with { length }") : B_refine(input, target);
+  // A subclass the bytes would have to be copied into, which the core refuses
+  // from a Uint8Array too.
+  if (tagFlags[target.type]! & 8192 && isBytes(target)) return target.class !== Uint8Array ? B_unsupportedDecode(input, input.s, target) : target.borshType !== U ? bytesBeside(input, target, " with { length }") : B_refine(input, target);
   // S.arrayBuffer copies the bytes out itself.
   if (target.class === ArrayBuffer) return input;
   if (holdsBytes(target)) return bytesBeside(input, target, "");
