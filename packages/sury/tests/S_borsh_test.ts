@@ -88,3 +88,17 @@ test("S.borsh copies bytes out of a Buffer input", () => {
   expect(output).toEqual({ list: new Uint8Array([7]), fixed: new Uint8Array([8, 9]) });
   expect([output.list.constructor, output.fixed.constructor]).toEqual([Uint8Array, Uint8Array]);
 });
+
+// The writer is built at runtime, so no spec snapshot shows its body.
+test("S.borsh writes an enum member without checking again what its test compared", () => {
+  const writerOf = (encode: unknown): string =>
+    String((encode as { embedded: unknown[] }).embedded.find((fn) => typeof fn === "function" && String(fn).includes("b[p++]")));
+  const shapes = writerOf(S.encodeOrThrow(S.union([S.tuple(["circle", S.number]), S.tuple(["square", S.number])]), S.borsh));
+  expect(shapes).not.toContain('E("tuple of 2"');
+  expect(shapes).not.toContain('"circle"||E');
+  const actions = writerOf(S.encodeOrThrow(S.union([S.schema({ type: "a", n: S.number }), S.schema({ type: "b" })]), S.borsh));
+  expect(actions).not.toContain('E("object"');
+  expect(actions).not.toContain('"a"||E');
+  // A literal the test didn't compare still refuses another value.
+  expect(() => S.encodeOrThrow(S.union([S.schema({ kind: "a", v: "x" }), S.schema({ kind: "b" })]), S.borsh)({ kind: "a", v: "y" } as never)).toThrow('Failed at v: Expected "x", received "y"');
+});

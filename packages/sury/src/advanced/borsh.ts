@@ -119,7 +119,8 @@ type Node =
   | { k: 11; members: Node[]; tests: MemberCondition[]; tags: number[] | undefined; name: string } // enum
   | { k: 12; ref: Internal }; // a recursive schema's definition
 
-type MemberCondition = (x: string) => string;
+// `k`: the literal keys the test compares, which the member's writer needn't.
+type MemberCondition = { t: (x: string) => string; k: string[] };
 
 // A walk over nodes follows a recursive definition once, answering `again`
 // when it is reached a second time. Walked once planning is done, so every
@@ -411,11 +412,14 @@ const testsOf = (members: Internal[], fail: (why: string) => never): MemberCondi
       if (!told.length) fail(`. Members ${Math.min(idx, otherIdx)} and ${Math.max(idx, otherIdx)} can't be told apart. ${apart(shape, other)}`);
       keys.add(told[0]!);
     });
-    if (shape.kind === "literal") return (x) => sameLiteral(x, shape.literal);
-    return (x) => {
-      let test = kindTest(shape.kind, x);
-      keys.forEach((key) => (test += `&&${sameLiteral(`${x}[${JSON.stringify(key)}]`, shape.literals[key])}`));
-      return test;
+    if (shape.kind === "literal") return { t: (x) => sameLiteral(x, shape.literal), k: [] };
+    return {
+      t: (x) => {
+        let test = kindTest(shape.kind, x);
+        keys.forEach((key) => (test += `&&${sameLiteral(`${x}[${JSON.stringify(key)}]`, shape.literals[key])}`));
+        return test;
+      },
+      k: [...keys],
     };
   });
 };
@@ -504,7 +508,6 @@ const byte = "(p<n||T(),b[p++])";
 // `at(k)` is the k-th of the `need` bytes, the cursor already past them.
 const fixed = (need: number, read: (at: (k: number) => string) => string): string => `(p+${need}>n&&T(),p+=${need},${read((k) => `p-${need - k}`)})`;
 
-// A little-endian u32 or i32 from four bytes.
 const quad = (at: (k: number) => string, k: number, signed: boolean): string =>
   `(b[${at(k)}]|b[${at(k + 1)}]<<8|b[${at(k + 2)}]<<16|b[${at(k + 3)}]<<24)${signed ? "|0" : ">>>0"}`;
 
@@ -752,9 +755,9 @@ const writeInt = (w: number, big: boolean, x: string, hi?: string): string => {
 // Writes the value in `x`, checking it is what the wire needs: an encode
 // trusts its input's type, and a value of another would write bytes that read
 // back as something else.
-// `tested`: an enum's test already took the value for an object, or for the
-// literal it is.
-const writeFrom = (g: Gen, node: Node, x: string, vars: string[], tested?: boolean): string => {
+// `tested`: an enum's test already took the value for its kind, or for the
+// literal it is, and compared the literals at these keys.
+const writeFrom = (g: Gen, node: Node, x: string, vars: string[], tested?: string[]): string => {
   switch (node.k) {
     case 0: {
       // A 64-bit number past a safe integer fits the type yet not a number's
@@ -783,11 +786,12 @@ const writeFrom = (g: Gen, node: Node, x: string, vars: string[], tested?: boole
     }
     case 7: {
       const item = local(g, vars);
-      return `Array.isArray(${x})&&${x}.length===${node.items.length}||E("tuple of ${node.items.length}",${x});${node.items.map((child, idx) => `${item}=${x}[${idx}];${under(writeFrom(g, child, item, vars), idx)}`).join("")}`;
+      return `${tested ? "" : `Array.isArray(${x})&&${x}.length===${node.items.length}||E("tuple of ${node.items.length}",${x});`}${node.items.map((child, idx) => (child.k === 5 && tested?.includes(`${idx}`) ? "" : `${item}=${x}[${idx}];${under(writeFrom(g, child, item, vars), idx)}`)).join("")}`;
     }
     case 8: {
       const field = local(g, vars);
       return `${tested ? "" : `${isObject(x)}||E("object",${x});`}${node.fields.map((child, idx) => {
+        if (child.k === 5 && tested?.includes(node.keys[idx]!)) return "";
         const key = JSON.stringify(node.keys[idx]);
         return `${field}=${x}[${key}];${under(writeFrom(g, child, field, vars), key)}`;
       }).join("")}`;
@@ -802,10 +806,10 @@ const writeFrom = (g: Gen, node: Node, x: string, vars: string[], tested?: boole
       // Object members are told apart inside one object test, rather than
       // each spelling it again.
       const object = isObject(x);
-      const tests = node.tests.map((test) => test(x));
+      const tests = node.tests.map((test) => test.t(x));
       const objects = tests.filter((test) => test.startsWith(object)).length > 1;
       const otherwise = `E(${JSON.stringify(node.name)},${x});`;
-      const write = (idx: number, test: string) => `if(${test}){${room(1)}b[p++]=${node.tags?.[idx] ?? idx};${writeFrom(g, node.members[idx]!, x, vars, true)}}else `;
+      const write = (idx: number, test: string) => `if(${test}){${room(1)}b[p++]=${node.tags?.[idx] ?? idx};${writeFrom(g, node.members[idx]!, x, vars, node.tests[idx]!.k)}}else `;
       let inner = "";
       const outer = tests.map((test, idx) => {
         if (!objects || !test.startsWith(object)) return write(idx, test);
