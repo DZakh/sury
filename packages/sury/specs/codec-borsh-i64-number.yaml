@@ -38,6 +38,9 @@ operations:
       fraction:
         input: "1.5"
         error: Expected integer, received 1.5
+      past-safe:
+        input: "1152921504606847000"
+        error: Expected a safe integer, received 1152921504606847000
   decode:
     expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
     examples:
@@ -59,6 +62,9 @@ operations:
       fraction:
         input: "1.5"
         error: Expected i64, received 1.5
+      past-safe:
+        input: "1152921504606847000"
+        error: Expected a safe integer, received 1152921504606847000
   encode:
     expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
     examples:

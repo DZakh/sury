@@ -2078,13 +2078,14 @@ const unionResolveToUnion = (
 
   // A target whose `.to` takes it whole is converted into whole past the
   // variant each member takes, rather than handing that `.to` the member alone.
-  // A source of the target's own members is such a hand-off met again, whose
-  // members go to the target itself: wrapping them once more would never end.
+  // The target itself takes a source of its own members, a hand-off met
+  // again that wrapping once more would never end, and a member it converts,
+  // whose output it would otherwise meet as its input.
   const whole = target.to !== U && target.to.flags & 65536;
   const again = whole && variants.every((variant) => target.anyOf!.includes(variant));
   return matches.map((matched, idx) => {
     if (matched === U) return matched;
-    if (again) return target;
+    if (again || (whole && matched.to !== U)) return target;
     if (whole) return updateOutput<Internal>(matched, (mut) => {
       mut.to = target;
     });

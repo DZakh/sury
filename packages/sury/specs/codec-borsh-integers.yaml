@@ -43,7 +43,7 @@ operations:
         error: "Failed at j: Expected i128, received 170141183460469231731687303715884105728n"
       u64-number-unsafe:
         input: "{ a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0n, h: 0n, i: 0n, j: 0n, k: 9007199254740992, l: 0 }"
-        error: "Failed at k: Expected u64, received 9007199254740992"
+        error: "Failed at k: Expected a safe integer, received 9007199254740992"
   decode:
     expression: i=>{try{let v0=i.l;v0>=0&&v0<65536&&v0%1==0||e[0](v0);let v1;try{v1=e[1](i)}catch(x){e[2](x)}return v1}catch(v2){e[3](v2)}}
     examples:
@@ -70,7 +70,7 @@ operations:
         error: "Failed at j: Expected i128, received 170141183460469231731687303715884105728n"
       u64-number-unsafe:
         input: "{ a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0n, h: 0n, i: 0n, j: 0n, k: 9007199254740992, l: 0 }"
-        error: "Failed at k: Expected u64, received 9007199254740992"
+        error: "Failed at k: Expected a safe integer, received 9007199254740992"
   encode:
     expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1=v0.l;v1>=0&&v1<65536&&v1%1==0||e[2](v1);return v0}catch(v2){e[3](v2)}}
     examples:

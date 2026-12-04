@@ -302,7 +302,7 @@ const planOf = (schema: Internal): Plan => {
       if (holdsNone(some, none[0]!.const)) fail(`. Its Some can be ${String(none[0]!.const)} itself, which reads back as its None. Use S.nullable for one of the two levels`);
       return { node: { k: 10, some, none: none[0]!.const }, wire: members(anyOf.map(plan)) };
     }
-    if (anyOf.length > 256) fail(". An enum has at most 256 variants");
+    if (anyOf.length > 256) throw `S.borsh can't encode an enum of ${anyOf.length} variants. An enum has at most 256`;
     const plans = anyOf.map(plan);
     return { node: { k: 11, members: plans.map((member) => member.node), tests: testsOf(anyOf, fail), tags, name: inputExpression(schema) }, wire: members(plans) };
   }
@@ -738,10 +738,13 @@ const writeInt = (w: number, big: boolean, x: string, hi?: string): string => {
 const writeFrom = (g: Gen, node: Node, x: string, vars: string[], tested?: boolean): string => {
   switch (node.k) {
     case 0: {
-      const [min, max] = intRange(node.w, node.big);
+      // A 64-bit number past a safe integer fits the type yet not a number's
+      // exact reading, so it fails as the reader words it.
+      const unsafe = !node.big && Math.abs(node.w) === 64;
+      const [min, max] = unsafe ? intRange(node.w, true).map((bound) => bound.slice(0, -1)) : intRange(node.w, node.big);
       // Literals were held to the range when planned.
       const check = node.values ? `${node.values.map((value) => sameLiteral(x, value)).join("||")}||E(${JSON.stringify(node.name)},${x});`
-        : `(${node.big ? `typeof ${x}!=="bigint"||${x}<${min}||${x}>${max}` : `typeof ${x}!=="number"||!(${x}%1===0&&${x}>=${min}&&${x}<=${max})`})&&E("${node.w < 0 ? "i" : "u"}${Math.abs(node.w)}",${x});`;
+        : `(${node.big ? `typeof ${x}!=="bigint"||${x}<${min}||${x}>${max}` : `typeof ${x}!=="number"||!(${x}%1===0&&${x}>=${min}&&${x}<=${max})`})&&E("${node.w < 0 ? "i" : "u"}${Math.abs(node.w)}",${x});${unsafe ? `Number.isSafeInteger(${x})||E("a safe integer",${x});` : ""}`;
       return `${check}${writeInt(node.w, node.big, x, node.big || Math.abs(node.w) < 64 ? U : local(g, vars))}`;
     }
     case 1:
