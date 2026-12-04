@@ -19,6 +19,7 @@ correct its `FIXME: known bug` example.
 | `S.formData` | `pnpm fuzz:formdata` | every wrapper × leaf works both ways or neither, encode doesn't mutate, round trip, any client entry list is rejected or valid |
 | `S.to` links, pack/unpack | `pnpm fuzz:content` | every source × target × slot compiles both ways or neither, reverse mirrors, round trip, an ambiguous link refuses; any crash is a finding |
 | the protobuf codec | `pnpm protobuf:fuzz` | generated message graphs and mutated bytes against protobufjs and protobuf-es; one leaf or map key corrupted, and the encode error's path must walk from the value to it |
+| the Borsh codec, `S.borshType` | `pnpm borsh:fuzz --seed=1`, then `pnpm borsh:oracle --seed=1` | generated shapes against borsh-js: same bytes both ways, round trips, mutated bytes refused alike, a value of another shape refused or written as a checked parse writes it; the oracle reads the same bytes with borsh-rs (needs cargo) |
 | a format's regex or `escapeFree` | `pnpm fuzz:escfree` | a flagged format never needs JSON escaping |
 
 Unsure: run all six, a few minutes in total.

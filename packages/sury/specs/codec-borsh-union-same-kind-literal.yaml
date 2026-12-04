@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union([S.string, "lit"]).with(S.to, S.union(["lit", S.string])).with(S.to, S.borsh)
+  input: string
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 5448
+jsonSchema:
+  input: '{ anyOf: [{ type: "string" }, { type: "string", const: "lit" }] }'
+  output: Expected JSON, received Uint8Array
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "string" }, { type: "string", enum: ["lit"] }] }'
+isEqual:
+  input: strictEqual
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: strictCompare
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: S.borsh can't encode \"lit\" | string. Members 0 and 1 can't be told apart. Give each a literal, such as kind: \"a\", beside the value it holds"
+  decode: eq-to-parse
+  encode: eq-to-parse

@@ -259,13 +259,18 @@ const planOf = (schema: Internal): Plan => {
     };
   }
   if (tag === anyOfTag) {
-    const anyOf = schema.anyOf!;
+    // `S.optional(T, d)` written from its output is T, or T read back as
+    // None: that arm writes nothing T doesn't, and the union is parsed whole.
+    const anyOf = schema.anyOf!.filter((member) => !(member.to !== U && tagFlags[member.to.type]! & (16 | 32) && schema.anyOf!.some((other) => other.to === U && other.type === member.type)));
+    if (anyOf.length === 1 && schema.anyOf!.length > 1) return { node: plan(anyOf[0]!).node, wire: unknown };
     // With "u8", the tag is each member's number literal, the discriminant
     // `#[borsh(use_discriminant = true)]` writes: the member itself, or the one
     // an object or tuple holds.
     let tags: number[] | undefined;
     if (type !== U) {
-      if (type !== "u8") {
+      // A bigint discriminant can't be an enum's tag, which is a number, but
+      // as a u8 integer holding the literals it writes the same byte.
+      if (type !== "u8" || anyOf.every((member) => isLiteral(member) && member.type === bigintTag)) {
         if (!anyOf.every((member) => isLiteral(member) && (member.type === numberTag || member.type === bigintTag))) fail(` as ${type}. An enum's discriminant is a u8`);
         if (!anyOf.every((member) => member.type === anyOf[0]!.type)) fail(` as ${type}. Use only numbers or only bigints`);
         return literals(schema, anyOf.map((member) => member.const), type, fail);
@@ -281,7 +286,7 @@ const planOf = (schema: Internal): Plan => {
     // A union with anything to check or convert is parsed whole from what the
     // reader built: converting a copy of it to it would be a union to union
     // conversion, which pairs members by type and can pick another's.
-    const members = (plans: Plan[]): Internal => (untouched(schema, plans, anyOf) ? schema : unknown);
+    const members = (plans: Plan[]): Internal => (anyOf.length === schema.anyOf!.length && untouched(schema, plans, anyOf) ? schema : unknown);
     if (!rest.length) return leaf(schema, { k: 5, v: none[0]!.const });
     if (none.length) {
       // `S.optional(S.union([a, b]))` flattens to one union: what is left of it

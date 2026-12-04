@@ -2,7 +2,8 @@ import { expect, test } from "vitest";
 import * as S from "../index.mjs";
 
 // What a spec can't hold: what S.borshType accepts at the type level, and what
-// it refuses while the schema is built.
+// it refuses while the schema is built, since every other dimension of a spec
+// is read off the built schema and `spec new` refuses one that throws.
 test("S.borshType refuses a string or boolean schema at the type level", () => {
   S.int32.with(S.borshType, "u8");
   S.bigint.with(S.borshType, "u128");
