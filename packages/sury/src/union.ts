@@ -1827,6 +1827,11 @@ export const unionDecoder: Builder = (input: Val) => {
       break;
     }
   }
+  // A converted value is held in a var before any case reads it. A case that
+  // converts nothing more carries the inline it was handed, and once a later
+  // read materialized the var, the case wrote that inline back over it,
+  // building the value a second time.
+  if (input.t) input.v();
   // The union swaps in its own exit while it emits, and a compile that throws
   // midway must not leave it behind: json.ts catches a failed parse and parses
   // again on the same operation.

@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.nullable(S.union([{ kind: "a" }, { kind: "b" }]).with(S.refine, () => true)).with(S.to, S.optional(S.union([{ kind: "a" }, { kind: "b" }]).with(S.refine, () => true)))'
+  input: '{ kind: "a"; } | { kind: "b"; } | null'
+  output: '{ kind: "a"; } | { kind: "b"; } | undefined'
+  instantiations: 8828
+jsonSchema:
+  input: '{ anyOf: [{ type: "object", properties: { kind: { type: "string", const: "a" } }, required: ["kind"] }, { type: "object", properties: { kind: { type: "string", const: "b" } }, required: ["kind"] }, { type: "null" }] }'
+  output: 'Expected JSON, received { kind: "a"; } | { kind: "b"; } | undefined'
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "object", properties: { kind: { type: "string", enum: ["a"] } }, required: ["kind"] }, { type: "object", properties: { kind: { type: "string", enum: ["b"] } }, required: ["kind"] }, { enum: [null] }] }'
+isEqual:
+  input: (a,b)=>a===b||(a?.kind==="a"?b?.kind==="a":a?.kind==="b"?b?.kind==="b":b===null)
+  output: (a,b)=>a===b||(a?.kind==="a"?b?.kind==="a":a?.kind==="b"?b?.kind==="b":b===void 0)
+compare:
+  input: "throws: [Sury] Can't compare { kind: \"a\"; } | { kind: \"b\"; } | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { kind: \"a\"; } | { kind: \"b\"; } | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v1;for(;;){if(i===null){i=void 0;break}l2:{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.kind==="a"){let v0={kind:i.kind};if(!(e[0](v0))){v1=[v1,e[3],v0];break l2}if(!(e[1](v0))){v1=[v1,e[2],v0];break l2}i=v0;break}if(i.kind==="b"){let v3={kind:i.kind};if(!(e[0](v3))){v1=[v1,e[6],v3];break l2}if(!(e[4](v3))){v1=[v1,e[5],v3];break l2}i=v3;break}v1=[v1,e[7](i)];break l2}}else{v1=[v1,e[7](i)];break l2}break}catch(x){v1=[v1,e[8](x)]}}throw e[9](i,v1)}return i}catch(v4){e[10](v4)}}
+    examples:
+      a:
+        input: '{ kind: "a" }'
+        output: '{ kind: "a" }'
+      stripped:
+        input: '{ kind: "b", extra: 1 }'
+        output: '{ kind: "b" }'
+      "null":
+        input: "null"
+        output: undefined
+      other:
+        input: '{ kind: "c" }'
+        error: |-
+          Expected { kind: "a"; } | { kind: "b"; } | null, received { kind: "c"; }
+          - Expected { kind: "a"; } | { kind: "b"; }, received { kind: "c"; }
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v1;for(;;){if(i===void 0){i=null;break}l2:{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.kind==="a"){if(!(e[0](i))){v1=[v1,e[3],i];break l2}let v0={kind:i.kind};if(!(e[1](v0))){v1=[v1,e[2],v0];break l2}i=v0;break}if(i.kind==="b"){if(!(e[0](i))){v1=[v1,e[6],i];break l2}let v3={kind:i.kind};if(!(e[4](v3))){v1=[v1,e[5],v3];break l2}i=v3;break}v1=[v1,e[7](i)];break l2}}else{v1=[v1,e[7](i)];break l2}break}catch(x){v1=[v1,e[8](x)]}}throw e[9](i,v1)}return i}catch(v4){e[10](v4)}}
+    examples:
+      b:
+        input: '{ kind: "b" }'
+        output: '{ kind: "b" }'
+      missing:
+        input: undefined
+        output: "null"
+      other:
+        input: '{ kind: "c" }'
+        error: |-
+          Expected { kind: "a"; } | { kind: "b"; } | undefined, received { kind: "c"; }
+          - Expected { kind: "a"; } | { kind: "b"; }, received { kind: "c"; }

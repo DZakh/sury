@@ -19,7 +19,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)){let v0=i.x;Array.isArray(v0)||e[1](v0);for(let v1=0;v1<v0.length;++v1){let v2=v0[v1];v2===1||e[0](v2,["x",v1]);}let v5={x:v0};for(let v3=0;v3<v0.length;++v3){let v4=v0[v3];v4===2||e[2](v4,["x",v3]);}v5={x:v0};i=v5;break}if(typeof i==="string")break;throw e[3](i)}return i}catch(v6){e[4](v6)}}
+    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)){let v0=i.x;Array.isArray(v0)||e[1](v0);for(let v1=0;v1<v0.length;++v1){let v2=v0[v1];v2===1||e[0](v2,["x",v1]);}let v3={x:v0};for(let v4=0;v4<v0.length;++v4){let v5=v0[v4];v5===2||e[2](v5,["x",v4]);}i=v3;break}if(typeof i==="string")break;throw e[3](i)}return i}catch(v6){e[4](v6)}}
     examples:
       empty:
         input: "{ x: [] }"

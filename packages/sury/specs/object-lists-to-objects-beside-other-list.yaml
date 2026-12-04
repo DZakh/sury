@@ -22,7 +22,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[7](i);let v0=i.x,v3=i.y;Array.isArray(v0)||e[1](v0);for(let v1=0;v1<v0.length;++v1){let v2=v0[v1];v2===1||e[0](v2,["x",v1]);}Array.isArray(v3)||e[3](v3);for(let v4=0;v4<v3.length;++v4){let v5=v3[v4];v5===5||e[2](v5,["y",v4]);}let v12={x:v0,y:v3};let v8;for(;;){l18:{for(;;){l9:{for(let v6=0;v6<v0.length;++v6){let v7=v0[v6];if(!(v7===2)){v8=[v8,e[4],v7,["x",v6]];break l9}}let v11=new Array(v3.length);for(let v10=0;v10<v3.length;++v10){v11[v10]="5"}v12={x:v0,y:v11};break}l15:{for(let v13=0;v13<v0.length;++v13){let v14=v0[v13];if(!(v14===3)){v8=[v8,e[5],v14,["x",v13]];break l15}}let v17=new Array(v3.length);for(let v16=0;v16<v3.length;++v16){v17[v16]="5"}v12={x:v0,y:v17};break}break l18}break}throw e[6](v12,v8)}return v12}catch(v19){e[8](v19)}}
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[7](i);let v0=i.x,v3=i.y;Array.isArray(v0)||e[1](v0);for(let v1=0;v1<v0.length;++v1){let v2=v0[v1];v2===1||e[0](v2,["x",v1]);}Array.isArray(v3)||e[3](v3);for(let v4=0;v4<v3.length;++v4){let v5=v3[v4];v5===5||e[2](v5,["y",v4]);}let v6={x:v0,y:v3};let v9;for(;;){l18:{for(;;){l10:{for(let v7=0;v7<v0.length;++v7){let v8=v0[v7];if(!(v8===2)){v9=[v9,e[4],v8,["x",v7]];break l10}}let v12=new Array(v3.length);for(let v11=0;v11<v3.length;++v11){v12[v11]="5"}v6={x:v0,y:v12};break}l15:{for(let v13=0;v13<v0.length;++v13){let v14=v0[v13];if(!(v14===3)){v9=[v9,e[5],v14,["x",v13]];break l15}}let v17=new Array(v3.length);for(let v16=0;v16<v3.length;++v16){v17[v16]="5"}v6={x:v0,y:v17};break}break l18}break}throw e[6](v6,v9)}return v6}catch(v19){e[8](v19)}}
     examples:
       other-list:
         input: "{ x: [], y: [5] }"
