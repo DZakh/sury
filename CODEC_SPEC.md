@@ -316,6 +316,7 @@ whichever member takes the value:
 S.optional(S.string).with(S.to, S.meta(S.nullable(S.string), { name: "NS" })); // ✅ undefined <-> null
 S.optional(S.string).with(S.to, S.shape(S.nullable(S.string), (v) => ({ v }))); // ✅ undefined -> { v: null }
 S.union(["a", "b"]).with(S.to, S.meta(S.union([0, 1]), { description: "x" })); // ❌ "a" has no same-type target variant
+S.union([S.string, S.number]).with(S.to, S.union([S.number, S.string]).with(S.to, S.borsh)); // ✅ "a" -> "a" -> [1, 1, 0, 0, 0, 0x61]
 ```
 
 Such a union keeps its members to itself inside another: `S.optional` of it

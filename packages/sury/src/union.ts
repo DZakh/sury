@@ -555,6 +555,20 @@ const unionDropNullish = (
   return kept.length ? kept : variants;
 };
 
+// A source union's member handed on into a union whose `.to` takes it whole
+// was paired with one of its members by rule 4 already, so it passes through
+// to the members of its type, in a union kept whole among them too, rather
+// than meeting the others as a conversion rule 2 would ask about.
+const unionOwn = (variants: Internal[], source: Internal): Internal[] =>
+  variants.flatMap((variant) => {
+    if (variant.type !== anyOfTag) return unionSameType(source, variant) ? [variant] : [];
+    const mut = copySchema(variant);
+    mut.anyOf = unionOwn(variant.anyOf!, source);
+    mut.has = {};
+    for (const member of mut.anyOf) setHas(mut.has, member);
+    return mut.anyOf.length ? [mut] : [];
+  });
+
 // A source matching some but not all variants by type is ambiguous - Sury can't
 // tell a pass-through from a decoding attempt. Reject where the operation is
 // written, naming the spellings that resolve it.
@@ -1722,6 +1736,10 @@ export const unionDecoder: Builder = (input: Val) => {
   // spells out exactly - that variant takes the value as it is, and no other
   // variant can produce it.
   if (!(sourceTag & 1) && !(flags & 1)) {
+    if (input.g.o & 32 && self.to !== U && self.to.flags & 65536) {
+      const own = unionOwn(variants, source);
+      if (own.length) variants = own;
+    }
     unionCheckPartial(input, source, self, variants, false);
     // A const of a kind none of the target's consts are would be replaced by
     // whichever comes first, as well by any other: two of them leave it

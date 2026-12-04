@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.borsh.with(S.to, S.union([S.string, S.number])).with(S.to, S.union([S.number, S.string]))
+  input: Uint8Array<ArrayBufferLike>
+  output: string | number
+  instantiations: 5715
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ anyOf: [{ type: "string" }, { type: "number" }] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare number | string. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[3]||e[4](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}(typeof v0==="string"||typeof v0==="number"&&v0==v0)||e[2](v0);return v0}catch(v1){e[5](v1)}}
+    examples:
+      string:
+        input: new Uint8Array([0, 1, 0, 0, 0, 120])
+        output: '"x"'
+      number:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 240, 63])
+        output: "1"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}(typeof v0==="string"||typeof v0==="number"&&v0==v0)||e[2](v0);return v0}catch(v1){e[3](v1)}}
+    examples:
+      string:
+        input: new Uint8Array([0, 1, 0, 0, 0, 120])
+        output: '"x"'
+      number:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 240, 63])
+        output: "1"
+  encode:
+    expression: i=>{try{for(;;){if(typeof i==="number"&&i==i){let v1=i;let v0;try{v0=e[0](v1)}catch(x){e[1](x)}i=v0;break}if(typeof i==="string"){let v3=i;let v2;try{v2=e[2](v3)}catch(x){e[3](x)}i=v2;break}throw e[4](i)}return i}catch(v4){e[5](v4)}}
+    examples:
+      string:
+        input: '"x"'
+        output: new Uint8Array([0, 1, 0, 0, 0, 120])
+      number:
+        input: "1"
+        output: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 240, 63])

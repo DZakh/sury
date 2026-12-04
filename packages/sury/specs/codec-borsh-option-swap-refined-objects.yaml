@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.nullable(S.union([{ kind: "a" }, { kind: "b" }]).with(S.refine, () => true)).with(S.to, S.optional(S.union([{ kind: "a" }, { kind: "b" }]).with(S.refine, () => true))))'
+  input: Uint8Array<ArrayBufferLike>
+  output: '{ kind: "a"; } | { kind: "b"; } | undefined'
+  instantiations: 8809
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: 'Expected JSON, received { kind: "a"; } | { kind: "b"; } | undefined'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||(a?.kind==="a"?b?.kind==="a":a?.kind==="b"?b?.kind==="b":b===void 0)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { kind: \"a\"; } | { kind: \"b\"; } | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[12]||e[13](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v2;for(;;){if(v0===null){v0=void 0;break}l3:{try{if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind==="a"){let v1={kind:v0.kind};if(!(e[2](v1))){v2=[v2,e[5],v1];break l3}v1={kind:v0.kind};if(!(e[3](v1))){v2=[v2,e[4],v1];break l3}v0=v1;break}if(v0.kind==="b"){let v4={kind:v0.kind};if(!(e[2](v4))){v2=[v2,e[8],v4];break l3}v4={kind:v0.kind};if(!(e[6](v4))){v2=[v2,e[7],v4];break l3}v0=v4;break}v2=[v2,e[9](v0)];break l3}}else{v2=[v2,e[9](v0)];break l3}break}catch(x){v2=[v2,e[10](x)]}}throw e[11](v0,v2)}return v0}catch(v5){e[14](v5)}}
+    examples:
+      none:
+        input: new Uint8Array([0])
+        output: undefined
+      b:
+        input: new Uint8Array([1, 1])
+        output: '{ kind: "b" }'
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v2;for(;;){if(v0===null){v0=void 0;break}l3:{try{if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind==="a"){let v1={kind:v0.kind};if(!(e[2](v1))){v2=[v2,e[5],v1];break l3}v1={kind:v0.kind};if(!(e[3](v1))){v2=[v2,e[4],v1];break l3}v0=v1;break}if(v0.kind==="b"){let v4={kind:v0.kind};if(!(e[2](v4))){v2=[v2,e[8],v4];break l3}v4={kind:v0.kind};if(!(e[6](v4))){v2=[v2,e[7],v4];break l3}v0=v4;break}v2=[v2,e[9](v0)];break l3}}else{v2=[v2,e[9](v0)];break l3}break}catch(x){v2=[v2,e[10](x)]}}throw e[11](v0,v2)}return v0}catch(v5){e[12](v5)}}
+    examples:
+      none:
+        input: new Uint8Array([0])
+        output: undefined
+      b:
+        input: new Uint8Array([1, 1])
+        output: '{ kind: "b" }'
+  encode:
+    # FIXME: each member is handed into the whole union for S.borsh, and the
+    # refined union, kept whole, meets the flattened Option as rule 2 would.
+    creationError: 'SuryError: Ambiguous { kind: "a"; } | { kind: "b"; } -> { kind: "a"; } | { kind: "b"; } | null. Should { kind: "a"; } be decoded or ignored? Choose with S.to for { kind: "a"; } -> { kind: "a"; } | { kind: "b"; }, or S.never -> { kind: "a"; }'

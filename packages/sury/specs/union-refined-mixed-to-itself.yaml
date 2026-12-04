@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([{ kind: "a" }, "b"]).with(S.refine, () => true).with(S.to, S.union([{ kind: "a" }, "b"]).with(S.refine, () => true))'
+  input: '"b" | { kind: "a"; }'
+  output: '"b" | { kind: "a"; }'
+  instantiations: 6763
+jsonSchema:
+  input: '{ anyOf: [{ type: "object", properties: { kind: { type: "string", const: "a" } }, required: ["kind"] }, { type: "string", const: "b" }] }'
+  output: '{ anyOf: [{ type: "object", properties: { kind: { type: "string", const: "a" } }, required: ["kind"] }, { type: "string", const: "b" }] }'
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "object", properties: { kind: { type: "string", enum: ["a"] } }, required: ["kind"] }, { type: "string", enum: ["b"] }] }'
+    output: '{ anyOf: [{ type: "object", properties: { kind: { type: "string", enum: ["a"] } }, required: ["kind"] }, { type: "string", enum: ["b"] }] }'
+isEqual: (a,b)=>a===b||!!(typeof a==="object"&&a&&!Array.isArray(a)?typeof b==="object"&&b&&!Array.isArray(b):b==="b")
+compare: "throws: [Sury] Can't compare { kind: \"a\"; } | \"b\". Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    # FIXME: a refined union linked to itself is a same-type link, yet its
+    # object member meets the literal as a partial match under rule 2.
+    creationError: 'SuryError: Ambiguous { kind: "a"; } -> { kind: "a"; } | "b". Should "b" be decoded or ignored? Choose with S.to for { kind: "a"; } -> "b", or S.never -> "b"'
+  decode: eq-to-parse
+  encode: eq-to-parse

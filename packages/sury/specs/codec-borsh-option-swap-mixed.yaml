@@ -42,6 +42,17 @@ operations:
         input: new Uint8Array([1, 1])
         output: '{ kind: "busy" }'
   encode:
-    # FIXME: each member is handed into the whole union for S.borsh, and an
-    # object member meeting the union's literals is refused as ambiguous.
-    creationError: 'SuryError: Ambiguous { kind: "busy"; } -> "idle" | { kind: "busy"; } | null. Should "idle" be decoded or ignored? Choose with S.to for { kind: "busy"; } -> "idle", or S.never -> "idle"'
+    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="idle"){let v1=i;let v0;try{v0=e[0](v1)}catch(x){e[1](x)}i=v0;break}if(typeof i==="object"&&i&&!Array.isArray(i)&&i.kind==="busy"){let v3=i;let v2;try{v2=e[2](v3)}catch(x){e[3](x)}i=v2;break}if(i===void 0){let v4=null;let v5;try{v5=e[4](v4)}catch(x){e[5](x)}i=v5;break}throw e[6](i)}return i}catch(v6){e[7](v6)}}
+    examples:
+      none:
+        input: undefined
+        output: new Uint8Array([0])
+      unit:
+        input: '"idle"'
+        output: new Uint8Array([1, 0])
+      object:
+        input: '{ kind: "busy" }'
+        output: new Uint8Array([1, 1])
+      other:
+        input: '{ kind: "done" }'
+        error: 'Expected "idle" | { kind: "busy"; } | undefined, received { kind: "done"; }'

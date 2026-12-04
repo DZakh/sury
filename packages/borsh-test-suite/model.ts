@@ -88,10 +88,11 @@ export const shape = (r: Random, depth = 0): Shape => {
       let some = shape(r, depth + 1);
       while (some.t === "option" && (some.swap || some.some.t === "option" || some.some.t === "unit")) some = shape(r, depth + 1);
       // S.nullable(T).with(S.to, S.optional(T)) is refused by the core where T
-      // converts or is recursive, whatever the target, and by S.borsh where T
-      // is an enum of unit and field variants (codec-borsh-option-swap-mixed).
-      const mixed = some.t === "enum" && some.variants.some((variant) => variant.fields) && some.variants.some((variant) => !variant.fields);
-      return { t: "option", some, swap: some.t !== "unit" && some.t !== "rec" && !mixed && !converts(some) && r.chance(0.25) };
+      // converts or is recursive, whatever the target, and by S.borsh on encode
+      // where T is a refined enum holding an object variant
+      // (codec-borsh-option-swap-refined-objects).
+      const refinedObjects = some.t === "enum" && some.refined && some.variants.some((variant) => variant.fields);
+      return { t: "option", some, swap: some.t !== "unit" && some.t !== "rec" && !refinedObjects && !converts(some) && r.chance(0.25) };
     }
     case 4: {
       const count = 1 + r.int(4);
