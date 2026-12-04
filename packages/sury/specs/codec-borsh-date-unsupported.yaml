@@ -18,7 +18,6 @@ vs:
     _skip: todo(#…)
 operations:
   parse:
-    creationError: "SuryError: Can't decode Date -> Uint8Array. Define custom codec with S.to"
+    creationError: "SuryError: S.borsh can't encode Date"
   decode: eq-to-parse
-  encode:
-    creationError: "SuryError: Can't decode Uint8Array -> Date. Define custom codec with S.to"
+  encode: eq-to-parse

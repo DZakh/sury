@@ -65,3 +65,9 @@ operations:
       pair-at-end:
         input: '"a🦀"'
         output: new Uint8Array([5, 0, 0, 0, 97, 240, 159, 166, 128])
+      long-lone:
+        input: '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ud800"'
+        error: "Expected string without lone surrogates, received \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ud800\""
+      long-pair:
+        input: '"éééééééééééééééééééééééééééééééé🦀"'
+        output: new Uint8Array([68, 0, 0, 0, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 195, 169, 240, 159, 166, 128])

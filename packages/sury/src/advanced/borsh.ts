@@ -44,7 +44,6 @@ import {
   B_let,
   B_next,
   B_refine,
-  B_unsupportedDecode,
   B_varWithoutAllocation,
 } from "../builder";
 import { instanceDecoder, reverse } from "../parse";
@@ -73,9 +72,29 @@ export const borshType = (schema: Internal, type: BorshType): Internal => {
   if (!valid) {
     return panic(`Invalid Borsh type ${stringify(type)}. Expected an integer or float type name, such as "u64", or { length } from 0 to 4294967295 for a fixed-size array`);
   }
+  const why = misfit(schema, type);
+  if (why !== U) panic(`S.borsh can't encode ${inputExpression(schema)}${why}`);
   const mut = copySchema(schema);
   mut.borshType = type;
   return mut;
+};
+
+const widthHint = ". A width goes on S.number, S.bigint or their literals";
+
+// Why the type can't go on the schema, told by the schema alone; a union's
+// members are checked when it is planned.
+const misfit = (schema: Internal, type: BorshType): string | undefined => {
+  const tag = schema.type;
+  if (typeof type === "object") {
+    return (tag === arrayTag && typeof schema.additionalItems === "object" && !schema.items!.length) || (tag === instanceTag && schema.class === Uint8Array) ? U : " as a fixed-size array. Use { length } with S.array or S.uint8Array";
+  }
+  if (tag === anyOfTag) {
+    return schema.has![undefinedTag] || schema.has![nullTag] ? `. An Option's type goes on what it holds, such as S.optional(S.bigint.with(S.borshType, "u64"))` : U;
+  }
+  if (type === "u8" && !isLiteral(schema) && (tag === objectTag || tag === arrayTag)) return U;
+  if (tag !== numberTag && tag !== bigintTag) return ` as ${type}${widthHint}`;
+  const float = type === "f32" || type === "f64";
+  return tag === bigintTag ? (float ? ` as ${type}. Use S.number` : U) : !float && Math.abs(widths[type]!) > 64 ? ` as ${type}. Use S.bigint` : U;
 };
 
 // What the wire holds. `w` is an integer's bit width (negative signed), 32 or
@@ -179,18 +198,12 @@ const planOf = (schema: Internal): Plan => {
   if (schema.flags & 16) fail(". JSON has no Borsh layout; give the value a schema of its own");
   const additional = schema.additionalItems;
   if (typeof type === "object") {
-    if (tag === arrayTag && typeof additional === "object" && !schema.items!.length) {
-      const item = plan(additional);
-      return { node: { k: 6, item: item.node, n: type.length }, wire: wired(schema, [item], [additional], (mut) => (mut.additionalItems = item.wire)) };
-    }
-    if (tag === instanceTag && schema.class === Uint8Array) return leaf(schema, { k: 4, n: type.length });
-    return fail(" as a fixed-size array. Use { length } with S.array or S.uint8Array");
+    if (tag === instanceTag) return leaf(schema, { k: 4, n: type.length });
+    const item = plan(additional as Internal);
+    return { node: { k: 6, item: item.node, n: type.length }, wire: wired(schema, [item], [additional as Internal], (mut) => (mut.additionalItems = item.wire)) };
   }
   if (isLiteral(schema)) {
-    if (type !== U) {
-      if (tag !== numberTag && tag !== bigintTag) fail(` as ${type}${widthHint}`);
-      return literals(schema, [schema.const], type, fail);
-    }
+    if (type !== U) return literals(schema, [schema.const], type, fail);
     // Generated code spells the literal, and a symbol or function has no
     // spelling, nor a value bytes could stand for.
     if (typeof schema.const === "symbol" || typeof schema.const === "function") fail(". A symbol or function has no Borsh form");
@@ -207,7 +220,6 @@ const planOf = (schema: Internal): Plan => {
     const { node, wire } = plan(variant);
     return { node: { k: 11, members: [node], tests: [() => "true"], tags: [discriminant(schema, fail)], name: inputExpression(schema) }, wire: wire === variant ? schema : wire };
   }
-  if (type !== U && tag !== anyOfTag) fail(` as ${type}${widthHint}`);
   if (tag === stringTag) return leaf(schema, { k: 3 });
   if (tag === booleanTag) return leaf(schema, { k: 2 });
   if (tag === instanceTag && schema.class === Uint8Array) return leaf(schema, { k: 4 });
@@ -300,13 +312,16 @@ const discriminant = (member: Internal, fail: (why: string) => never): number =>
   return tag;
 };
 
-const widthHint = ". A width goes on S.number, S.bigint or their literals";
-
 // An integer holding one of the literals: written only as one of them, which
 // is what reads back.
 const literals = (schema: Internal, values: unknown[], type: string, fail: (why: string) => never): Plan => {
   const plan = integer(schema, number(schema, type, fail));
-  if (plan.node.k === 0) Object.assign(plan.node, { values, name: inputExpression(schema) });
+  const node = plan.node as Node & { k: 0 | 1 };
+  for (const value of values as number[]) {
+    const [min, max] = node.k === 0 ? intRange(node.w, node.big).map((bound) => (node.big ? BigInt(bound.slice(0, -1)) : +bound)) : [];
+    if (node.k === 0 ? !((node.big || Number.isInteger(value)) && value >= min! && value <= max!) : (node.w === 32 ? Math.fround(value) : value) !== value) fail(` as ${type}${values.length > 1 ? `. ${literalSource(value)} doesn't fit` : ""}`);
+  }
+  if (node.k === 0) Object.assign(node, { values, name: inputExpression(schema) });
   return plan;
 };
 
@@ -396,10 +411,10 @@ const expected = (type: string, value: unknown): never => fail(`Expected ${type}
 
 const deep = "Nesting too deep";
 
-// A failure past the nesting limit keeps no path: it would be the 1000 levels
-// that hit it.
+// Keys are pushed innermost first, which `guarded` reverses. A failure past
+// the nesting limit keeps no path: it would be the 1000 levels that hit it.
 const at = (x: unknown, key: string | number): unknown => {
-  if (isFailure(x) && x.reason !== deep) x.path = [key, ...x.path];
+  if (isFailure(x) && x.reason !== deep) (x.path as (string | number)[]).push(key);
   return x;
 };
 
@@ -458,7 +473,12 @@ const under = (code: string, key: string | number): string => `try{${code}}catch
 
 const byte = "(p<n||T(),b[p++])";
 
-const fixed = (need: number, read: (o: string) => string): string => `(p+${need}>n&&T(),p+=${need},${read(`p-${need}`)})`;
+// `at(k)` is the k-th of the `need` bytes, the cursor already past them.
+const fixed = (need: number, read: (at: (k: number) => string) => string): string => `(p+${need}>n&&T(),p+=${need},${read((k) => `p-${need - k}`)})`;
+
+// A little-endian u32 or i32 from four bytes.
+const quad = (at: (k: number) => string, k: number, signed: boolean): string =>
+  `(b[${at(k)}]|b[${at(k + 1)}]<<8|b[${at(k + 2)}]<<16|b[${at(k + 3)}]<<24)${signed ? "|0" : ">>>0"}`;
 
 const sized = (g: Gen, l: string, vars: string[]): string => `${l}=${readInt(g, 32, false, vars)};p+${l}>n&&T();`;
 
@@ -471,19 +491,20 @@ const readInt = (g: Gen, w: number, big: boolean, vars: string[]): string => {
   const signed = w < 0;
   if (bits <= 32 && !big) {
     if (bits === 8) return signed ? `(${byte}<<24>>24)` : byte;
-    if (bits === 16) return fixed(2, (o) => (signed ? `(b[${o}]|b[${o}+1]<<8)<<16>>16` : `b[${o}]|b[${o}+1]<<8`));
-    return fixed(4, (o) => `(b[${o}]|b[${o}+1]<<8|b[${o}+2]<<16|b[${o}+3]<<24)${signed ? "|0" : ">>>0"}`);
+    if (bits === 16) return fixed(2, (at) => `${signed ? "(" : ""}b[${at(0)}]|b[${at(1)}]<<8${signed ? ")<<16>>16" : ""}`);
+    return fixed(4, (at) => quad(at, 0, signed));
+  }
+  if (bits <= 32) return `BigInt(${readInt(g, w, false, vars)})`;
+  if (bits === 64 && !big) {
+    // Two halves, as a BigInt costs an allocation. A float sum past 2^53 is
+    // past it before rounding too, so the safe integer test stays exact.
+    const [lo, hi, t] = [local(g, vars), local(g, vars), local(g, vars)];
+    return fixed(8, (at) => `${lo}=${quad(at, 0, false)},${hi}=${quad(at, 4, signed)},${t}=${hi}*4294967296+${lo},Number.isSafeInteger(${t})||F("Expected a safe integer, received "+(BigInt(${hi})<<32n|BigInt(${lo}))),${t}`);
   }
   g.view = true;
-  if (bits <= 32) return `BigInt(${readInt(g, w, false, vars)})`;
-  if (bits === 64) {
-    const get = (o: string) => `d.get${signed ? "BigInt64" : "BigUint64"}(${o},true)`;
-    if (big) return fixed(8, get);
-    const t = local(g, vars);
-    return fixed(8, (o) => `${t}=Number(${get(o)}),Number.isSafeInteger(${t})||F("Expected a safe integer, received "+${get(o)}),${t}`);
-  }
-  return fixed(16, (o) => {
-    const value = `d.getBigUint64(${o},true)|d.getBigUint64(${o}+8,true)<<64n`;
+  if (bits === 64) return fixed(8, (at) => `d.get${signed ? "BigInt64" : "BigUint64"}(${at(0)},true)`);
+  return fixed(16, (at) => {
+    const value = `d.getBigUint64(${at(0)},true)|d.getBigUint64(${at(8)},true)<<64n`;
     return signed ? `BigInt.asIntN(128,${value})` : value;
   });
 };
@@ -494,7 +515,7 @@ const readInto = (g: Gen, node: Node, dest: string, vars: string[]): string => {
       return `${dest}=${readInt(g, node.w, node.big, vars)};`;
     case 1:
       g.view = true;
-      return `${dest}=${fixed(node.w / 8, (o) => `d.getFloat${node.w}(${o},true)`)};${dest}!==${dest}&&E("f${node.w}",${dest});`;
+      return `${dest}=${fixed(node.w / 8, (at) => `d.getFloat${node.w}(${at(0)},true)`)};${dest}!==${dest}&&E("f${node.w}",${dest});`;
     case 2:
       return `${dest}=${byte};${dest}>1&&F("Invalid bool representation: "+${dest});${dest}=${dest}===1;`;
     case 3:
@@ -595,15 +616,26 @@ const grow = (s: Sink, p: number, need: number): void => {
   s.d = new DataView(b.buffer);
 };
 
+const textEncoder = /* @__PURE__ */ new TextEncoder();
+
+// A lone surrogate, which has no UTF-8 form and a Rust String can't hold:
+// with the u flag a pair is one code point, so only a lone one is \p{Cs}.
+const loneSurrogate = /\p{Cs}/u;
+
+const lone = (value: string): never => expected("string without lone surrogates", value);
+
 // UTF-8 straight into the buffer, with room for 3 bytes a UTF-16 unit made
-// sure of first. A lone surrogate has no UTF-8 form, and a Rust String can't
-// hold one.
+// sure of first. Under 32 units the loop costs less than a TextEncoder call
+// (Node 22).
 const writeString = (s: Sink, p: number, value: string): number => {
   const length = value.length;
   if (p + 4 + length * 3 > s.b.length) grow(s, p, 4 + length * 3);
   const b = s.b;
   let q = p + 4;
-  for (let i = 0; i < length; i++) {
+  if (length > 31) {
+    if (loneSurrogate.test(value)) lone(value);
+    q += textEncoder.encodeInto(value, b.subarray(q)).written;
+  } else for (let i = 0; i < length; i++) {
     let c = value.charCodeAt(i);
     if (c < 128) b[q++] = c;
     else if (c < 2048) {
@@ -612,7 +644,7 @@ const writeString = (s: Sink, p: number, value: string): number => {
     } else {
       if (c >= 0xd800 && c < 0xe000) {
         const next = value.charCodeAt(i + 1);
-        if (c >= 0xdc00 || !(next >= 0xdc00 && next < 0xe000)) return expected("string without lone surrogates", value);
+        if (c >= 0xdc00 || !(next >= 0xdc00 && next < 0xe000)) return lone(value);
         c = 0x10000 + ((c - 0xd800) << 10) + (next - 0xdc00);
         i++;
         b[q++] = 240 | (c >> 18);
@@ -674,12 +706,13 @@ const smallBytes = (bits: number, v: string): string => {
   return code;
 };
 
-const writeInt = (w: number, big: boolean, x: string): string => {
+// `hi` takes a 64-bit number's high half, as a BigInt costs an allocation.
+const writeInt = (w: number, big: boolean, x: string, hi?: string): string => {
   const bits = Math.abs(w);
   if (bits <= 32) return room(bits / 8) + smallBytes(bits, big ? `Number(BigInt.asIntN(32,${x}))` : x);
-  const v = big ? x : `BigInt(${x})`;
-  if (bits === 64) return `${room(8)}d.setBigUint64(p,${v},true);p+=8;`;
-  return `${room(16)}d.setBigUint64(p,${v},true);d.setBigUint64(p+8,${v}>>64n,true);p+=16;`;
+  if (!big) return `${room(8)}${smallBytes(32, x)}${hi}=Math.floor(${x}/4294967296);${smallBytes(32, hi!)}`;
+  if (bits === 64) return `${room(8)}d.setBigUint64(p,${x},true);p+=8;`;
+  return `${room(16)}d.setBigUint64(p,${x},true);d.setBigUint64(p+8,${x}>>64n,true);p+=16;`;
 };
 
 // Writes the value in `x`, checking it is what the wire needs: an encode
@@ -692,7 +725,7 @@ const writeFrom = (g: Gen, node: Node, x: string, vars: string[], tested?: boole
       const [min, max] = intRange(node.w, node.big);
       const check = node.big ? `typeof ${x}!=="bigint"||${x}<${min}||${x}>${max}` : `typeof ${x}!=="number"||!(${x}%1===0&&${x}>=${min}&&${x}<=${max})`;
       const literals = node.values ? `${node.values.map((value) => sameLiteral(x, value)).join("||")}||E(${JSON.stringify(node.name)},${x});` : "";
-      return `${literals}(${check})&&E("${node.w < 0 ? "i" : "u"}${Math.abs(node.w)}",${x});${writeInt(node.w, node.big, x)}`;
+      return `${literals}(${check})&&E("${node.w < 0 ? "i" : "u"}${Math.abs(node.w)}",${x});${writeInt(node.w, node.big, x, node.big || Math.abs(node.w) < 64 ? U : local(g, vars))}`;
     }
     case 1:
       return `(typeof ${x}!=="number"||${x}!==${x}${node.w === 32 ? `||!f32(${x})` : ""})&&E("f${node.w}",${x});${room(node.w / 8)}d.setFloat${node.w}(p,${x},true);p+=${node.w / 8};`;
@@ -754,7 +787,7 @@ const guarded = (input: Val, output: Val, code: string): string => {
     (x: unknown, path?: Path) => {
       if (!isFailure(x)) return foreign(x, path);
       Object.setPrototypeOf(x, (site ??= conversionSite(input.s, output.e)));
-      x.path = pathConcat(path ?? compilePath(input.path), x.path);
+      x.path = pathConcat(path ?? compilePath(input.path), (x.path as (string | number)[]).reverse());
       return x as never;
     },
     "x",
@@ -776,6 +809,10 @@ const isBytes = (schema: Internal): boolean =>
 
 const holdsBytes = (schema: Internal): boolean | undefined => schema.anyOf?.some((member) => tagFlags[member.type]! & 8192 && isBytes(member));
 
+// What each schema linked to S.borsh is written from, so every operation of
+// it shares one plan and writer.
+const sources = /* @__PURE__ */ new WeakMap<Internal, Internal>();
+
 const borshDecoder = (input: Val): Val => {
   const sourceTagFlag = tagFlags[input.s.type]!;
   if (sourceTagFlag & 1) return instanceDecoder(input);
@@ -789,16 +826,18 @@ const borshDecoder = (input: Val): Val => {
   const link = input.prev?.e;
   const from = input.s.flags & 16 ? input.s : link?.to === input.e ? link : U;
   if (from !== U && holdsBytes(from)) return bytesBeside(input, from, "");
-  if (from?.type !== anyOfTag && sourceTagFlag & 8192) {
-    if (!isBytes(input.s)) return B_unsupportedDecode(input, input.s, input.e);
+  if (from?.type !== anyOfTag && sourceTagFlag & 8192 && isBytes(input.s)) {
     const schema = from ?? input.s;
     return schema.borshType !== U ? bytesBeside(input, schema, " with { length }") : B_refine(input, input.e);
   }
   let source = input.s;
   if (from !== U) {
-    const own = copySchema(from);
-    delete own.to;
-    source = reverse(own);
+    source = sources.get(from)!;
+    if (source === U) {
+      const own = copySchema(from);
+      delete own.to;
+      sources.set(from, (source = reverse(own)));
+    }
   }
   const { node } = planned(input, source)!;
   const out = B_varWithoutAllocation(input.g);
@@ -813,7 +852,7 @@ const bytesBeside = (input: Val, schema: Internal, how: string): Val =>
   B_invalidOperation(input, `S.borsh can't encode ${inputExpression(schema)}${how}. A Uint8Array beside S.borsh is the bytes themselves, so hold it in a struct or tuple`);
 
 const borshEncoder = (input: Val, target: Internal): Val => {
-  if (tagFlags[target.type]! & 8192) return target.borshType !== U ? bytesBeside(input, target, " with { length }") : input;
+  if (tagFlags[target.type]! & 8192 && isBytes(target)) return target.borshType !== U ? bytesBeside(input, target, " with { length }") : input;
   if (holdsBytes(target)) return bytesBeside(input, target, "");
   const { node, wire } = planned(input, target)!;
   const out = B_varWithoutAllocation(input.g);

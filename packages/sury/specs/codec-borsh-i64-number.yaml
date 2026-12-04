@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.integer.with(S.to, S.borsh)
+  input: number
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 4419
+jsonSchema:
+  input: '{ type: "integer" }'
+  output: Expected JSON, received Uint8Array
+isEqual:
+  input: strictEqual
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: strictCompare
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{typeof i==="number"&&i%1==0||e[2](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[3](v1)}}
+    examples:
+      minus-one:
+        input: "-1"
+        output: new Uint8Array([255, 255, 255, 255, 255, 255, 255, 255])
+      min-safe:
+        input: "-9007199254740991"
+        output: new Uint8Array([1, 0, 0, 0, 0, 0, 224, 255])
+      max-safe:
+        input: "9007199254740991"
+        output: new Uint8Array([255, 255, 255, 255, 255, 255, 31, 0])
+      high-half:
+        input: "4294967296"
+        output: new Uint8Array([0, 0, 0, 0, 1, 0, 0, 0])
+      negative-high-half:
+        input: "-4294967297"
+        output: new Uint8Array([255, 255, 255, 255, 254, 255, 255, 255])
+      fraction:
+        input: "1.5"
+        error: Expected integer, received 1.5
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      minus-one:
+        input: "-1"
+        output: new Uint8Array([255, 255, 255, 255, 255, 255, 255, 255])
+      min-safe:
+        input: "-9007199254740991"
+        output: new Uint8Array([1, 0, 0, 0, 0, 0, 224, 255])
+      max-safe:
+        input: "9007199254740991"
+        output: new Uint8Array([255, 255, 255, 255, 255, 255, 31, 0])
+      high-half:
+        input: "4294967296"
+        output: new Uint8Array([0, 0, 0, 0, 1, 0, 0, 0])
+      negative-high-half:
+        input: "-4294967297"
+        output: new Uint8Array([255, 255, 255, 255, 254, 255, 255, 255])
+      fraction:
+        input: "1.5"
+        error: Expected i64, received 1.5
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      min-safe:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 224, 255])
+        output: "-9007199254740991"
+      past-min-safe:
+        input: new Uint8Array([0, 0, 0, 0, 0, 0, 224, 255])
+        error: Expected a safe integer, received -9007199254740992
+      max:
+        input: new Uint8Array([255, 255, 255, 255, 255, 255, 255, 127])
+        error: Expected a safe integer, received 9223372036854775807
+      high-half:
+        input: new Uint8Array([0, 0, 0, 0, 1, 0, 0, 0])
+        output: "4294967296"

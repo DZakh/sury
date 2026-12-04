@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=./spec.schema.json
 ts:
   schema: S.borsh.with(S.to, S.string.with(S.borshType, "u64" as never))
+  constructionError: "[Sury] S.borsh can't encode string as u64. A width goes on S.number, S.bigint or their literals"
   input: Uint8Array<ArrayBufferLike>
   output: unknown
   instantiations: 4803

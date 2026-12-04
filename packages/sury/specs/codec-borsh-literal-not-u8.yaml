@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.literal(300).with(S.borshType, "u8").with(S.to, S.borsh)
+  input: "300"
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 4869
+jsonSchema:
+  input: '{ type: "number", const: 300 }'
+  output: Expected JSON, received Uint8Array
+  openapi-3.0:
+    input: '{ type: "number", enum: [300] }'
+isEqual:
+  input: alwaysEqual
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: alwaysCompare
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    creationError: "SuryError: S.borsh can't encode 300 as u8"
+  decode: eq-to-parse
+  encode: eq-to-parse
