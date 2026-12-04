@@ -374,7 +374,11 @@ const overlaps = (a: Shape, b: Shape): boolean =>
 // generated code spells undefined as void 0.
 const spell = (value: unknown): string => (Object.is(value, -0) ? "-0" : value === U ? "undefined" : literalSource(value));
 
-const placed = (shape: Shape, key: string): string => (shape.kind.startsWith("tuple") ? `${spell(shape.literals[key])} at ${key}` : `${key}: ${spell(shape.literals[key])}`);
+const holdsLiterals = (shape: Shape): boolean => shape.kind === "object" || shape.kind.startsWith("tuple");
+
+const named = (key: string): string => (/^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key));
+
+const placed = (shape: Shape, key: string): string => (shape.kind.startsWith("tuple") ? `${spell(shape.literals[key])} at ${key}` : `${named(key)}: ${spell(shape.literals[key])}`);
 
 // What would tell two members apart that nothing does.
 const apart = (a: Shape, b: Shape): string => {
@@ -385,10 +389,10 @@ const apart = (a: Shape, b: Shape): string => {
   if (shared !== U) return `Both hold ${placed(a, shared)}, so give each its own value`;
   const [first, second] = [Object.keys(a.literals)[0], Object.keys(b.literals)[0]];
   if (first !== U && second !== U) return `Their literals, ${placed(a, first)} and ${placed(b, second)}, are at different ${a.kind === "object" ? "keys" : "positions"}, so put both at one`;
-  // A list or map holds no literal beside its items.
-  if (a.kind === "array" || a.kind === "record" || b.kind === "array" || b.kind === "record") return "Hold one of them in an object with a literal beside it";
+  // A list, map, primitive or bytes holds no literal beside what it holds.
+  if (!holdsLiterals(a) || !holdsLiterals(b)) return "Hold one of them in an object with a literal beside it";
   const held = first ?? second;
-  if (held !== U) return `Give the other its own literal at ${held}`;
+  if (held !== U) return `Give the other its own literal at ${a.kind === "object" ? named(held) : held}`;
   return a.kind === "object" ? `Give each a literal, such as kind: "a", beside the value it holds` : `Give each a literal at one position, such as "a" at 0`;
 };
 
