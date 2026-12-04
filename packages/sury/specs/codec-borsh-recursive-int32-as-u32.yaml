@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.recursive("T", (self) => S.schema({ v: S.int32.with(S.borshType, "u32"), kids: S.array(self) })))'
+  input: Uint8Array<ArrayBufferLike>
+  output: unknown
+  instantiations: 8176
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ $ref: "#/$defs/T", $defs: { T: { type: "object", properties: { v: { type: "integer", minimum: -2147483648, maximum: 2147483647 }, kids: { items: { $ref: "#/$defs/T" }, type: "array" } }, required: ["v", "kids"] } } }'
+  fromOutputType: "{ v: number; kids: ...[]; }"
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare T. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[3]||e[4](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1;v1=e[2](v0);return v1}catch(v2){e[5](v2)}}
+    examples:
+      past-int32:
+        input: new Uint8Array([0, 94, 208, 178, 0, 0, 0, 0])
+        error: "Failed at v: Expected int32, received 3000000000"
+      fits:
+        input: new Uint8Array([7, 0, 0, 0, 0, 0, 0, 0])
+        output: "{ v: 7, kids: [] }"
+      nested-past:
+        input: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 0, 94, 208, 178, 0, 0, 0, 0])
+        error: "Failed at kids[0].v: Expected int32, received 3000000000"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1;v1=e[2](v0);return v1}catch(v2){e[3](v2)}}
+    examples:
+      past-int32:
+        input: new Uint8Array([0, 94, 208, 178, 0, 0, 0, 0])
+        error: "Failed at v: Expected int32, received 3000000000"
+  encode:
+    expression: i=>{try{e[0](i);let v0;try{v0=e[1](i)}catch(x){e[2](x)}return v0}catch(v1){e[3](v1)}}
+    examples:
+      fits:
+        input: "{ v: 7, kids: [] }"
+        output: new Uint8Array([7, 0, 0, 0, 0, 0, 0, 0])

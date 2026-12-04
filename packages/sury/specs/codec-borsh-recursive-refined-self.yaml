@@ -19,7 +19,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{i instanceof e[3]||e[4](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}e[2](v0);return v0}catch(v1){e[5](v1)}}
+    expression: i=>{try{i instanceof e[3]||e[4](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1;v1=e[2](v0);return v1}catch(v2){e[5](v2)}}
     examples:
       seven:
         input: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0])
@@ -28,7 +28,7 @@ operations:
         input: new Uint8Array([7, 0, 0, 0, 0, 0, 0, 0])
         output: "{ v: 7, kids: [] }"
   decode:
-    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}e[2](v0);return v0}catch(v1){e[3](v1)}}
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1;v1=e[2](v0);return v1}catch(v2){e[3](v2)}}
     examples:
       seven:
         input: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0])

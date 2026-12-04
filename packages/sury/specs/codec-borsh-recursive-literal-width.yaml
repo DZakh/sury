@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.schema({ t: S.recursive("T", (self) => S.schema({ v: S.literal(5).with(S.borshType, "u8"), kids: S.array(self) })) }))'
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ t?: unknown; }"
+  instantiations: 9553
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ type: "object", properties: { t: { $ref: "#/$defs/T" } }, required: ["t"], $defs: { T: { type: "object", properties: { v: { type: "number", const: 5 }, kids: { items: { $ref: "#/$defs/T" }, type: "array" } }, required: ["v", "kids"] } } }'
+  fromOutputType: "{ t: { v: 5; kids: ...[]; }; }"
+  openapi-3.0:
+    output: '{ type: "object", properties: { t: { $ref: "#/$defs/T" } }, required: ["t"], $defs: { T: { type: "object", properties: { v: { type: "number", enum: [5] }, kids: { items: { $ref: "#/$defs/T" }, type: "array" } }, required: ["v", "kids"] } } }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||e[0](a.t,b.t)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { t: T; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[5]||e[6](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[4](v0);let v1;try{v1=e[2](v0.t);}catch(v2){e[3](v2,["t"])}return {t:v1}}catch(v3){e[7](v3)}}
+    examples:
+      other:
+        input: new Uint8Array([6, 0, 0, 0, 0])
+        error: "Failed at t.v: Expected 5, received 6"
+      five:
+        input: new Uint8Array([5, 0, 0, 0, 0])
+        output: "{ t: { v: 5, kids: [] } }"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[4](v0);let v1;try{v1=e[2](v0.t);}catch(v2){e[3](v2,["t"])}return {t:v1}}catch(v3){e[5](v3)}}
+    examples:
+      other:
+        input: new Uint8Array([6, 0, 0, 0, 0])
+        error: "Failed at t.v: Expected 5, received 6"
+  encode:
+    expression: i=>{try{try{e[0](i.t);}catch(v0){e[1](v0,["t"])}let v1;try{v1=e[2](i)}catch(x){e[3](x)}return v1}catch(v2){e[4](v2)}}
+    examples:
+      five:
+        input: "{ t: { v: 5, kids: [] } }"
+        output: new Uint8Array([5, 0, 0, 0, 0])

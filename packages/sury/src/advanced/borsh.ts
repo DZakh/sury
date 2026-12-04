@@ -228,7 +228,12 @@ const planOf = (schema: Internal): Plan => {
   if (tag === stringTag) return leaf(schema, { k: 3 });
   if (tag === booleanTag) return leaf(schema, { k: 2 });
   if (tag === instanceTag && schema.class === Uint8Array) return leaf(schema, { k: 4 });
-  if (tag === refTag) return { node: { k: 12, ref: schema }, wire: schema };
+  if (tag === refTag) {
+    // Planned here, so a refusal inside it is one `planned` reports.
+    const definition = schema.definition!()!;
+    if (!planning.has(definition)) plan(definition);
+    return { node: { k: 12, ref: schema }, wire: schema };
+  }
   if (tag === arrayTag) {
     if (typeof additional === "object") {
       const item = plan(additional);
@@ -913,13 +918,15 @@ const borshEncoder = (input: Val, target: Internal): Val => {
   if (holdsBytes(target)) return bytesBeside(input, target, "");
   const { node, wire } = planned(input, target)!;
   const out = B_varWithoutAllocation(input.g);
-  const output = B_next(input, out, wire, target);
+  // A ref's wire is the ref itself, which would trust its definition's types,
+  // so one whose definition has anything to check or convert hands on what the
+  // reader built as unknown. Otherwise what the reader built for a schema with
+  // nothing to check or convert is already its output.
+  const trusted = settled(node);
+  const output = B_next(input, out, trusted ? wire : unknown, target);
   output.v = _var;
   output.cp = B_let(input.g, out) + guarded(input, output, `${out}=${B_embed(input, reader(node))}(${input.v()})`);
-  // What the reader built for a schema with nothing to check or convert is
-  // already its output. A ref's wire is the ref itself, so its definitions
-  // are settled here, once every plan is done.
-  output.io = wire === target && settled(node);
+  output.io = trusted && wire === target;
   return output;
 };
 
