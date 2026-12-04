@@ -296,6 +296,7 @@ const planOf = (schema: Internal): Plan => {
     const plans = anyOf.map(plan);
     return { node: { k: 11, members: plans.map((member) => member.node), tests: testsOf(anyOf, fail), tags, name: inputExpression(schema) }, wire: members(plans) };
   }
+  if (tag === instanceTag && isBytes(schema)) return fail(". A decode reads bytes into a plain Uint8Array, so use S.uint8Array");
   return fail(". Convert it with S.to to a type Borsh has, such as S.string or S.number");
 };
 
@@ -950,7 +951,7 @@ const borshDecoder = (input: Val): Val => {
 
 // Named from the side its bytes are on, whichever direction met them.
 const bytesBeside = (input: Val, schema: Internal, how: string): Val =>
-  B_invalidOperation(input, `S.borsh can't encode ${schema.anyOf ? schema.anyOf.map((member) => inputExpression(bytesEnd(member) ?? member)).join(" | ") : inputExpression(schema)}${how}. A Uint8Array beside S.borsh is the bytes themselves, so hold it in a struct or tuple`);
+  B_invalidOperation(input, `S.borsh can't encode ${schema.anyOf ? schema.anyOf.map((member) => inputExpression(bytesEnd(member) ?? member)).join(" | ") : inputExpression(schema)}${how}. A Uint8Array beside S.borsh is the bytes themselves, so hold it in a struct or tuple${schema.anyOf?.some((member) => (bytesEnd(member)?.class ?? Uint8Array) !== Uint8Array) ? ", as S.uint8Array" : ""}`);
 
 // Refusals that depend on what a recursive definition holds, so they run once
 // every definition the node reaches is planned, whichever was planned first.

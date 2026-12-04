@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.borsh.with(S.to, S.schema({ a: S.optional(S.instance(Buffer)) }))"
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ a?: Buffer<ArrayBufferLike> | undefined; }"
+  instantiations: 6678
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: "Failed at a: Expected JSON, received Buffer | undefined"
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||(a.a===void 0?b.a===void 0:b.a!==void 0&&e[1](a.a,b.a))
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { a: Buffer | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Failed at a: S.borsh can't encode Buffer. A decode reads bytes into a plain Uint8Array, so use S.uint8Array"
+  decode: eq-to-parse
+  encode: eq-to-parse
