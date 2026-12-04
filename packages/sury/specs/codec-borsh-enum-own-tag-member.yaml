@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.borsh.with(S.to, S.union([S.union([1, 5]).with(S.borshType, "u8"), S.string]))
+  input: Uint8Array<ArrayBufferLike>
+  output: string | 1 | 5
+  instantiations: 5982
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ anyOf: [{ enum: [1, 5] }, { type: "string" }] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare 1 | 5 | string. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: S.borsh can't encode 1 | 5 | string. Member 0 is a union or S.recursive schema, which can't be a variant by itself. Hold it in a tuple or object with a literal beside it"
+  decode: eq-to-parse
+  encode: eq-to-parse

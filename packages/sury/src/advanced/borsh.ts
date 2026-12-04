@@ -405,7 +405,7 @@ const apart = (a: Shape, b: Shape): string => {
 const testsOf = (members: Internal[], fail: (why: string) => never): MemberCondition[] => {
   const shapes = members.map(shapeOf);
   return shapes.map((shape, idx) => {
-    if (shape.kind === "ref") fail(`. Member ${idx}, a union or S.recursive schema, can't be told from the others. Hold it in an object with a literal beside it`);
+    if (shape.kind === "ref") fail(`. Member ${idx} is a union or S.recursive schema, which can't be a variant by itself. Hold it in a tuple or object with a literal beside it`);
     const keys = new Set<string>();
     shapes.forEach((other, otherIdx) => {
       if (otherIdx === idx || !overlaps(shape, other)) return;
@@ -981,7 +981,7 @@ const checked = (schema: Internal): Plan => {
 };
 
 const borshEncoder = (input: Val, target: Internal): Val => {
-  if (tagFlags[target.type]! & 8192 && isBytes(target)) return target.borshType !== U ? bytesBeside(input, target, " with { length }") : input;
+  if (tagFlags[target.type]! & 8192 && isBytes(target)) return target.borshType !== U ? bytesBeside(input, target, " with { length }") : B_refine(input, target);
   // S.arrayBuffer copies the bytes out itself.
   if (target.class === ArrayBuffer) return input;
   if (holdsBytes(target)) return bytesBeside(input, target, "");
