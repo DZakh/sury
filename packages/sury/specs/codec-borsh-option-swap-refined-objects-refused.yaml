@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.nullable(S.union([{ kind: "a" }, { kind: "b" }]).with(S.refine, (v) => v.kind !== "a")).with(S.to, S.optional(S.union([{ kind: "a" }, { kind: "b" }]).with(S.refine, () => true))))'
+  input: Uint8Array<ArrayBufferLike>
+  output: '{ kind: "a"; } | { kind: "b"; } | undefined'
+  instantiations: 8816
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: 'Expected JSON, received { kind: "a"; } | { kind: "b"; } | undefined'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||(a?.kind==="a"?b?.kind==="a":a?.kind==="b"?b?.kind==="b":b===void 0)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { kind: \"a\"; } | { kind: \"b\"; } | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[12]||e[13](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v2;for(;;){if(v0===null){v0=void 0;break}l3:{try{if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind==="a"){let v1={kind:v0.kind};if(!(e[2](v1))){v2=[v2,e[5],v1];break l3}if(!(e[3](v1))){v2=[v2,e[4],v1];break l3}v0=v1;break}if(v0.kind==="b"){let v4={kind:v0.kind};if(!(e[2](v4))){v2=[v2,e[8],v4];break l3}if(!(e[6](v4))){v2=[v2,e[7],v4];break l3}v0=v4;break}v2=[v2,e[9](v0)];break l3}}else{v2=[v2,e[9](v0)];break l3}break}catch(x){v2=[v2,e[10](x)]}}throw e[11](v0,v2)}return v0}catch(v5){e[14](v5)}}
+    examples:
+      none:
+        input: new Uint8Array([0])
+        output: undefined
+      b:
+        input: new Uint8Array([1, 1])
+        output: '{ kind: "b" }'
+      refused:
+        input: new Uint8Array([1, 0])
+        error: |-
+          Expected { kind: "a"; } | { kind: "b"; } | null, received { kind: "a"; }
+          - Refinement failed
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v2;for(;;){if(v0===null){v0=void 0;break}l3:{try{if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind==="a"){let v1={kind:v0.kind};if(!(e[2](v1))){v2=[v2,e[5],v1];break l3}if(!(e[3](v1))){v2=[v2,e[4],v1];break l3}v0=v1;break}if(v0.kind==="b"){let v4={kind:v0.kind};if(!(e[2](v4))){v2=[v2,e[8],v4];break l3}if(!(e[6](v4))){v2=[v2,e[7],v4];break l3}v0=v4;break}v2=[v2,e[9](v0)];break l3}}else{v2=[v2,e[9](v0)];break l3}break}catch(x){v2=[v2,e[10](x)]}}throw e[11](v0,v2)}return v0}catch(v5){e[12](v5)}}
+    examples:
+      none:
+        input: new Uint8Array([0])
+        output: undefined
+      b:
+        input: new Uint8Array([1, 1])
+        output: '{ kind: "b" }'
+      refused:
+        input: new Uint8Array([1, 0])
+        error: |-
+          Expected { kind: "a"; } | { kind: "b"; } | null, received { kind: "a"; }
+          - Refinement failed
+  encode:
+    expression: i=>{try{let v4;for(;;){if(i===void 0){let v0=null;let v1;try{v1=e[0](v0)}catch(x){e[1](x)}i=v1;break}l5:{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.kind==="a"){if(!(e[2](i))){v4=[v4,e[7],i];break l5}let v2={kind:i.kind};if(!(e[3](v2))){v4=[v4,e[6],v2];break l5}let v3;try{v3=e[4](v2)}catch(x){{v4=[v4,e[5],x];break l5}}v2=v3;i=v2;break}if(i.kind==="b"){if(!(e[2](i))){v4=[v4,e[12],i];break l5}let v6={kind:i.kind};if(!(e[8](v6))){v4=[v4,e[11],v6];break l5}let v7;try{v7=e[9](v6)}catch(x){{v4=[v4,e[10],x];break l5}}v6=v7;i=v6;break}v4=[v4,e[13](i)];break l5}}else{v4=[v4,e[13](i)];break l5}break}catch(x){v4=[v4,e[14](x)]}}throw e[15](i,v4)}return i}catch(v8){e[16](v8)}}
+    examples:
+      none:
+        input: undefined
+        output: new Uint8Array([0])
+      b:
+        input: '{ kind: "b" }'
+        output: new Uint8Array([1, 1])
+      refused:
+        input: '{ kind: "a" }'
+        error: |-
+          Expected { kind: "a"; } | { kind: "b"; } | undefined, received { kind: "a"; }
+          - Refinement failed

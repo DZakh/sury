@@ -109,11 +109,8 @@ export const shape = (r: Random, depth = 0): Shape => {
       let some = shape(r, depth + 1);
       while (some.t === "option" && (some.swap || some.some.t === "option" || some.some.t === "unit")) some = shape(r, depth + 1);
       // S.nullable(T).with(S.to, S.optional(T)) is refused by the core where T
-      // converts or is recursive, whatever the target, and by S.borsh on encode
-      // where T is a refined enum of more than one variant
-      // (codec-borsh-option-swap-refined-objects).
-      const refinedEnum = some.t === "enum" && some.refined && some.variants.length > 1;
-      return { t: "option", some, swap: some.t !== "unit" && some.t !== "rec" && !refinedEnum && !converts(some) && r.chance(0.25) };
+      // converts or is recursive, whatever the target.
+      return { t: "option", some, swap: some.t !== "unit" && some.t !== "rec" && !converts(some) && r.chance(0.25) };
     }
     case 4: {
       const count = 1 + r.int(4);

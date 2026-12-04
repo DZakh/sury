@@ -2020,6 +2020,20 @@ const unionResolveToUnion = (
         }
       : U;
   const targets = target.anyOf!;
+  const whole = target.to !== U && target.to.flags & 65536;
+  // The source is one of the target's own members, kept whole (a refined union
+  // the target holds rather than flattens): every value it produces is that
+  // member's, so each goes on to the target taking it whole, which picks the
+  // member out itself. Pairing the source's members with the member instead
+  // would convert each into it again, and that one into the target, forever.
+  // The member's refinement is the source's own and ran there already.
+  const held = whole ? targets.findIndex((variant) => variant.anyOf !== U && variant.anyOf === source.anyOf) : -1;
+  if (held > -1) {
+    const to = copySchema(target);
+    const member = (to.anyOf = [...targets])[held] = copySchema(targets[held]!);
+    member.refiner = member.inputRefiner = U;
+    return variants.map((variant) => (unionOutput(variant).type === neverTag ? U : to));
+  }
   const matches: (Internal | undefined)[] = [];
   const covered: boolean[] = [];
   let sourceNullish = 0;
@@ -2116,7 +2130,6 @@ const unionResolveToUnion = (
   // The target itself takes a source of its own members, a hand-off met
   // again that wrapping once more would never end, and a member it converts,
   // whose output it would otherwise meet as its input.
-  const whole = target.to !== U && target.to.flags & 65536;
   const again = whole && variants.every((variant) => target.anyOf!.includes(variant));
   return matches.map((matched, idx) => {
     if (matched === U) return matched;

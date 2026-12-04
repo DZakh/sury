@@ -36,6 +36,16 @@ operations:
         input: new Uint8Array([1, 1])
         output: '{ kind: "b" }'
   encode:
-    # FIXME: each member is handed into the whole union for S.borsh, and the
-    # refined union, kept whole, meets the flattened Option as rule 2 would.
-    creationError: 'SuryError: Ambiguous { kind: "a"; } | { kind: "b"; } -> { kind: "a"; } | { kind: "b"; } | null. Should { kind: "a"; } be decoded or ignored? Choose with S.to for { kind: "a"; } -> { kind: "a"; } | { kind: "b"; }, or S.never -> { kind: "a"; }'
+    expression: i=>{try{let v4;for(;;){if(i===void 0){let v0=null;let v1;try{v1=e[0](v0)}catch(x){e[1](x)}i=v1;break}l5:{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.kind==="a"){if(!(e[2](i))){v4=[v4,e[7],i];break l5}let v2={kind:i.kind};if(!(e[3](v2))){v4=[v4,e[6],v2];break l5}let v3;try{v3=e[4](v2)}catch(x){{v4=[v4,e[5],x];break l5}}v2=v3;i=v2;break}if(i.kind==="b"){if(!(e[2](i))){v4=[v4,e[12],i];break l5}let v6={kind:i.kind};if(!(e[8](v6))){v4=[v4,e[11],v6];break l5}let v7;try{v7=e[9](v6)}catch(x){{v4=[v4,e[10],x];break l5}}v6=v7;i=v6;break}v4=[v4,e[13](i)];break l5}}else{v4=[v4,e[13](i)];break l5}break}catch(x){v4=[v4,e[14](x)]}}throw e[15](i,v4)}return i}catch(v8){e[16](v8)}}
+    examples:
+      none:
+        input: undefined
+        output: new Uint8Array([0])
+      b:
+        input: '{ kind: "b" }'
+        output: new Uint8Array([1, 1])
+      other:
+        input: '{ kind: "c" }'
+        error: |-
+          Expected { kind: "a"; } | { kind: "b"; } | undefined, received { kind: "c"; }
+          - Expected { kind: "a"; } | { kind: "b"; }, received { kind: "c"; }
