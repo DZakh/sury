@@ -764,7 +764,9 @@ export type BorshType =
  */
 export function borshType<TInput, TOutput>(
   schema: SchemaLike<TInput, TOutput>,
-  type: [TInput] extends [string | boolean | symbol | null | undefined] ? never : BorshType
+  type: [TInput] extends [string | boolean | symbol | null | undefined]
+    ? { "S.borshType goes on": "S.number, S.bigint, a union of their literals, S.array or S.uint8Array" }
+    : BorshType
 ): Schema<TInput, TOutput>;
 
 // `Blob` and `File` are ambient globals, from lib.dom or @types/node. Naming

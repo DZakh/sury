@@ -890,11 +890,11 @@ const utf8 = (bytes: Uint8Array): string => {
   }
 };
 
+const noBytes = /* @__PURE__ */ new Uint8Array(0);
+
 // Every varint reader accepts the full 10-byte form and keeps the bits it
 // has room for: that is what makes `int32` -1 (10 bytes on the wire) and a
 // `uint32` written from a 64-bit value decode the way C++ does.
-const noBytes = /* @__PURE__ */ new Uint8Array(0);
-
 export class Reader {
   pos = 0;
   buf: Uint8Array;
