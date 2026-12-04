@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.schema({ a: S.literal(Infinity), b: S.string }).with(S.to, S.borsh)"
+  input: "{ a: number; b: string; }"
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 5532
+jsonSchema:
+  input: '{ type: "object", properties: { a: { type: "number", const: Infinity }, b: { type: "string" } }, required: ["a", "b"] }'
+  output: Expected JSON, received Uint8Array
+  openapi-3.0:
+    input: '{ type: "object", properties: { a: { type: "number", enum: [Infinity] }, b: { type: "string" } }, required: ["a", "b"] }'
+isEqual:
+  input: (a,b)=>a===b||a.b===b.b
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare { a: Infinity; b: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[4](i);let v0=i.a,v1=i.b;v0===Infinity||e[0](v0);typeof v1==="string"||e[1](v1);let v3={a:v0,b:v1};let v2;try{v2=e[2](v3)}catch(x){e[3](x)}return v2}catch(v4){e[5](v4)}}
+    examples:
+      kept:
+        input: '{ a: Infinity, b: "q" }'
+        output: new Uint8Array([1, 0, 0, 0, 113])
+      outside:
+        input: '{ a: -Infinity, b: "q" }'
+        error: "Failed at a: Expected Infinity, received -Infinity"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      kept:
+        input: '{ a: Infinity, b: "q" }'
+        output: new Uint8Array([1, 0, 0, 0, 113])
+      outside:
+        input: '{ a: -Infinity, b: "q" }'
+        error: "Failed at a: Expected Infinity, received -Infinity"
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      kept:
+        input: new Uint8Array([1, 0, 0, 0, 113])
+        output: '{ a: Infinity, b: "q" }'

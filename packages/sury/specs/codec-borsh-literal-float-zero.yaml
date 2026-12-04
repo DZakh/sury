@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.literal(-0).with(S.borshType, "f32").with(S.to, S.borsh)
+  input: "0"
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 4869
+jsonSchema:
+  input: '{ type: "number", const: -0 }'
+  output: Expected JSON, received Uint8Array
+  openapi-3.0:
+    input: '{ type: "number", enum: [-0] }'
+isEqual:
+  input: alwaysEqual
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: alwaysCompare
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{i===0||e[2](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[3](v1)}}
+    examples:
+      negative:
+        input: "-0"
+        output: new Uint8Array([0, 0, 0, 128])
+      positive:
+        input: "0"
+        output: new Uint8Array([0, 0, 0, 128])
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}v0===0||e[2](v0);return v0}catch(v1){e[3](v1)}}
+    examples:
+      negative:
+        input: new Uint8Array([0, 0, 0, 128])
+        output: "-0"
+      positive:
+        input: new Uint8Array([0, 0, 0, 0])
+        error: Expected -0, received 0

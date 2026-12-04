@@ -106,7 +106,7 @@ const misfit = (schema: Internal, type: BorshType): string | undefined => {
 // 64 for a float (`f`), `n` a fixed length.
 type Node =
   | { k: 0; w: number; big: boolean; values?: unknown[]; name?: string } // integer, `values` the literals it can be
-  | { k: 1; w: number } // float
+  | { k: 1; w: number; values?: unknown[]; name?: string } // float
   | { k: 2 } // bool
   | { k: 3 } // string
   | { k: 4; n?: number } // bytes
@@ -138,7 +138,8 @@ const encodesToNothing = (node: Node, seen = new Set<Internal>()): boolean =>
   (node.k === 8 && node.fields.every((field) => encodesToNothing(field, seen))) ||
   (node.k === 12 && follow(node.ref, seen, true, (definition) => encodesToNothing(definition, seen)));
 
-const literalSource = (value: unknown): string => (typeof value === "bigint" ? `${value}n` : value === U ? "void 0" : Number.isNaN(value) ? "NaN" : JSON.stringify(value));
+// JSON spells neither NaN, an infinity nor -0.
+const literalSource = (value: unknown): string => (typeof value === "bigint" ? `${value}n` : value === U ? "void 0" : Object.is(value, -0) ? "-0" : typeof value === "number" && !Number.isFinite(value) ? String(value) : JSON.stringify(value));
 
 const sameLiteral = (x: string, value: unknown): string => (Number.isNaN(value) ? `${x}!==${x}` : `${x}===${literalSource(value)}`);
 
@@ -321,7 +322,7 @@ const literals = (schema: Internal, values: unknown[], type: string, fail: (why:
     const [min, max] = node.k === 0 ? intRange(node.w, node.big).map((bound) => (node.big ? BigInt(bound.slice(0, -1)) : +bound)) : [];
     if (node.k === 0 ? !((node.big || Number.isInteger(value)) && value >= min! && value <= max!) : (node.w === 32 ? Math.fround(value) : value) !== value) fail(` as ${type}${values.length > 1 ? `. ${literalSource(value)} doesn't fit` : ""}`);
   }
-  if (node.k === 0) Object.assign(node, { values, name: inputExpression(schema) });
+  Object.assign(node, { values, name: inputExpression(schema) });
   return plan;
 };
 
@@ -544,9 +545,14 @@ const readInto = (g: Gen, node: Node, dest: string, vars: string[]): string => {
   switch (node.k) {
     case 0:
       return `${dest}=${readInt(g, node.w, node.big, vars)};`;
-    case 1:
+    case 1: {
       g.view = true;
-      return `${dest}=${fixed(node.w / 8, (at) => `d.getFloat${node.w}(${at(0)},true)`)};${dest}!==${dest}&&E("f${node.w}",${dest});`;
+      // The schema's own check takes either zero for a zero literal, which
+      // would read two encodings as one value: the sign is checked here.
+      const zero = node.values?.find((value) => value === 0);
+      const wrong = zero === U ? "" : Object.is(zero, -0) ? "0" : "-0";
+      return `${dest}=${fixed(node.w / 8, (at) => `d.getFloat${node.w}(${at(0)},true)`)};${dest}!==${dest}&&E("f${node.w}",${dest});${wrong && `${dest}===0&&1/${dest}${wrong === "0" ? ">" : "<"}0&&F(${JSON.stringify(`Expected ${node.values!.map(literalSource).join(" | ")}, received ${wrong}`)});`}`;
+    }
     case 2:
       return `${dest}=${byte};${dest}>1&&F("Invalid bool representation: "+${dest});${dest}=${dest}===1;`;
     case 3:
@@ -770,7 +776,8 @@ const writeFrom = (g: Gen, node: Node, x: string, vars: string[], tested?: strin
       return `${check}${writeInt(node.w, node.big, x, node.big || Math.abs(node.w) < 64 ? U : local(g, vars))}`;
     }
     case 1:
-      return `(typeof ${x}!=="number"||${x}!==${x}${node.w === 32 ? `||!f32(${x})` : ""})&&E("f${node.w}",${x});${room(node.w / 8)}d.setFloat${node.w}(p,${x},true);p+=${node.w / 8};`;
+      // A literal writes itself: -0 is 0 to the check, not to the bytes.
+      return `${node.values ? `${node.values.map((value) => `${sameLiteral(x, value)}?${x}=${literalSource(value)}:`).join("")}E(${JSON.stringify(node.name)},${x});` : `(typeof ${x}!=="number"||${x}!==${x}${node.w === 32 ? `||!f32(${x})` : ""})&&E("f${node.w}",${x});`}${room(node.w / 8)}d.setFloat${node.w}(p,${x},true);p+=${node.w / 8};`;
     case 2:
       return `typeof ${x}!=="boolean"&&E("bool",${x});${room(1)}b[p++]=${x}?1:0;`;
     case 3:

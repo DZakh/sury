@@ -10,6 +10,7 @@ export type Variant = { name: string; fields?: Field[] };
 export type Shape =
   | { t: "int"; w: Int; big: boolean; link?: boolean } // link: converted with S.to after the wire type
   | { t: "float"; w: 32 | 64 }
+  | { t: "lits"; w: Int | "f32" | "f64"; values: unknown[] } // number or bigint literals with a width
   | { t: "bool" }
   | { t: "string"; refined?: boolean }
   | { t: "bytes"; n?: number }
@@ -43,6 +44,15 @@ const bitsOf = (w: Int): number => Number(w.slice(1));
 // an Option of one, sits in a tuple.
 export const bareBytes = (shape: Shape): boolean => shape.t === "bytes" || (shape.t === "option" && bareBytes(shape.some));
 
+// Rust has no literal types, so the oracle can't spell a shape holding one.
+export const holdsLiterals = (shape: Shape): boolean =>
+  shape.t === "lits" ||
+  ((shape.t === "vec" || shape.t === "map" || shape.t === "rec") && holdsLiterals(shape.t === "vec" ? shape.item : shape.value)) ||
+  (shape.t === "tuple" && shape.items.some(holdsLiterals)) ||
+  (shape.t === "struct" && shape.fields.some(([, field]) => holdsLiterals(field))) ||
+  (shape.t === "option" && holdsLiterals(shape.some)) ||
+  (shape.t === "enum" && shape.variants.some((variant) => variant.fields?.some(([, field]) => holdsLiterals(field))));
+
 export const zeroSized = (shape: Shape): boolean =>
   shape.t === "unit" ||
   (shape.t === "bytes" && shape.n === 0) ||
@@ -60,8 +70,19 @@ export const shape = (r: Random, depth = 0): Shape => {
         const big = bitsOf(w) > 32 ? w.endsWith("128") || r.chance(0.7) : r.chance(0.2);
         return { t: "int", w, big, link: r.chance(0.25) };
       }
-      case 2:
-        return { t: "float", w: r.pick([32, 64] as const) };
+      case 2: {
+        const float: Shape = { t: "float", w: r.pick([32, 64] as const) };
+        if (r.chance(0.7)) return float;
+        // Literals drawn as the type's own values, so they fit it.
+        const from: Shape = r.chance(0.5) ? float : { t: "int", w: r.pick(ints), big: r.chance(0.3) };
+        if (from.t === "int" && bitsOf(from.w) > 64) from.big = true;
+        const values: unknown[] = [];
+        for (let n = 1 + r.int(3); n > 0; n--) {
+          const v = value(r, from);
+          if (!values.some((other) => other === v)) values.push(v);
+        }
+        return { t: "lits", w: from.t === "float" ? `f${from.w}` : from.w, values };
+      }
       case 3:
         return { t: "bool" };
       case 4:
@@ -89,10 +110,10 @@ export const shape = (r: Random, depth = 0): Shape => {
       while (some.t === "option" && (some.swap || some.some.t === "option" || some.some.t === "unit")) some = shape(r, depth + 1);
       // S.nullable(T).with(S.to, S.optional(T)) is refused by the core where T
       // converts or is recursive, whatever the target, and by S.borsh on encode
-      // where T is a refined enum holding an object variant
+      // where T is a refined enum of more than one variant
       // (codec-borsh-option-swap-refined-objects).
-      const refinedObjects = some.t === "enum" && some.refined && some.variants.some((variant) => variant.fields);
-      return { t: "option", some, swap: some.t !== "unit" && some.t !== "rec" && !refinedObjects && !converts(some) && r.chance(0.25) };
+      const refinedEnum = some.t === "enum" && some.refined && some.variants.length > 1;
+      return { t: "option", some, swap: some.t !== "unit" && some.t !== "rec" && !refinedEnum && !converts(some) && r.chance(0.25) };
     }
     case 4: {
       const count = 1 + r.int(4);
@@ -105,6 +126,9 @@ export const shape = (r: Random, depth = 0): Shape => {
       if (count === 1) variants[0]!.fields ??= [];
       const tags = explicit ? [...new Set(Array.from({ length: count * 3 }, () => r.int(256)))].slice(0, count) : undefined;
       const refined = r.chance(0.2);
+      // A variant's discriminant is its one number literal, so no field holds
+      // another.
+      if (tags) for (const variant of variants) variant.fields = variant.fields?.filter(([, field]) => !(field.t === "lits" && typeof field.values[0] === "number"));
       return tags && tags.length === count ? { t: "enum", variants, tags, refined } : { t: "enum", variants, refined };
     }
     case 5:
@@ -126,6 +150,8 @@ export const sury = (shape: Shape): S.Schema<unknown, unknown> => {
     }
     case "float":
       return shape.w === 32 ? typed(S.number as S.Schema<unknown, unknown>, "f32") : (S.number as S.Schema<unknown, unknown>);
+    case "lits":
+      return typed((shape.values.length === 1 ? S.literal(shape.values[0] as number) : S.union(shape.values as [number, number])) as S.Schema<unknown, unknown>, shape.w);
     case "bool":
       return S.boolean as S.Schema<unknown, unknown>;
     case "string":
@@ -209,6 +235,8 @@ export const value = (r: Random, shape: Shape): unknown => {
       if (bits === 64) return r.pick(signed ? [0, -1, 9007199254740991, -9007199254740991, 42] : [0, 1, 9007199254740991, 4294967296]);
       return Number(randomBig(r, bits, signed));
     }
+    case "lits":
+      return r.pick(shape.values);
     case "float":
       return r.chance(0.5) ? r.pick(shape.w === 32 ? floats32 : floats64) : shape.w === 32 ? Math.fround((r.int(2e6) - 1e6) / 7) : (r.int(2e6) - 1e6) / 7;
     case "bool":
@@ -313,6 +341,8 @@ export const js = (shape: Shape): unknown => {
       return shape.w;
     case "float":
       return `f${shape.w}`;
+    case "lits":
+      return undefined;
     case "bool":
     case "string":
       return shape.t;
@@ -399,6 +429,8 @@ export const jsValue = (shape: Shape, v: unknown): unknown => {
 
 export const describe = (shape: Shape): string => {
   switch (shape.t) {
+    case "lits":
+      return `${shape.w} of ${shape.values.map((v) => (typeof v === "bigint" ? `${v}n` : Object.is(v, -0) ? "-0" : String(v))).join(" | ")}`;
     case "float":
       return `f${shape.w}`;
     case "bytes":
