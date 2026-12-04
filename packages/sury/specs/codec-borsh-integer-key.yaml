@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.schema({ b: S.int32.with(S.borshType, "u8"), "1": S.int32.with(S.borshType, "u8") }))'
+  input: Uint8Array<ArrayBufferLike>
+  output: '{ b: number; "1": number; }'
+  instantiations: 5906
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ type: "object", properties: { "1": { type: "integer", minimum: -2147483648, maximum: 2147483647 }, b: { type: "integer", minimum: -2147483648, maximum: 2147483647 } }, required: ["1", "b"] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||a["1"]===b["1"]&&a.b===b.b
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { 1: int32; b: int32; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: S.borsh can't encode { 1: int32; b: int32; }. Its key \"1\" is an integer, which JavaScript puts before the others whatever order they're written in. Use S.tuple, or a key that isn't a number"
+  decode: eq-to-parse
+  encode: eq-to-parse

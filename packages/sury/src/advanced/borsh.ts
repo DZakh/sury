@@ -237,6 +237,8 @@ const planOf = (schema: Internal): Plan => {
       return { node: { k: 9, value: value.node }, wire: wired(schema, [value], [additional], (mut) => (mut.additionalItems = value.wire)) };
     }
     const keys = Object.keys(schema.properties!);
+    const index = keys.find((key) => /^(0|[1-9]\d*)$/.test(key));
+    if (index !== U && keys.length > 1) fail(`. Its key "${index}" is an integer, which JavaScript puts before the others whatever order they're written in. Use S.tuple, or a key that isn't a number`);
     const values = Object.values(schema.properties!);
     const fields = values.map((value, idx) => within(keys[idx]!, () => plan(value)));
     return {
@@ -463,7 +465,7 @@ const utf8 = (b: Uint8Array, start: number, end: number): string => {
   }
 };
 
-type Gen = { fns: string; refs: Map<Internal, string>; seq: number; view: boolean };
+type Gen = { fns: string; refs: Map<Internal, string>; seq: number; view: boolean; bytes?: boolean };
 
 const local = (g: Gen, vars: string[]): string => {
   const name = `v${g.seq++}`;
@@ -522,6 +524,7 @@ const readInto = (g: Gen, node: Node, dest: string, vars: string[]): string => {
       return `${dest}=${byte};${dest}>1&&F("Invalid bool representation: "+${dest});${dest}=${dest}===1;`;
     case 3:
     case 4: {
+      if (node.k === 4) g.bytes = true;
       if (node.k === 4 && node.n !== U) return `p+${node.n}>n&&T();${dest}=b.slice(p,p+=${node.n});`;
       const l = local(g, vars);
       return `${sized(g, l, vars)}${dest}=${node.k === 3 ? "S(b," : "b.slice("}p,p+=${l});`;
@@ -600,7 +603,7 @@ const reader = (node: Node): Reader =>
     // slower than. Shared, they are let go once the decode ends, so the schema
     // keeps no input alive.
     const shared = g.fns !== "";
-    return `${shared ? "let d,b,p,n,h;" : ""}${g.fns}return function(i){let ${["o", ...vars, ...(shared ? [] : ["d", "b", "p", "n"])].join(",")};i instanceof Uint8Array||E("Uint8Array",i);b=i;p=0;n=i.length;${shared ? "h=0;" : ""}${shared ? "try{" : ""}${view}${code}p<n&&F("Not all bytes read");return o${shared ? "}finally{b=d=void 0}" : ""}}`;
+    return `${shared ? "let d,b,p,n,h;" : ""}${g.fns}return function(i){let ${["o", ...vars, ...(shared ? [] : ["d", "b", "p", "n"])].join(",")};i instanceof Uint8Array||E("Uint8Array",i);b=${g.bytes ? "i.constructor===Uint8Array?i:new Uint8Array(i.buffer,i.byteOffset,i.length)" : "i"};p=0;n=i.length;${shared ? "h=0;" : ""}${shared ? "try{" : ""}${view}${code}p<n&&F("Not all bytes read");return o${shared ? "}finally{b=d=void 0}" : ""}}`;
   });
 
 // Messages are written back to back into one slab and handed out as views of

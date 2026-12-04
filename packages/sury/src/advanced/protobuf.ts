@@ -912,7 +912,8 @@ export class Reader {
     if (!(buf instanceof Uint8Array)) fail(`Expected Uint8Array, received ${stringify(buf)}`);
     const reader = this.busy ? new Reader(buf) : this;
     reader.busy = true;
-    reader.buf = buf;
+    // A Buffer's slice is a view of the input, not a copy.
+    reader.buf = buf.constructor === Uint8Array ? buf : new Uint8Array(buf.buffer, buf.byteOffset, buf.length);
     reader.pos = 0;
     reader.limit = buf.length;
     reader.n = 0;

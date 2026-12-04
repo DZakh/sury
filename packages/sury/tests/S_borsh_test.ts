@@ -6,7 +6,8 @@ import * as S from "../index.mjs";
 // What a spec can't hold: what S.borshType accepts at the type level, and what
 // it refuses while the schema is built, since every other dimension of a spec
 // is read off the built schema and `spec new` refuses one that throws. Also
-// what a decode leaves reachable, which no output shows.
+// what a decode leaves reachable or shares with its input, which no output
+// shows.
 test("S.borshType refuses a string or boolean schema at the type level", () => {
   S.int32.with(S.borshType, "u8");
   S.bigint.with(S.borshType, "u128");
@@ -78,4 +79,12 @@ test("S.borsh keeps no input alive once a decode returns", async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   gc();
   expect(buffers.map((buffer) => buffer.deref())).toEqual([undefined, undefined]);
+});
+
+test("S.borsh copies bytes out of a Buffer input", () => {
+  const input = Buffer.from([1, 0, 0, 0, 7, 8, 9]);
+  const output = S.decodeOrThrow(S.borsh, S.schema({ list: S.uint8Array, fixed: S.uint8Array.with(S.borshType, { length: 2 }) }))(input);
+  input.fill(0);
+  expect(output).toEqual({ list: new Uint8Array([7]), fixed: new Uint8Array([8, 9]) });
+  expect([output.list.constructor, output.fixed.constructor]).toEqual([Uint8Array, Uint8Array]);
 });

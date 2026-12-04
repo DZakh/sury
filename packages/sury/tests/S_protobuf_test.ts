@@ -1,4 +1,4 @@
-import { expectTypeOf, test } from "vitest";
+import { expect, expectTypeOf, test } from "vitest";
 
 import * as S from "../index.mjs";
 
@@ -992,4 +992,13 @@ test("an Any holding its own message counts toward the nesting limit", (t) => {
     bytes = new Uint8Array([8, 1, 18, ...length(any.length), ...any]);
   }
   t.expect(() => S.decodeOrThrow(S.protobuf, Node)(bytes)).toThrow("Protobuf message nesting limit exceeded");
+});
+
+// A spec prints a Buffer as a Uint8Array, so it can't tell a copy from a view.
+test("S.protobuf copies bytes out of a Buffer input", () => {
+  const input = Buffer.from([10, 1, 7]);
+  const output = S.decodeOrThrow(S.protobuf, S.schema({ a: S.uint8Array.with(S.protobufField, 1) }))(input);
+  input.fill(0);
+  expect(output.a).toEqual(new Uint8Array([7]));
+  expect(output.a.constructor).toBe(Uint8Array);
 });

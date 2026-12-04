@@ -22,7 +22,7 @@ correct its `FIXME: known bug` example.
 | the Borsh codec, `S.borshType` | `pnpm borsh:fuzz --seed=1`, then `pnpm borsh:oracle --seed=1` | generated shapes against borsh-js: same bytes both ways, round trips, mutated bytes refused alike, a value of another shape refused or written as a checked parse writes it; the oracle reads the same bytes with borsh-rs (needs cargo) |
 | a format's regex or `escapeFree` | `pnpm fuzz:escfree` | a flagged format never needs JSON escaping |
 
-Unsure: run all six, a few minutes in total.
+Unsure: run all seven, a few minutes in total.
 
 Widening a search: `fuzz:union --seed=N` (`--ref=<commit>` adds a changelog,
 not a gate); `fuzz:schema --only=eq,codec --seed=N --seeds=N --cases=N` (prefer

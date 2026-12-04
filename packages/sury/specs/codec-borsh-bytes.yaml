@@ -32,6 +32,9 @@ operations:
       empty-data:
         input: new Uint8Array([1, 2, 3, 4, 0, 0, 0, 0])
         output: "{ key: new Uint8Array([1, 2, 3, 4]), data: new Uint8Array([]) }"
+      buffer:
+        input: Buffer.from([1, 2, 3, 4, 2, 0, 0, 0, 7, 8])
+        output: "{ key: new Uint8Array([1, 2, 3, 4]), data: new Uint8Array([7, 8]) }"
       key-short:
         input: new Uint8Array([1, 2, 3])
         error: "Failed at key: Unexpected length of input"
