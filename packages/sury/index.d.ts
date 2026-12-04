@@ -765,7 +765,7 @@ export type BorshType =
 export function borshType<TInput, TOutput>(
   schema: SchemaLike<TInput, TOutput>,
   type: [TInput] extends [string | boolean | symbol | null | undefined]
-    ? { "S.borshType goes on": "S.number, S.bigint, a union of their literals, S.array or S.uint8Array" }
+    ? { "S.borshType goes on": "S.number, S.bigint, a union of their literals, S.array, S.uint8Array, or an object or tuple holding a number literal" }
     : BorshType
 ): Schema<TInput, TOutput>;
 
