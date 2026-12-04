@@ -1025,29 +1025,6 @@ export const B_setDynamicKey = (objVal: Val, key: string, value: string): string
   return `${key}==="__proto__"?${object}={...${object},[${key}]:${value}}:${object}[${key}]=${value}`;
 };
 
-export const B_history = (input: Val, visit: (val: Val) => void): void => {
-  const stack: (Val | undefined)[] = [input];
-  const seen = new Set<Val>();
-  while (stack.length) {
-    const val = stack.pop();
-    if (val === U || seen.has(val)) continue;
-    seen.add(val);
-    visit(val);
-    stack.push(val.prev, val.b);
-  }
-};
-
-// The schemas a value's history converts from into `input.e`. A union reaches
-// its target member by member, so a codec a member reaches asks which schema
-// the value came through.
-export const B_linksInto = (input: Val): Internal[] => {
-  const links: Internal[] = [];
-  B_history(input, (val) => {
-    if (val.e.to === input.e) links.push(val.e);
-  });
-  return links;
-};
-
 export const B_scope = (val: Val): Val => {
   const shouldLink = val.v !== _var;
 

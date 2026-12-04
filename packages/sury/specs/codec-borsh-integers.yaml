@@ -3,7 +3,7 @@ ts:
   schema: 'S.schema({ a: S.int32.with(S.borshType, "u8"), b: S.int32.with(S.borshType, "i8"), c: S.int32.with(S.borshType, "u16"), d: S.int32.with(S.borshType, "i16"), e: S.number.with(S.borshType, "u32"), f: S.int32, g: S.bigint.with(S.borshType, "u64"), h: S.bigint, i: S.bigint.with(S.borshType, "u128"), j: S.bigint.with(S.borshType, "i128"), k: S.integer.with(S.borshType, "u64"), l: S.port }).with(S.to, S.borsh)'
   input: "{ a: number; b: number; c: number; d: number; e: number; f: number; g: bigint; h: bigint; i: bigint; j: bigint; k: number; l: number; }"
   output: Uint8Array<ArrayBufferLike>
-  instantiations: 7057
+  instantiations: 7068
 jsonSchema:
   input: "Failed at g: Expected JSON, received bigint"
   output: Expected JSON, received Uint8Array

@@ -3,7 +3,7 @@ ts:
   schema: 'S.borsh.with(S.to, S.schema({ version: 0, owner: S.string }).with(S.borshType, "u8"))'
   input: Uint8Array<ArrayBufferLike>
   output: "{ version: 0; owner: string; }"
-  instantiations: 5827
+  instantiations: 5850
 jsonSchema:
   input: Expected JSON, received Uint8Array
   output: '{ type: "object", properties: { version: { type: "number", const: 0 }, owner: { type: "string" } }, required: ["version", "owner"] }'

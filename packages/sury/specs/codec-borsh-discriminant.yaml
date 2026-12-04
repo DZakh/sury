@@ -3,7 +3,7 @@ ts:
   schema: S.union([1, 5, 200]).with(S.borshType, "u8").with(S.to, S.borsh)
   input: 1 | 5 | 200
   output: Uint8Array<ArrayBufferLike>
-  instantiations: 5051
+  instantiations: 5059
 jsonSchema:
   input: "{ enum: [1, 5, 200] }"
   output: Expected JSON, received Uint8Array
@@ -40,7 +40,7 @@ operations:
         output: new Uint8Array([200])
       other:
         input: "2"
-        error: Expected one of the enum's members, received 2
+        error: Expected 1 | 5 | 200, received 2
   encode:
     expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
     examples:

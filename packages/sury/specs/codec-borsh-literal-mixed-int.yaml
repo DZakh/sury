@@ -3,7 +3,7 @@ ts:
   schema: S.union([1, 2n]).with(S.borshType, "u16").with(S.to, S.borsh)
   input: 1 | 2n
   output: Uint8Array<ArrayBufferLike>
-  instantiations: 5000
+  instantiations: 5008
 jsonSchema:
   input: Expected JSON, received 1 | 2n
   output: Expected JSON, received Uint8Array

@@ -46,7 +46,7 @@ operations:
         output: new Uint8Array([1, 1, 1])
       other:
         input: "1"
-        error: Expected one of the enum's members, received 1
+        error: Expected string | boolean, received 1
   encode:
     expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
     examples:

@@ -40,7 +40,7 @@ operations:
         output: new Uint8Array([2])
       other:
         input: '"max"'
-        error: Expected one of the enum's members, received "max"
+        error: Expected "low" | "mid" | "high", received "max"
   encode:
     expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
     examples:

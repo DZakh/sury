@@ -3,7 +3,7 @@ ts:
   schema: 'S.borsh.with(S.to, S.schema({ single: S.number.with(S.borshType, "f32"), double: S.number }))'
   input: Uint8Array<ArrayBufferLike>
   output: "{ single: number; double: number; }"
-  instantiations: 5866
+  instantiations: 5874
 jsonSchema:
   input: Expected JSON, received Uint8Array
   output: '{ type: "object", properties: { single: { type: "number" }, double: { type: "number" } }, required: ["single", "double"] }'
@@ -31,10 +31,10 @@ operations:
         output: "{ single: Infinity, double: -Infinity }"
       f32-nan:
         input: new Uint8Array([0, 0, 192, 127, 0, 0, 0, 0, 0, 0, 0, 0])
-        error: "Failed at single: For portability reasons we do not allow to deserialize NaNs"
+        error: "Failed at single: Expected f32, received NaN"
       f64-nan-payload:
         input: new Uint8Array([0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 248, 255])
-        error: "Failed at double: For portability reasons we do not allow to deserialize NaNs"
+        error: "Failed at double: Expected f64, received NaN"
       subnormal:
         input: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])
         output: "{ single: 1.401298464324817e-45, double: 5e-324 }"
@@ -52,10 +52,10 @@ operations:
         output: "{ single: Infinity, double: -Infinity }"
       f32-nan:
         input: new Uint8Array([0, 0, 192, 127, 0, 0, 0, 0, 0, 0, 0, 0])
-        error: "Failed at single: For portability reasons we do not allow to deserialize NaNs"
+        error: "Failed at single: Expected f32, received NaN"
       f64-nan-payload:
         input: new Uint8Array([0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 248, 255])
-        error: "Failed at double: For portability reasons we do not allow to deserialize NaNs"
+        error: "Failed at double: Expected f64, received NaN"
       subnormal:
         input: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])
         output: "{ single: 1.401298464324817e-45, double: 5e-324 }"

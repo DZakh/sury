@@ -3,7 +3,7 @@ ts:
   schema: S.borsh.with(S.to, S.union([1n, 2n]).with(S.borshType, "u64"))
   input: Uint8Array<ArrayBufferLike>
   output: 1n | 2n
-  instantiations: 5168
+  instantiations: 5176
 jsonSchema:
   input: Expected JSON, received Uint8Array
   output: Expected JSON, received 1n | 2n
@@ -35,6 +35,9 @@ operations:
   encode:
     expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
     examples:
+      outside:
+        input: 3n
+        error: Expected 1n | 2n, received 3n
       two:
         input: 2n
         output: new Uint8Array([2, 0, 0, 0, 0, 0, 0, 0])

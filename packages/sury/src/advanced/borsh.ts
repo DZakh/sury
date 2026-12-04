@@ -69,9 +69,9 @@ const widths: Record<string, number> = { u8: 8, u16: 16, u32: 32, u64: 64, u128:
 
 // @__NO_SIDE_EFFECTS__
 export const borshType = (schema: Internal, type: BorshType): Internal => {
-  const valid = type !== null && typeof type === "object" ? Number.isInteger(type.length) && type.length >= 0 : Object.hasOwn(widths, type) || type === "f32" || type === "f64";
+  const valid = type !== null && typeof type === "object" ? Number.isInteger(type.length) && type.length >= 0 && type.length <= 4294967295 : Object.hasOwn(widths, type) || type === "f32" || type === "f64";
   if (!valid) {
-    return panic(`Invalid Borsh type ${stringify(type)}. Expected an integer or float type name, such as "u64", or { length } for a fixed-size array`);
+    return panic(`Invalid Borsh type ${stringify(type)}. Expected an integer or float type name, such as "u64", or { length } from 0 to 4294967295 for a fixed-size array`);
   }
   const mut = copySchema(schema);
   mut.borshType = type;
@@ -81,7 +81,7 @@ export const borshType = (schema: Internal, type: BorshType): Internal => {
 // What the wire holds. `w` is an integer's bit width (negative signed), 32 or
 // 64 for a float (`f`), `n` a fixed length.
 type Node =
-  | { k: 0; w: number; big: boolean } // integer
+  | { k: 0; w: number; big: boolean; values?: unknown[]; name?: string } // integer, `values` the literals it can be
   | { k: 1; w: number } // float
   | { k: 2 } // bool
   | { k: 3 } // string
@@ -92,7 +92,7 @@ type Node =
   | { k: 8; keys: string[]; fields: Node[] } // struct
   | { k: 9; value: Node } // HashMap<String, V>
   | { k: 10; some: Node; none: unknown } // Option<T>
-  | { k: 11; members: Node[]; tests: MemberCondition[]; tags: number[] | undefined } // enum
+  | { k: 11; members: Node[]; tests: MemberCondition[]; tags: number[] | undefined; name: string } // enum
   | { k: 12; ref: Internal }; // a recursive schema's definition
 
 type MemberCondition = (x: string) => string;
@@ -188,8 +188,8 @@ const planOf = (schema: Internal): Plan => {
   }
   if (isLiteral(schema)) {
     if (type !== U) {
-      if (tag !== numberTag && tag !== bigintTag) fail(` as ${type}`);
-      return integer(schema, number(schema, type, fail));
+      if (tag !== numberTag && tag !== bigintTag) fail(` as ${type}${widthHint}`);
+      return literals(schema, [schema.const], type, fail);
     }
     // Generated code spells the literal, and a symbol or function has no
     // spelling, nor a value bytes could stand for.
@@ -205,9 +205,9 @@ const planOf = (schema: Internal): Plan => {
     const variant = copySchema(schema);
     delete variant.borshType;
     const { node, wire } = plan(variant);
-    return { node: { k: 11, members: [node], tests: [() => "true"], tags: [discriminant(schema, fail)] }, wire: wire === variant ? schema : wire };
+    return { node: { k: 11, members: [node], tests: [() => "true"], tags: [discriminant(schema, fail)], name: inputExpression(schema) }, wire: wire === variant ? schema : wire };
   }
-  if (type !== U && tag !== anyOfTag) fail(` as ${type}`);
+  if (type !== U && tag !== anyOfTag) fail(` as ${type}${widthHint}`);
   if (tag === stringTag) return leaf(schema, { k: 3 });
   if (tag === booleanTag) return leaf(schema, { k: 2 });
   if (tag === instanceTag && schema.class === Uint8Array) return leaf(schema, { k: 4 });
@@ -251,7 +251,7 @@ const planOf = (schema: Internal): Plan => {
       if (type !== "u8") {
         if (!anyOf.every((member) => isLiteral(member) && (member.type === numberTag || member.type === bigintTag))) fail(` as ${type}. An enum's discriminant is a u8`);
         if (!anyOf.every((member) => member.type === anyOf[0]!.type)) fail(` as ${type}. Use only numbers or only bigints`);
-        return integer(schema, number(schema, type, fail));
+        return literals(schema, anyOf.map((member) => member.const), type, fail);
       }
       tags = anyOf.map((member) => discriminant(member, fail));
       if (new Set(tags).size !== tags.length) fail(`. Two members share a discriminant`);
@@ -282,7 +282,7 @@ const planOf = (schema: Internal): Plan => {
     }
     if (anyOf.length > 256) fail(". An enum has at most 256 variants");
     const plans = anyOf.map(plan);
-    return { node: { k: 11, members: plans.map((member) => member.node), tests: testsOf(anyOf, fail), tags }, wire: members(plans) };
+    return { node: { k: 11, members: plans.map((member) => member.node), tests: testsOf(anyOf, fail), tags, name: inputExpression(schema) }, wire: members(plans) };
   }
   return fail("");
 };
@@ -300,10 +300,20 @@ const discriminant = (member: Internal, fail: (why: string) => never): number =>
   return tag;
 };
 
+const widthHint = ". A width goes on S.number, S.bigint or their literals";
+
+// An integer holding one of the literals: written only as one of them, which
+// is what reads back.
+const literals = (schema: Internal, values: unknown[], type: string, fail: (why: string) => never): Plan => {
+  const plan = integer(schema, number(schema, type, fail));
+  if (plan.node.k === 0) Object.assign(plan.node, { values, name: inputExpression(schema) });
+  return plan;
+};
+
 const number = (schema: Internal, type: string, fail: (why: string) => never): Node & { k: 0 | 1 } => {
   const big = schema.type === bigintTag || !!schema.anyOf?.every((member) => member.type === bigintTag);
   if (type === "f32" || type === "f64") {
-    if (big) fail(` as ${type}`);
+    if (big) fail(` as ${type}. Use S.number`);
     return { k: 1, w: type === "f32" ? 32 : 64 };
   }
   const w = widths[type]!;
@@ -384,23 +394,26 @@ const fail = (reason: string): never => {
 
 const expected = (type: string, value: unknown): never => fail(`Expected ${type}, received ${stringify(value)}`);
 
+const deep = "Nesting too deep";
+
+// A failure past the nesting limit keeps no path: it would be the 1000 levels
+// that hit it.
 const at = (x: unknown, key: string | number): unknown => {
-  if (isFailure(x)) x.path = [key, ...x.path];
+  if (isFailure(x) && x.reason !== deep) x.path = [key, ...x.path];
   return x;
 };
 
 const textDecoder = /* @__PURE__ */ new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
-// Read helpers the compiled reader calls. Short ASCII is read in place: a
-// TextDecoder call costs more than the loop below for the strings a Borsh
-// message mostly holds.
+// Read helpers the compiled reader calls. ASCII under 8 bytes is read in
+// place: below that a TextDecoder call costs more than the loop (Node 22).
 const readHelpers = {
   T: (): never => fail("Unexpected length of input"),
   E: expected,
   F: fail,
   at,
   S: (b: Uint8Array, start: number, end: number): string => {
-    if (end - start < 32) {
+    if (end - start < 8) {
       let s = "";
       for (let i = start; i < end; i++) {
         const c = b[i]!;
@@ -481,7 +494,7 @@ const readInto = (g: Gen, node: Node, dest: string, vars: string[]): string => {
       return `${dest}=${readInt(g, node.w, node.big, vars)};`;
     case 1:
       g.view = true;
-      return `${dest}=${fixed(node.w / 8, (o) => `d.getFloat${node.w}(${o},true)`)};${dest}!==${dest}&&F("For portability reasons we do not allow to deserialize NaNs");`;
+      return `${dest}=${fixed(node.w / 8, (o) => `d.getFloat${node.w}(${o},true)`)};${dest}!==${dest}&&E("f${node.w}",${dest});`;
     case 2:
       return `${dest}=${byte};${dest}>1&&F("Invalid bool representation: "+${dest});${dest}=${dest}===1;`;
     case 3:
@@ -499,16 +512,17 @@ const readInto = (g: Gen, node: Node, dest: string, vars: string[]): string => {
       return `${node.n === U ? counted(g, l, vars) : `${l}=${node.n};`}${dest}=new Array(${l});for(${i}=0;${i}<${l};${i}++){${under(readInto(g, node.item, item, vars), i)}${dest}[${i}]=${item}}`;
     }
     case 7: {
-      const items = node.items.map(() => local(g, vars));
-      return `${node.items.map((item, idx) => under(readInto(g, item, items[idx]!, vars), idx)).join("")}${dest}=[${items.join(",")}];`;
+      const items = node.items.map((item) => (item.k === 5 ? literalSource(item.v) : local(g, vars)));
+      return `${node.items.map((item, idx) => (item.k === 5 ? "" : under(readInto(g, item, items[idx]!, vars), idx))).join("")}${dest}=[${items.join(",")}];`;
     }
     case 8: {
-      const fields = node.fields.map(() => local(g, vars));
-      return `${node.fields.map((field, idx) => under(readInto(g, field, fields[idx]!, vars), JSON.stringify(node.keys[idx]))).join("")}${dest}={${node.keys.map((key, idx) => `${key === "__proto__" ? `[${JSON.stringify(key)}]` : JSON.stringify(key)}:${fields[idx]}`).join(",")}};`;
+      // A literal reads nothing, so it is spelled in place.
+      const fields = node.fields.map((field) => (field.k === 5 ? literalSource(field.v) : local(g, vars)));
+      return `${node.fields.map((field, idx) => (field.k === 5 ? "" : under(readInto(g, field, fields[idx]!, vars), JSON.stringify(node.keys[idx])))).join("")}${dest}={${node.keys.map((key, idx) => `${key === "__proto__" ? `[${JSON.stringify(key)}]` : JSON.stringify(key)}:${fields[idx]}`).join(",")}};`;
     }
     case 9: {
       const [l, i, start, end, prevStart, prevEnd, key, value] = [0, 0, 0, 0, 0, 0, 0, 0].map(() => local(g, vars)) as [string, string, string, string, string, string, string, string];
-      return `${counted(g, l, vars)}${dest}={};${prevStart}=-1;for(${i}=0;${i}<${l};${i}++){${sized(g, key, vars)}${start}=p;${end}=p+=${key};${prevStart}<0||O(b,${prevStart},${prevEnd},${start},${end});${prevStart}=${start};${prevEnd}=${end};${key}=S(b,${start},${end});${under(readInto(g, node.value, value, vars), key)}${key}==="__proto__"?Object.defineProperty(${dest},${key},{value:${value},enumerable:true,writable:true,configurable:true}):${dest}[${key}]=${value}}`;
+      return `${counted(g, l, vars)}${dest}={};${prevStart}=-1;for(${i}=0;${i}<${l};${i}++){${sized(g, key, vars)}${start}=p;${end}=p+=${key};${prevStart}<0||O(b,${prevStart},${prevEnd},${start},${end});${prevStart}=${start};${prevEnd}=${end};${key}=S(b,${start},${end});${under(readInto(g, node.value, value, vars), key)}${key}==="__proto__"?${dest}={...${dest},[${key}]:${value}}:${dest}[${key}]=${value}}`;
     }
     case 10: {
       const tag = local(g, vars);
@@ -534,7 +548,7 @@ const refFn = (g: Gen, ref: Internal, write: boolean): string => {
     const vars: string[] = [];
     // Generated before it is appended: a definition it holds appends its own.
     const code = (write ? writeFrom : readInto)(g, plan(definition).node, write ? "x" : "o", vars);
-    g.fns += `function ${name}(${write ? "x" : ""}){if(++h>1000)F("Nesting too deep");let ${[write ? "_" : "o", ...vars].join(",")};${code}h--${write ? "" : ";return o"}}`;
+    g.fns += `function ${name}(${write ? "x" : ""}){if(++h>1000)F(${JSON.stringify(deep)});let ${[write ? "_" : "o", ...vars].join(",")};${code}h--${write ? "" : ";return o"}}`;
   }
   return name;
 };
@@ -555,8 +569,10 @@ const reader = (node: Node): Reader =>
   compile(readers, node, readHelpers, (g) => {
     const vars: string[] = [];
     const code = readInto(g, node, "o", vars);
-    const view = g.view ? "d=new DataView(i.buffer,i.byteOffset,i.byteLength);" : "";
-    return `let b,p,n,d,h;${g.fns}return function(i){let ${["o", ...vars].join(",")};i instanceof Uint8Array||E("Uint8Array",i);b=i;p=0;n=i.length;h=0;${view}${code}p<n&&F("Not all bytes read");return o}`;
+    // A view is kept for the input it was made for: decoding the same bytes
+    // again, or a reused buffer, costs no allocation.
+    const view = g.view ? "d=i===c&&d.byteLength===i.byteLength?d:new DataView((c=i).buffer,i.byteOffset,i.byteLength);" : "";
+    return `let b,p,n,d,h,c;${g.fns}return function(i){let ${["o", ...vars].join(",")};i instanceof Uint8Array||E("Uint8Array",i);b=i;p=0;n=i.length;h=0;${view}${code}p<n&&F("Not all bytes read");return o}`;
   });
 
 // Messages are written back to back into one slab and handed out as views of
@@ -651,14 +667,16 @@ const room = (need: number | string): string => `p+${need}>b.length&&(G(s,p,${ne
 
 const writeStr = (x: string): string => `p=W(s,p,${x});b=s.b;d=s.d;`;
 
+// The bytes of a number at most 32 bits wide, with room made for them already.
+const smallBytes = (bits: number, v: string): string => {
+  let code = `b[p++]=${v};`;
+  for (let shift = 8; shift < bits; shift += 8) code += `b[p++]=${v}>>${shift};`;
+  return code;
+};
+
 const writeInt = (w: number, big: boolean, x: string): string => {
   const bits = Math.abs(w);
-  if (bits <= 32) {
-    const v = big ? `Number(BigInt.asIntN(32,${x}))` : x;
-    let code = room(bits / 8) + `b[p++]=${v};`;
-    for (let shift = 8; shift < bits; shift += 8) code += `b[p++]=${v}>>${shift};`;
-    return code;
-  }
+  if (bits <= 32) return room(bits / 8) + smallBytes(bits, big ? `Number(BigInt.asIntN(32,${x}))` : x);
   const v = big ? x : `BigInt(${x})`;
   if (bits === 64) return `${room(8)}d.setBigUint64(p,${v},true);p+=8;`;
   return `${room(16)}d.setBigUint64(p,${v},true);d.setBigUint64(p+8,${v}>>64n,true);p+=16;`;
@@ -667,12 +685,14 @@ const writeInt = (w: number, big: boolean, x: string): string => {
 // Writes the value in `x`, checking it is what the wire needs: an encode
 // trusts its input's type, and a value of another would write bytes that read
 // back as something else.
-const writeFrom = (g: Gen, node: Node, x: string, vars: string[]): string => {
+// `tested`: an enum's test already took the value for an object.
+const writeFrom = (g: Gen, node: Node, x: string, vars: string[], tested?: boolean): string => {
   switch (node.k) {
     case 0: {
       const [min, max] = intRange(node.w, node.big);
       const check = node.big ? `typeof ${x}!=="bigint"||${x}<${min}||${x}>${max}` : `typeof ${x}!=="number"||!(${x}%1===0&&${x}>=${min}&&${x}<=${max})`;
-      return `(${check})&&E("${node.w < 0 ? "i" : "u"}${Math.abs(node.w)}",${x});${writeInt(node.w, node.big, x)}`;
+      const literals = node.values ? `${node.values.map((value) => sameLiteral(x, value)).join("||")}||E(${JSON.stringify(node.name)},${x});` : "";
+      return `${literals}(${check})&&E("${node.w < 0 ? "i" : "u"}${Math.abs(node.w)}",${x});${writeInt(node.w, node.big, x)}`;
     }
     case 1:
       return `(typeof ${x}!=="number"||${x}!==${x}${node.w === 32 ? `||!f32(${x})` : ""})&&E("f${node.w}",${x});${room(node.w / 8)}d.setFloat${node.w}(p,${x},true);p+=${node.w / 8};`;
@@ -681,13 +701,13 @@ const writeFrom = (g: Gen, node: Node, x: string, vars: string[]): string => {
     case 3:
       return `typeof ${x}!=="string"&&E("string",${x});${writeStr(x)}`;
     case 4:
-      return `${x} instanceof Uint8Array${node.n !== U ? `&&${x}.length===${node.n}` : ""}||E("${node.n !== U ? `[u8; ${node.n}]` : "Uint8Array"}",${x});${room(`${x}.length+4`)}${node.n !== U ? "" : writeInt(32, false, `${x}.length`)}b.set(${x},p);p+=${x}.length;`;
+      return `${x} instanceof Uint8Array${node.n !== U ? `&&${x}.length===${node.n}` : ""}||E("${node.n !== U ? `[u8; ${node.n}]` : "Uint8Array"}",${x});${room(`${x}.length+4`)}${node.n !== U ? "" : smallBytes(32, `${x}.length`)}b.set(${x},p);p+=${x}.length;`;
     case 5:
       return `${sameLiteral(x, node.v)}||E(${JSON.stringify(literalSource(node.v))},${x});`;
     case 6: {
       const i = local(g, vars);
       const item = local(g, vars);
-      return `Array.isArray(${x})${node.n !== U ? `&&${x}.length===${node.n}` : ""}||E("${node.n !== U ? `array of ${node.n}` : "array"}",${x});${node.n !== U ? "" : `${x}.length>4294967295&&E("array of at most 4294967295 items",${x});${writeInt(32, false, `${x}.length`)}`}for(${i}=0;${i}<${x}.length;${i}++){${item}=${x}[${i}];${under(writeFrom(g, node.item, item, vars), i)}}`;
+      return `Array.isArray(${x})${node.n !== U ? `&&${x}.length===${node.n}` : ""}||E("${node.n !== U ? `array of ${node.n}` : "array"}",${x});${node.n !== U ? "" : writeInt(32, false, `${x}.length`)}for(${i}=0;${i}<${x}.length;${i}++){${item}=${x}[${i}];${under(writeFrom(g, node.item, item, vars), i)}}`;
     }
     case 7: {
       const item = local(g, vars);
@@ -695,7 +715,7 @@ const writeFrom = (g: Gen, node: Node, x: string, vars: string[]): string => {
     }
     case 8: {
       const field = local(g, vars);
-      return `${isObject(x)}||E("object",${x});${node.fields.map((child, idx) => {
+      return `${tested ? "" : `${isObject(x)}||E("object",${x});`}${node.fields.map((child, idx) => {
         const key = JSON.stringify(node.keys[idx]);
         return `${field}=${x}[${key}];${under(writeFrom(g, child, field, vars), key)}`;
       }).join("")}`;
@@ -707,7 +727,7 @@ const writeFrom = (g: Gen, node: Node, x: string, vars: string[]): string => {
     case 10:
       return `if(${sameLiteral(x, node.none)}){${room(1)}b[p++]=0}else{${room(1)}b[p++]=1;${writeFrom(g, node.some, x, vars)}}`;
     case 11:
-      return `${node.members.map((member, idx) => `if(${node.tests[idx]!(x)}){${room(1)}b[p++]=${node.tags?.[idx] ?? idx};${writeFrom(g, member, x, vars)}}else `).join("")}E("one of the enum's members",${x});`;
+      return `${node.members.map((member, idx) => `if(${node.tests[idx]!(x)}){${room(1)}b[p++]=${node.tags?.[idx] ?? idx};${writeFrom(g, member, x, vars, true)}}else `).join("")}E(${JSON.stringify(node.name)},${x});`;
     case 12:
       return `${refFn(g, node.ref, true)}(${x});`;
   }

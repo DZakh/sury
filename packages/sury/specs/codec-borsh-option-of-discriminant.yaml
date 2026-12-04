@@ -3,7 +3,7 @@ ts:
   schema: 'S.optional(S.union([S.schema({ kind: 172 }), 94]).with(S.borshType, "u8")).with(S.to, S.borsh)'
   input: "{ kind: 172; } | 94 | undefined"
   output: Uint8Array<ArrayBufferLike>
-  instantiations: 7025
+  instantiations: 7038
 jsonSchema:
   input: "Expected JSON, received { kind: 172; } | 94 | undefined"
   output: Expected JSON, received Uint8Array

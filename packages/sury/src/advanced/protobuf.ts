@@ -39,7 +39,6 @@ import {
   _notVar,
   _notVarBeforeValidation,
   B_let,
-  B_linksInto,
   _var,
   B_embed,
   B_embedPure,
@@ -2998,7 +2997,18 @@ const anyUnpack: Encoder = (input, target) => {
   return B_markOutput(output, input);
 };
 
-const convertingUnion = (input: Val): Internal | undefined => B_linksInto(input).find((schema) => schema.type === anyOfTag);
+const convertingUnion = (input: Val): Internal | undefined => {
+  const stack: (Val | undefined)[] = [input];
+  const seen = new Set<Val>();
+  while (stack.length) {
+    const val = stack.pop();
+    if (val === U || seen.has(val)) continue;
+    seen.add(val);
+    if (val.e.type === anyOfTag && val.e.to === input.e) return val.e;
+    stack.push(val.prev, val.b);
+  }
+  return U;
+};
 
 // Packs one member, which is what reaches it: a union converts into it member
 // by member. Anything else is the Any's own object shape.

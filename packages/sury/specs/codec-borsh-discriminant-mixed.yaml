@@ -3,7 +3,7 @@ ts:
   schema: 'S.borsh.with(S.to, S.array(S.union([S.schema({ kind: 166, ratio: S.number }), 135, 201]).with(S.borshType, "u8")))'
   input: Uint8Array<ArrayBufferLike>
   output: "({ kind: 166; ratio: number; } | 135 | 201)[]"
-  instantiations: 7493
+  instantiations: 7506
 jsonSchema:
   input: Expected JSON, received Uint8Array
   output: '{ items: { anyOf: [{ type: "object", properties: { kind: { type: "number", const: 166 }, ratio: { type: "number" } }, required: ["kind", "ratio"] }, { type: "number", const: 135 }, { type: "number", const: 201 }] }, type: "array" }'
