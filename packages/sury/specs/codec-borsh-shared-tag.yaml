@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.union([S.schema({ k: "a", v: S.string }), S.schema({ k: "a", w: S.string })]))'
+  input: Uint8Array<ArrayBufferLike>
+  output: '{ k: "a"; v: string; } | { k: "a"; w: string; }'
+  instantiations: 7827
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ anyOf: [{ type: "object", properties: { k: { type: "string", const: "a" }, v: { type: "string" } }, required: ["k", "v"] }, { type: "object", properties: { k: { type: "string", const: "a" }, w: { type: "string" } }, required: ["k", "w"] }] }'
+  openapi-3.0:
+    output: '{ anyOf: [{ type: "object", properties: { k: { type: "string", enum: ["a"] }, v: { type: "string" } }, required: ["k", "v"] }, { type: "object", properties: { k: { type: "string", enum: ["a"] }, w: { type: "string" } }, required: ["k", "w"] }] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { k: \"a\"; v: string; } | { k: \"a\"; w: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: S.borsh can't encode { k: \"a\"; v: string; } | { k: \"a\"; w: string; }. Members 0 and 1 can't be told apart. Both hold k: \"a\", so give each its own value"
+  decode: eq-to-parse
+  encode: eq-to-parse
