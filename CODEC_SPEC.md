@@ -231,6 +231,8 @@ cases:
 ```ts
 S.union([S.number, S.string]).with(S.to, S.string);
 // Invalid operation: for 123 - decode to "123" or fail as a non-matching case?
+S.union([S.number, S.string]).with(S.to, S.string.with(S.to, S.json));
+// The same: the rule meets S.string, not the S.json it links to
 ```
 
 A const target has the same type only as the identical const, and an object,
@@ -292,6 +294,7 @@ S.union([S.string, S.number]).with(S.to, S.union([S.number, S.string])); // ✅
 S.union([S.string, S.number]).with(S.to, S.union([S.number, S.string, S.boolean])); // ❌ boolean has no source variant
 S.union([S.string, S.number, S.boolean]).with(S.to, S.union([S.number, S.string])); // ❌ boolean has no target variant
 S.union([S.string, S.number, S.bigint]).with(S.to, S.union([S.json, S.bigint])); // ❌ json is not the exact string/number type
+S.optional(S.union(["a", "b"])).with(S.to, S.nullable(S.union(["a", "b"])).with(S.to, S.json)); // ✅ undefined -> null, the rule meets the union, not the S.json it links to
 ```
 
 A const passes through to the identical const only. One the target doesn't

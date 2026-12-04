@@ -1338,7 +1338,7 @@ const unionEmit = (
     const caseInput = B_scope(source);
     caseInput.u = true;
     caseInput.t = source.t;
-    if (isLiteral(member.s)) caseInput.w = true;
+    if (isLiteral(member.s) || member.s.type === anyOfTag) caseInput.w = true;
     caseInput.io = false;
     caseInput.e = member.s;
     // A value proven to be the group's runtime tag is re-labelled with this
@@ -1871,11 +1871,13 @@ export const unionRewriteTo = (input: Val, target: Internal): Val =>
 // `S.borsh` takes the union whole (schema flag 65536), and a
 // `noValidation` target (`S.assertInputOrThrow`'s result sentinel) discards the value, so
 // converting each member into it would replace every member's check with the
-// sentinel's.
+// sentinel's. The target itself, not where its links end: a union in front of
+// `S.json` still pairs each source member with its own (rule 4), and handed
+// the source whole, each member met every one of its variants.
 const unionTargetOwns = (target: Internal) =>
   target.noValidation === true ||
   target.flags & 65536 ||
-  (tagFlags[unionOutput(target).type]! & 512) ||
+  (tagFlags[target.type]! & 512) ||
   (target.type === anyOfTag && target.anyOf!.some((v) => tagFlags[v.type]! & 512));
 
 // Applied by the parse loop when a union-typed val meets a different expected

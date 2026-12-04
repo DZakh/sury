@@ -620,6 +620,16 @@ export type Hoist = {
 }
 export type HoistCond = { c: string; h: Hoist[] }
 
+// Walks past the refines a member stacks on its case input (a nested union's
+// own narrow, its refiner), so the check a refined union member lifts is its
+// dispatch condition as a bare one's is.
+const B_settled = (val: Val | undefined): boolean => {
+  while (!(val!.cp || val!.hd || val!.ha) && (val = val!.prev) !== U) {
+    if (!val.t || val.w) return true;
+  }
+  return false;
+};
+
 // Walks the val.prev chain and assembles generated code: every
 // non-`noValidation` check is emitted inline. With `~out` (union codegen),
 // type-narrow checks (fail === failInvalidType) lift into it as a dispatch
@@ -635,13 +645,12 @@ export const B_merge = (val: Val, out?: HoistCond): string => {
 
     if (val.vc) {
       // Type-narrows hoist only when they can't strand a decl the lifted
-      // check reads: a transforming val is safe iff prev is non-transforming
-      // (stable input var) and this val has no codeFromPrev of its own -
-      // else the lifted check runs before that producer (the
-      // str->to(option(int)) "v0 is not defined" bug class). A union case's
-      // input marked `w` is as stable, and a checked val with no prev at all
-      // stays inline.
-      if (out && (!val.t || val.cp === "" && val.prev !== U && (!val.prev.t || val.prev.w))) {
+      // check reads: a transforming val is safe iff no code lies between it
+      // and a stable input var - a non-transforming val, or a union case's
+      // input (`w`) - else the lifted check runs before that producer (the
+      // str->to(option(int)) "v0 is not defined" bug class). A checked val
+      // with no prev at all stays inline.
+      if (out && (!val.t || B_settled(val))) {
         const inputVar = (current || val).v();
         const checks = val.vc;
         let hoisted = "";

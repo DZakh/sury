@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.json.with(S.to, S.nullable(S.union(["V0", "V2"]))).with(S.to, S.optional(S.union(["V0", "V2"])))
+  input: JSON
+  output: '"V0" | "V2" | undefined'
+  instantiations: 5510
+jsonSchema:
+  input: '{ enum: ["V0", "V2", null] }'
+  fromInputType: '"V0" | "V2" | null'
+  output: Expected JSON, received "V0" | "V2" | undefined
+isEqual:
+  input: (a,b)=>a===b||e[0](a,b)
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare JSON. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare \"V0\" | \"V2\" | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="string"&&(i==="V0"||i==="V2"))break;if(i===null){i=void 0;break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      null-to-undefined:
+        input: "null"
+        output: undefined
+      literal:
+        input: '"V2"'
+        output: '"V2"'
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{for(;;){if(typeof i==="string"&&(i==="V0"||i==="V2"))break;if(i===void 0){i=null;break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      undefined-to-null:
+        input: undefined
+        output: "null"
+      literal:
+        input: '"V2"'
+        output: '"V2"'

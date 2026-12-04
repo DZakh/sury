@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.json.with(S.to, S.nullable(S.union(["V0", S.schema({ kind: "V1" }), "V2"]))).with(S.to, S.optional(S.union(["V0", S.schema({ kind: "V1" }), "V2"])))'
+  input: JSON
+  output: '"V0" | "V2" | { kind: "V1"; } | undefined'
+  instantiations: 8587
+jsonSchema:
+  input: '{ anyOf: [{ type: "string", const: "V0" }, { type: "object", properties: { kind: { type: "string", const: "V1" } }, required: ["kind"] }, { type: "string", const: "V2" }, { type: "null" }] }'
+  fromInputType: '"V0" | "V2" | { kind: "V1"; } | null'
+  output: 'Expected JSON, received "V0" | { kind: "V1"; } | "V2" | undefined'
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "string", enum: ["V0"] }, { type: "object", properties: { kind: { type: "string", enum: ["V1"] } }, required: ["kind"] }, { type: "string", enum: ["V2"] }, { enum: [null] }] }'
+isEqual:
+  input: (a,b)=>a===b||e[0](a,b)
+  output: (a,b)=>a===b||!!(a==="V0"?b==="V0":typeof a==="object"&&a&&!Array.isArray(a)?typeof b==="object"&&b&&!Array.isArray(b):a==="V2"?b==="V2":b===void 0)
+compare:
+  input: "throws: [Sury] Can't compare JSON. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare \"V0\" | { kind: \"V1\"; } | \"V2\" | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="string"&&(i==="V0"||i==="V2"))break;if(typeof i==="object"&&i&&!Array.isArray(i)&&i.kind==="V1"){i={kind:i.kind};break}if(i===null){i=void 0;break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      null-to-undefined:
+        input: "null"
+        output: undefined
+      literal:
+        input: '"V2"'
+        output: '"V2"'
+      object:
+        input: '{ kind: "V1" }'
+        output: '{ kind: "V1" }'
+      other:
+        input: '"x"'
+        error: 'Expected "V0" | { kind: "V1"; } | "V2" | null, received "x"'
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{for(;;){if(typeof i==="string"&&(i==="V0"||i==="V2"))break;if(typeof i==="object"&&i&&!Array.isArray(i)&&i.kind==="V1")break;if(i===void 0){i=null;break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      undefined-to-null:
+        input: undefined
+        output: "null"
+      literal:
+        input: '"V0"'
+        output: '"V0"'
+      object:
+        input: '{ kind: "V1" }'
+        output: '{ kind: "V1" }'

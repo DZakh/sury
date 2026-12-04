@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.string.with(S.to, S.union([S.union(["V0", "V1"]).with(S.refine, () => true), null]), (s) => (s === "n" ? null : s))'
+  input: string
+  output: '"V0" | "V1" | null'
+  instantiations: 5903
+jsonSchema:
+  input: '{ type: "string" }'
+  output: '{ anyOf: [{ enum: ["V0", "V1"] }, { type: "null" }] }'
+  openapi-3.0:
+    output: '{ enum: ["V0", "V1"], nullable: true }'
+isEqual: strictEqual
+compare:
+  input: strictCompare
+  output: "throws: [Sury] Can't compare \"V0\" | \"V1\" | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="string"||e[5](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}for(;;){if(typeof v0==="string"&&(v0==="V0"||v0==="V1")){e[2](v0)||e[3](v0);break}if(v0===null)break;throw e[4](v0)}return v0}catch(v1){e[6](v1)}}
+    examples:
+      null-arm:
+        input: '"n"'
+        output: "null"
+      literal:
+        input: '"V0"'
+        output: '"V0"'
+      neither:
+        input: '"x"'
+        error: Expected "V0" | "V1" | null, received "x"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}for(;;){if(typeof v0==="string"&&(v0==="V0"||v0==="V1")){e[2](v0)||e[3](v0);break}if(v0===null)break;throw e[4](v0)}return v0}catch(v1){e[5](v1)}}
+    examples:
+      null-arm:
+        input: '"n"'
+        output: "null"
+      literal:
+        input: '"V0"'
+        output: '"V0"'
+      neither:
+        input: '"x"'
+        error: Expected "V0" | "V1" | null, received "x"
+  encode:
+    creationError: 'SuryError: Ambiguous encode for "V0" | "V1" | null -> string. Only decode is defined. Add encode to S.to as a function, "auto" or "never"'
