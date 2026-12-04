@@ -42,3 +42,10 @@ test("borshType and borshLength pass through to the wire", t => {
   )
   t->Assert.deepEqual(bytes->S.convertOrThrow(~from=S.borsh, ~to=txSchema), value)
 })
+
+test("S.dict is a HashMap written in ascending key order", t => {
+  let schema = S.dict(S.int->S.borshType(#u8))
+  let bytes = dict{"b": 1, "a": 2}->S.convertOrThrow(~from=schema, ~to=S.borsh)
+  t->Assert.deepEqual(bytes, Uint8Array.fromArray([2, 0, 0, 0, 1, 0, 0, 0, 97, 2, 1, 0, 0, 0, 98, 1]))
+  t->Assert.deepEqual(bytes->S.convertOrThrow(~from=S.borsh, ~to=schema), dict{"a": 2, "b": 1})
+})

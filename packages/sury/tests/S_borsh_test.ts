@@ -30,6 +30,9 @@ test("S.borshType refuses a type its schema can't hold while the schema is built
   expect(() => S.array(S.int32).with(S.borshType, "u8")).toThrow(
     `[Sury] S.borsh can't encode int32[] as u8. A width goes on what it holds, such as S.array(S.number.with(S.borshType, "u8"))`,
   );
+  expect(() => S.schema({ a: S.string }).with(S.borshType, "u8")).toThrow(
+    `[Sury] S.borsh can't encode { a: string; }. With "u8", it needs one number literal from 0 to 255 as its discriminant`,
+  );
   expect(() => S.number.with(S.borshType, "u128")).toThrow("[Sury] S.borsh can't encode number as u128. Use S.bigint");
   expect(() => S.borshType(S.string as S.Schema<unknown>, "u8")).toThrow(
     "[Sury] S.borsh can't encode string as u8. A width goes on S.number, S.bigint or their literals",

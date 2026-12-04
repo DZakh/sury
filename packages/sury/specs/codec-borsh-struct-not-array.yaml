@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ "0": S.string }).with(S.to, S.borsh)'
+  input: '{ "0": string; }'
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 5179
+jsonSchema:
+  input: '{ type: "object", properties: { "0": { type: "string" } }, required: ["0"] }'
+  output: Expected JSON, received Uint8Array
+isEqual:
+  input: (a,b)=>a===b||a["0"]===b["0"]
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare { 0: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[3](i);let v0=i["0"];typeof v0==="string"||e[0](v0);let v2={"0":v0};let v1;try{v1=e[1](v2)}catch(x){e[2](x)}return v1}catch(v3){e[4](v3)}}
+    examples:
+      object:
+        input: '{ "0": "x" }'
+        output: new Uint8Array([1, 0, 0, 0, 120])
+      array:
+        input: '["x"]'
+        error: 'Expected { 0: string; }, received ["x"]'
+      bytes:
+        input: new Uint8Array([120])
+        error: "Failed at [0]: Expected string, received 120"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      object:
+        input: '{ "0": "x" }'
+        output: new Uint8Array([1, 0, 0, 0, 120])
+      array:
+        input: '["x"]'
+        error: Expected object, received ["x"]
+      bytes:
+        input: new Uint8Array([120])
+        error: Expected object, received Uint8Array
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      object:
+        input: new Uint8Array([1, 0, 0, 0, 120])
+        output: '{ "0": "x" }'

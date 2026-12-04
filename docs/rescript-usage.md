@@ -1551,6 +1551,7 @@ let transferSchema = S.schema(s => {
 })
 
 {receiver: "bob", amount: 5n}->S.convertOrThrow(~from=transferSchema, ~to=S.borsh)
+// [3, 0, 0, 0, 98, 111, 98, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 ```
 
 Variants, options and fixed-size arrays: [Borsh](./rescript-borsh.md).

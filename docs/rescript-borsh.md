@@ -49,7 +49,14 @@ bytes->S.convertOrThrow(~from=S.borsh, ~to=txSchema)
 - `S.borshLength` writes an array or `Uint8Array` as `[T; N]`, without its length.
 - A variant's position in `S.union` is its index. Each case holding data needs a
   tag, which takes no bytes.
-- `S.dict` is a `HashMap<String, T>`, written in ascending key order.
+- `S.dict` is a `HashMap<String, T>`, written in ascending key order:
+
+  ```rescript
+  dict{"b": 1, "a": 2}->S.convertOrThrow(~from=S.dict(S.int->S.borshType(#u8)), ~to=S.borsh)
+  // [2, 0, 0, 0, 1, 0, 0, 0, 97, 2, 1, 0, 0, 0, 98, 1]
+  ```
+- `#u8` on a union of objects makes the number literal each holds its tag, as
+  `#[borsh(use_discriminant = true)]` writes it.
 
 The rest, from maps with other keys to the errors a decode reports, is the same
 as in JavaScript: [Borsh](./js-borsh.md).

@@ -93,7 +93,7 @@ const misfit = (schema: Internal, type: BorshType): string | undefined => {
   }
   if (tag === objectTag || tag === arrayTag) {
     if (typeof schema.additionalItems === "object") return ` as ${type}. A width goes on what it holds, such as S.array(S.number.with(S.borshType, "u8"))`;
-    if (type === "u8" && !isLiteral(schema)) return U;
+    if (type === "u8" && !isLiteral(schema)) return tagOf(schema) === U ? `. With "u8", it needs one number literal from 0 to 255 as its discriminant` : U;
   }
   if (tag !== numberTag && tag !== bigintTag) return ` as ${type}${widthHint}`;
   const float = type === "f32" || type === "f64";
@@ -140,7 +140,9 @@ const literalSource = (value: unknown): string => (typeof value === "bigint" ? `
 
 const sameLiteral = (x: string, value: unknown): string => (Number.isNaN(value) ? `${x}!==${x}` : `${x}===${literalSource(value)}`);
 
-const isObject = (x: string): string => `typeof ${x}==="object"&&${x}!==null`;
+// What reads back as an object: an array or bytes would write as one and read
+// back as another.
+const isObject = (x: string): string => `typeof ${x}==="object"&&${x}!==null&&!Array.isArray(${x})&&!(${x} instanceof Uint8Array)`;
 
 type Plan = { node: Node; wire: Internal };
 const plans = /* @__PURE__ */ new WeakMap<Internal, Plan>();
@@ -221,7 +223,7 @@ const planOf = (schema: Internal): Plan => {
     const variant = copySchema(schema);
     delete variant.borshType;
     const { node, wire } = plan(variant);
-    return { node: { k: 11, members: [node], tests: testsOf([variant], fail), tags: [discriminant(schema, fail)], name: inputExpression(schema) }, wire: wire === variant ? schema : wire };
+    return { node: { k: 11, members: [node], tests: testsOf([variant], fail), tags: [tagOf(schema)!], name: inputExpression(schema) }, wire: wire === variant ? schema : wire };
   }
   if (tag === stringTag) return leaf(schema, { k: 3 });
   if (tag === booleanTag) return leaf(schema, { k: 2 });
@@ -308,12 +310,14 @@ const holdsNone = (node: Node, none: unknown, seen = new Set<Internal>()): boole
   (node.k === 11 && node.members.some((member) => holdsNone(member, none, seen))) ||
   (node.k === 12 && follow(node.ref, seen, false, (definition) => holdsNone(definition, none, seen)));
 
-const discriminant = (member: Internal, fail: (why: string) => never): number => {
+const tagOf = (member: Internal): number | undefined => {
   const numbers = isLiteral(member) ? [member.const] : Object.values(shapeOf(member).literals).filter((value) => typeof value === "number");
   const tag = numbers[0] as number;
-  if (numbers.length !== 1 || !Number.isInteger(tag) || tag < 0 || tag > 255) fail(`. With "u8", each member needs one number literal from 0 to 255 as its discriminant`);
-  return tag;
+  return numbers.length === 1 && Number.isInteger(tag) && tag >= 0 && tag <= 255 ? tag : U;
 };
+
+const discriminant = (member: Internal, fail: (why: string) => never): number =>
+  tagOf(member) ?? fail(`. With "u8", each member needs one number literal from 0 to 255 as its discriminant`);
 
 // An integer holding one of the literals: written only as one of them, which
 // is what reads back.
@@ -357,7 +361,7 @@ const shapeOf = (member: Internal): Shape => {
 };
 
 const kindTest = (kind: string, x: string): string =>
-  kind === "object" || kind === "record" ? `${isObject(x)}&&!Array.isArray(${x})&&!(${x} instanceof Uint8Array)`
+  kind === "object" || kind === "record" ? isObject(x)
   : kind === "array" ? `Array.isArray(${x})`
   : kind.startsWith("tuple") ? `Array.isArray(${x})&&${x}.length===${kind.slice(5)}`
   : kind === "bytes" ? `${x} instanceof Uint8Array`

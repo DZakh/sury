@@ -185,7 +185,7 @@ const randomBig = (r: Random, bits: number, signed: boolean): bigint => {
   return min + (value % (max - min));
 };
 
-const converts = (shape: Shape): boolean =>
+export const converts = (shape: Shape): boolean =>
   (shape.t === "int" && !!shape.link) ||
   (shape.t === "vec" && converts(shape.item)) ||
   (shape.t === "tuple" && shape.items.some(converts)) ||

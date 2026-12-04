@@ -658,7 +658,7 @@ let protobufField = (schema, number, ~type_=?, ~packed=?, ~key=?, ~oneof=?) =>
 /** The Borsh binary format. An object is a struct, a variant an enum, an option an `Option`. */
 @module("sury") external borsh: t<Uint8Array.t> = "borsh"
 type borshType = [#u8 | #u16 | #u32 | #u64 | #u128 | #i8 | #i16 | #i32 | #i64 | #i128 | #f32 | #f64]
-/** The integer or float type a number, bigint or enum of number literals encodes as in `S.borsh`. */
+/** The integer or float type a number, bigint or enum of number literals encodes as in `S.borsh`. `#u8` on a variant, or on one object or tuple, makes the number literal each holds its enum tag. */
 @module("sury") external borshType: (t<'value>, borshType) => t<'value> = "borshType"
 type borshLength = {length: int}
 @module("sury") external borshLength_: (t<'value>, borshLength) => t<'value> = "borshType"

@@ -83,3 +83,9 @@ operations:
       value-fails:
         input: "{ a: 256 }"
         error: "Failed at a: Expected u8, received 256"
+      array:
+        input: "[7]"
+        error: Expected object, received [7]
+      bytes:
+        input: new Uint8Array([7, 8])
+        error: Expected object, received Uint8Array

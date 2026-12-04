@@ -758,7 +758,9 @@ export type BorshType =
 /**
  * The Borsh type a schema encodes as: an integer or float width for a number,
  * a bigint or a union of number literals, or `{ length }` for an `S.array` or
- * `S.uint8Array` written without its length.
+ * `S.uint8Array` written without its length. `"u8"` on a union of objects or
+ * tuples, or on one object or tuple, makes the number literal each holds its
+ * enum tag.
  */
 export function borshType<TInput, TOutput>(
   schema: SchemaLike<TInput, TOutput>,
