@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.recursive("A", (self) => S.optional(S.schema({ x: S.optional(self) }))))'
+  input: Uint8Array<ArrayBufferLike>
+  output: unknown
+  instantiations: 8347
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: "Expected JSON, received { x: A | undefined; } | undefined"
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare A. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: S.borsh can't encode A | undefined. Its Some can be undefined itself, which reads back as its None. Use S.nullable for one of the two levels"
+  decode: eq-to-parse
+  encode: eq-to-parse

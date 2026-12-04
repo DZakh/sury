@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: '(() => { let Y: any; const X = S.recursive("X", (X) => S.tuple([S.array(S.array(Y = S.recursive("Y", () => S.schema({ v: S.array(X) })))).with(S.borshType, { length: 0 })])); try { S.decodeOrThrow(S.borsh, Y) } catch {} return S.borsh.with(S.to, X) })()'
+  input: Uint8Array<ArrayBufferLike>
+  output: unknown
+  instantiations: 10534
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ $ref: "#/$defs/X", $defs: { X: { type: "array", minItems: 1, maxItems: 1, items: [{ items: { items: { $ref: "#/$defs/Y" }, type: "array" }, type: "array" }] }, Y: { type: "object", properties: { v: { items: { $ref: "#/$defs/X" }, type: "array" } }, required: ["v"] } } }'
+  fromOutputType: "[{ v: [...[][]][]; }[][]]"
+  draft-2020-12:
+    output: '{ $ref: "#/$defs/X", $defs: { X: { type: "array", minItems: 1, maxItems: 1, prefixItems: [{ items: { items: { $ref: "#/$defs/Y" }, type: "array" }, type: "array" }] }, Y: { type: "object", properties: { v: { items: { $ref: "#/$defs/X" }, type: "array" } }, required: ["v"] } }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ $ref: "#/$defs/X", $defs: { X: { type: "array", minItems: 1, maxItems: 1, items: { anyOf: [{ items: { items: { $ref: "#/$defs/Y" }, type: "array" }, type: "array" }] } }, Y: { type: "object", properties: { v: { items: { $ref: "#/$defs/X" }, type: "array" } }, required: ["v"] } } }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare X. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: S.borsh can't encode X[]. Its items encode to no bytes, so its length can't be read back"
+  decode: eq-to-parse
+  encode: eq-to-parse

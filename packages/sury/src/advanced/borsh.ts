@@ -110,25 +110,24 @@ type Node =
   | { k: 3 } // string
   | { k: 4; n?: number } // bytes
   | { k: 5; v: unknown } // unit: a literal, zero bytes
-  | { k: 6; item: Node; n?: number } // Vec<T> or [T; N]
+  | { k: 6; item: Node; n?: number; of?: Internal } // Vec<T> or [T; N], `of` the schema of a Vec
   | { k: 7; items: Node[] } // tuple
   | { k: 8; keys: string[]; fields: Node[] } // struct
   | { k: 9; value: Node } // HashMap<String, V>
-  | { k: 10; some: Node; none: unknown } // Option<T>
+  | { k: 10; some: Node; none: unknown; of: Internal } // Option<T>
   | { k: 11; members: Node[]; tests: MemberCondition[]; tags: number[] | undefined; name: string } // enum
   | { k: 12; ref: Internal }; // a recursive schema's definition
 
 type MemberCondition = (x: string) => string;
 
 // A walk over nodes follows a recursive definition once, answering `again`
-// when it is reached a second time. One still being planned answers false: it
-// has no node yet.
+// when it is reached a second time. Walked once planning is done, so every
+// definition has its whole plan.
 const follow = (ref: Internal, seen: Set<Internal>, again: boolean, walk: (node: Node) => boolean): boolean =>
-  seen.has(ref) ? again : !planning.has(ref.definition!()!) && (seen.add(ref), walk(plan(ref.definition!()!).node));
+  seen.has(ref) ? again : (seen.add(ref), walk(plan(ref.definition!()!).node));
 
 // A definition reached again adds no bytes beyond what the first visit
-// counts. One still being planned counts as taking bytes, since what makes it
-// take none, `[Self; 0]`, needs no follow.
+// counts.
 const encodesToNothing = (node: Node, seen = new Set<Internal>()): boolean =>
   node.k === 5 ||
   ((node.k === 4 || node.k === 6) && node.n === 0) ||
@@ -148,20 +147,9 @@ const isObject = (x: string): string => `typeof ${x}==="object"&&${x}!==null&&!A
 type Plan = { node: Node; wire: Internal };
 const plans = /* @__PURE__ */ new WeakMap<Internal, Plan>();
 
-// Definitions whose plan is being built: a ref back to one is followed when
-// it has its plan, not while it is building it.
-const planning = /* @__PURE__ */ new Set<Internal>();
-
 const plan = (schema: Internal): Plan => {
   let found = plans.get(schema);
-  if (found === U) {
-    planning.add(schema);
-    try {
-      plans.set(schema, (found = planOf(schema)));
-    } finally {
-      planning.delete(schema);
-    }
-  }
+  if (found === U) plans.set(schema, (found = planOf(schema)));
   return found;
 };
 
@@ -233,8 +221,7 @@ const planOf = (schema: Internal): Plan => {
   if (tag === arrayTag) {
     if (typeof additional === "object") {
       const item = plan(additional);
-      if (encodesToNothing(item.node)) fail(". Its items encode to no bytes, so its length can't be read back");
-      return { node: { k: 6, item: item.node }, wire: wired(schema, [item], [additional], (mut) => (mut.additionalItems = item.wire)) };
+      return { node: { k: 6, item: item.node, of: schema }, wire: wired(schema, [item], [additional], (mut) => (mut.additionalItems = item.wire)) };
     }
     const items = schema.items!.map(plan);
     return {
@@ -299,9 +286,7 @@ const planOf = (schema: Internal): Plan => {
         inner.has = {};
         for (const member of rest) setHas(inner.has, member);
       }
-      const some = plan(inner).node;
-      if (holdsNone(some, none[0]!.const)) fail(`. Its Some can be ${String(none[0]!.const)} itself, which reads back as its None. Use S.nullable for one of the two levels`);
-      return { node: { k: 10, some, none: none[0]!.const }, wire: members(anyOf.map(plan)) };
+      return { node: { k: 10, some: plan(inner).node, none: none[0]!.const, of: schema }, wire: members(anyOf.map(plan)) };
     }
     if (anyOf.length > 256) throw `S.borsh can't encode an enum of ${anyOf.length} variants. An enum has at most 256`;
     const plans = anyOf.map(plan);
@@ -883,7 +868,7 @@ const borshDecoder = (input: Val): Val => {
       sources.set(from, (source = reverse(own)));
     }
   }
-  const { node } = planned(input, () => plan(source));
+  const { node } = planned(input, () => checked(source));
   const out = B_varWithoutAllocation(input.g);
   const output = B_next(input, out, input.e, input.e);
   output.v = _var;
@@ -894,6 +879,15 @@ const borshDecoder = (input: Val): Val => {
 
 const bytesBeside = (input: Val, schema: Internal, how: string): Val =>
   B_invalidOperation(input, `S.borsh can't encode ${inputExpression(schema)}${how}. A Uint8Array beside S.borsh is the bytes themselves, so hold it in a struct or tuple`);
+
+// Refusals that depend on what a recursive definition holds, so they run once
+// every definition the node reaches is planned, whichever was planned first.
+const refuse = (node: Node, seen = new Set<Internal>()): void => {
+  if (node.k === 6 && node.of !== U && encodesToNothing(node.item)) throw `S.borsh can't encode ${inputExpression(node.of)}. Its items encode to no bytes, so its length can't be read back`;
+  if (node.k === 10 && holdsNone(node.some, node.none)) throw `S.borsh can't encode ${inputExpression(node.of)}. Its Some can be ${String(node.none)} itself, which reads back as its None. Use S.nullable for one of the two levels`;
+  if (node.k === 12) follow(node.ref, seen, true, (definition) => (refuse(definition, seen), true));
+  else children(node).forEach((child) => refuse(child, seen));
+};
 
 const children = (node: Node): Node[] =>
   node.k === 6 ? [node.item] : node.k === 7 ? node.items : node.k === 8 ? node.fields : node.k === 9 ? [node.value] : node.k === 10 ? [node.some] : node.k === 11 ? node.members : [];
@@ -909,12 +903,18 @@ const settled = (node: Node, seen = new Set<Internal>()): boolean => {
   return untouched(node.ref, [], []) && wire === definition && settled(inner, seen);
 };
 
+const checked = (schema: Internal): Plan => {
+  const found = plan(schema);
+  refuse(found.node);
+  return found;
+};
+
 const borshEncoder = (input: Val, target: Internal): Val => {
   if (tagFlags[target.type]! & 8192 && isBytes(target)) return target.borshType !== U ? bytesBeside(input, target, " with { length }") : input;
   // S.arrayBuffer copies the bytes out itself.
   if (target.class === ArrayBuffer) return input;
   if (holdsBytes(target)) return bytesBeside(input, target, "");
-  const { node, wire } = planned(input, () => plan(target));
+  const { node, wire } = planned(input, () => checked(target));
   const out = B_varWithoutAllocation(input.g);
   // A ref's wire is the ref itself, which would trust its definition's types,
   // so one whose definition has anything to check or convert hands on what the
