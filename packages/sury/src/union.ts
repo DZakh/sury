@@ -1607,7 +1607,6 @@ const unionEmit = (
   const asyncDispatch = cases.some((c) => c.f & 2);
   if (pure) {
     const fused = unionOr(cases);
-    // Every member refused the value: the union's own refusal.
     g.x = refuse;
     output = B_refine(
       B_refine(output, output.s, [{ c: () => fused, f: failInvalidType }], expectedSchema)
@@ -2136,6 +2135,8 @@ const unionResolveToUnion = (
     if (again || (whole && matched.to !== U)) return target;
     if (whole) return updateOutput<Internal>(matched, (mut) => {
       mut.to = target;
+      // The member's own output: its refinement ran on the way in.
+      if (matched === unionOutput(variants[idx]!)) mut.refiner = mut.inputRefiner = U;
     });
     if (attach !== U) return updateOutput<Internal>(matched, attach);
     const sourceOut = unionOutput(variants[idx]!);
