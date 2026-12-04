@@ -129,7 +129,7 @@ export const sury = (shape: Shape): S.Schema<unknown, unknown> => {
     case "bool":
       return S.boolean as S.Schema<unknown, unknown>;
     case "string":
-      return (shape.refined ? S.string.with(S.maxLength, 100000) : S.string) as S.Schema<unknown, unknown>;
+      return (shape.refined ? S.string.with(S.refine, (text) => text !== refused) : S.string) as S.Schema<unknown, unknown>;
     case "bytes":
       return shape.n === undefined ? (S.uint8Array as S.Schema<unknown, unknown>) : typed(S.uint8Array as S.Schema<unknown, unknown>, { length: shape.n });
     case "unit":
@@ -249,6 +249,59 @@ export const value = (r: Random, shape: Shape): unknown => {
       if (r.chance(0.5)) node.next = value(r, shape);
       return node;
     }
+  }
+};
+
+// No generated string is this, so only `refuse` puts it where a refined
+// string refuses it.
+export const refused = "refused";
+
+// The value with its first refined string made one its refinement refuses, or
+// undefined when it holds none.
+export const refuse = (shape: Shape, value: unknown): unknown => {
+  const first = (pairs: [Shape, unknown][], rebuild: (idx: number, item: unknown) => unknown): unknown => {
+    for (let idx = 0; idx < pairs.length; idx++) {
+      const item = refuse(pairs[idx]![0], pairs[idx]![1]);
+      if (item !== undefined) return rebuild(idx, item);
+    }
+    return undefined;
+  };
+  const fields = (entries: [string, Shape][], object: Record<string, unknown>) =>
+    first(entries.map(([name, field]) => [field, object[name]]), (idx, item) => ({ ...object, [entries[idx]![0]]: item }));
+  switch (shape.t) {
+    case "string":
+      return shape.refined ? refused : undefined;
+    case "vec":
+    case "tuple": {
+      const items = value as unknown[];
+      return first(items.map((item, idx) => [shape.t === "vec" ? shape.item : shape.items[idx]!, item]), (idx, item) => items.map((other, at) => (at === idx ? item : other)));
+    }
+    case "struct":
+      return fields(shape.fields, value as Record<string, unknown>);
+    case "option":
+      if (value === undefined || value === null) return undefined;
+      return refuse(shape.some.t === "option" && !shape.some.swap ? shape.some.some : shape.some, value);
+    case "enum": {
+      const idx = shape.variants.findIndex((variant, at) => (shape.tags ? shape.tags[at] : variant.name) === (typeof value === "object" ? (value as { kind: unknown }).kind : value));
+      const variant = shape.variants[idx];
+      return variant?.fields ? fields(variant.fields, value as Record<string, unknown>) : undefined;
+    }
+    case "map": {
+      const map = value as Record<string, unknown>;
+      const keys = Object.keys(map);
+      return first(keys.map((key) => [shape.value, map[key]]), (idx, item) => {
+        const copy: Record<string, unknown> = {};
+        for (const key of keys) Object.defineProperty(copy, key, { value: key === keys[idx] ? item : map[key], enumerable: true, writable: true, configurable: true });
+        return copy;
+      });
+    }
+    case "rec": {
+      const node = value as { value: unknown; next?: unknown } | undefined;
+      if (node === undefined) return undefined;
+      return first([[shape.value, node.value], [shape, node.next]], (idx, item) => (idx ? { ...node, next: item } : { ...node, value: item }));
+    }
+    default:
+      return undefined;
   }
 };
 

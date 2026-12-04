@@ -9,6 +9,9 @@
 //   it first writes it too, and as the same bytes. An encode trusts its
 //   input's type, and a conversion before the writer acts on that trust, so
 //   this holds the writer's own checks: on schemas with no conversion
+// - refused: a value with a refined string its refinement refuses is refused
+//   by every encode, S.borsh at the root or in a field
+// - nested: S.borsh in a field writes and reads what it does at the root
 // - borsh-js writes the same bytes, and reads them back as the same value,
 //   for the shapes it spells (`js` in model.ts)
 
@@ -23,6 +26,7 @@ import {
   js,
   jsValue,
   random,
+  refuse,
   shape,
   sury,
   value,
@@ -45,7 +49,9 @@ export const fuzz = (seed: number): number => {
     let encode: (value: unknown) => Uint8Array,
       checkedEncode: (value: unknown) => Uint8Array,
       decode: (bytes: Uint8Array) => unknown,
-      parse: (bytes: unknown) => unknown;
+      parse: (bytes: unknown) => unknown,
+      nestedEncode: (value: unknown) => { a: Uint8Array },
+      nestedDecode: (value: unknown) => unknown;
     try {
       const schema = sury(s);
       encode = S.encodeOrThrow(schema, S.borsh) as (
@@ -56,6 +62,9 @@ export const fuzz = (seed: number): number => {
       ) => Uint8Array;
       decode = S.decodeOrThrow(S.borsh, schema);
       parse = S.parseOrThrow(S.borsh.with(S.to, schema));
+      const field = S.schema({ a: S.borsh.with(S.to, schema) });
+      nestedEncode = S.encodeOrThrow(field) as (value: unknown) => { a: Uint8Array };
+      nestedDecode = S.decodeOrThrow(field);
     } catch (error) {
       failures.push(`${name}: compile threw ${String(error)}`);
       continue;
@@ -73,6 +82,24 @@ export const fuzz = (seed: number): number => {
         continue;
       }
       checked++;
+      try {
+        const nested = nestedEncode({ a: v });
+        if (hex(nested.a) !== hex(bytes)) fail(`S.borsh in a field wrote ${hex(nested.a)}, at the root ${hex(bytes)}`);
+        if (!isDeepStrictEqual(nestedDecode({ a: bytes }), { a: v })) fail(`S.borsh in a field read ${hex(bytes)} differently`);
+      } catch (error) {
+        fail(`S.borsh in a field threw ${String(error)}`);
+      }
+      const bad = refuse(s, v);
+      if (bad !== undefined) {
+        for (const [where, write] of [["at the root", encode], ["in a field", (x: unknown) => nestedEncode({ a: x })]] as const) {
+          try {
+            write(bad);
+            fail(`refused value ${inspect(bad, { depth: 6 })} written ${where}`);
+          } catch (error) {
+            if (!(error instanceof S.Error)) fail(`refused value threw ${String(error)} ${where}`);
+          }
+        }
+      }
       try {
         const back = decode(bytes);
         if (!isDeepStrictEqual(back, v))

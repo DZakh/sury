@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ a: S.borsh.with(S.to, S.array(S.union([S.string.with(S.refine, (s) => s !== "x"), S.number]))) })'
+  input: "{ a: Uint8Array<ArrayBufferLike>; }"
+  output: "{ a: (string | number)[]; }"
+  instantiations: 7099
+jsonSchema:
+  input: "Failed at a: Expected JSON, received Uint8Array"
+  output: '{ type: "object", properties: { a: { items: { anyOf: [{ type: "string" }, { type: "number" }] }, type: "array" } }, required: ["a"] }'
+isEqual: (a,b)=>a===b||e[0](a.a,b.a)
+compare:
+  input: "throws: [Sury] Can't compare { a: Uint8Array; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { a: (string | number)[]; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[7](i);let v1=i.a;v1 instanceof e[5]||e[6](v1);let v0;try{v0=e[0](v1)}catch(x){e[1](x)}for(let v2=0;v2<v0.length;++v2){let v3=v0[v2];for(;;){if(typeof v3==="string"){e[2](v3,["a",v2])||e[3](v3,["a",v2]);break}if(typeof v3==="number"&&v3==v3)break;throw e[4](v3,void 0,["a",v2])}}return {a:v0}}catch(v4){e[8](v4)}}
+    examples:
+      kept:
+        input: "{ a: new Uint8Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 97]) }"
+        output: '{ a: ["a"] }'
+      refused:
+        input: "{ a: new Uint8Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 120]) }"
+        error: "Failed at a[0]: Refinement failed"
+  decode:
+    expression: i=>{try{let v1=i.a;let v0;try{v0=e[0](v1)}catch(x){e[1](x)}for(let v2=0;v2<v0.length;++v2){let v3=v0[v2];for(;;){if(typeof v3==="string"){e[2](v3,["a",v2])||e[3](v3,["a",v2]);break}if(typeof v3==="number"&&v3==v3)break;throw e[4](v3,void 0,["a",v2])}}return {a:v0}}catch(v4){e[5](v4)}}
+    examples:
+      kept:
+        input: "{ a: new Uint8Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 97]) }"
+        output: '{ a: ["a"] }'
+      refused:
+        input: "{ a: new Uint8Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 120]) }"
+        error: "Failed at a[0]: Refinement failed"
+  encode:
+    expression: i=>{try{let v0=i.a;for(let v1=0;v1<v0.length;++v1){let v2=v0[v1];for(;;){if(typeof v2==="string"){e[0](v2,["a",v1])||e[1](v2,["a",v1]);break}if(typeof v2==="number"&&v2==v2)break;throw e[2](v2,void 0,["a",v1])}}let v3;try{v3=e[3](v0)}catch(x){e[4](x)}return {a:v3}}catch(v4){e[5](v4)}}
+    examples:
+      kept:
+        input: '{ a: ["a"] }'
+        output: "{ a: new Uint8Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 97]) }"
+      refused:
+        input: '{ a: ["x"] }'
+        error: "Failed at a[0]: Refinement failed"

@@ -67,6 +67,10 @@ import {
 } from "./primitives";
 
 export const parse = (input: Val): Val => {
+  // Op flag 16 holds while compiling a value bound, at any depth, for a target
+  // that takes a union whole.
+  const whole = input.g.o & 16;
+  for (let link: Internal | undefined = input.e; link !== U; link = link.to) if (link.flags & 65536) input.g.o |= 16;
   let result: Val = input;
   let appliedEncoderRef: Encoder | undefined = U;
   let loopCount = 0;
@@ -131,6 +135,7 @@ export const parse = (input: Val): Val => {
     }
   }
 
+  if (!whole) input.g.o &= ~16;
   return result;
 }
 
@@ -398,7 +403,6 @@ export const compileDecoder = (
   node?: OpNode
 ): (input: unknown) => unknown => {
   const input = B_operationArg(isLiteral(schema) ? unknown : schema, expected, flag);
-  for (let link: Internal | undefined = schema; link !== U; link = link.to) if (link.flags & 65536) input.g.o |= 16;
   // A nested compile (recursive.ts, the one caller with a node) answers with
   // its value, so it raises.
   const outcome = outcomeOf(input, flag, !!node);
