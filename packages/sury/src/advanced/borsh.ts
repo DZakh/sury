@@ -900,7 +900,13 @@ const planned = <T>(input: Val, build: () => T): T => {
 const isBytes = (schema: Internal): boolean =>
   schema.class === Uint8Array || (schema.class as Function).prototype instanceof Uint8Array;
 
-const holdsBytes = (schema: Internal): boolean | undefined => schema.anyOf?.some((member) => tagFlags[member.type]! & 8192 && isBytes(member));
+// A member converting to bytes is met from either end, depending on the
+// direction the union was reached in.
+const bytesEnd = (member: Internal): Internal | undefined => {
+  for (let link: Internal | undefined = member; link !== U; link = link.to) if (tagFlags[link.type]! & 8192 && isBytes(link)) return link;
+};
+
+const holdsBytes = (schema: Internal): boolean | undefined => schema.anyOf?.some((member) => bytesEnd(member) !== U);
 
 // What each schema linked to S.borsh is written from, so every operation of
 // it shares one plan and writer.
@@ -941,8 +947,9 @@ const borshDecoder = (input: Val): Val => {
   return output;
 };
 
+// Named from the side its bytes are on, whichever direction met them.
 const bytesBeside = (input: Val, schema: Internal, how: string): Val =>
-  B_invalidOperation(input, `S.borsh can't encode ${inputExpression(schema)}${how}. A Uint8Array beside S.borsh is the bytes themselves, so hold it in a struct or tuple`);
+  B_invalidOperation(input, `S.borsh can't encode ${schema.anyOf ? schema.anyOf.map((member) => inputExpression(bytesEnd(member) ?? member)).join(" | ") : inputExpression(schema)}${how}. A Uint8Array beside S.borsh is the bytes themselves, so hold it in a struct or tuple`);
 
 // Refusals that depend on what a recursive definition holds, so they run once
 // every definition the node reaches is planned, whichever was planned first.

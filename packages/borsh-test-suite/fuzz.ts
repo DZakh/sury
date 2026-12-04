@@ -12,6 +12,8 @@
 // - refused: a value with a refined string its refinement refuses is refused
 //   by every encode, S.borsh at the root or in a field
 // - nested: S.borsh in a field writes and reads what it does at the root
+// - chained: a link past the bytes, S.uint8Array then S.base64, meets the
+//   bytes themselves in both directions
 // - borsh-js writes the same bytes, and reads them back as the same value,
 //   for the shapes it spells (`js` in model.ts)
 
@@ -51,7 +53,9 @@ export const fuzz = (seed: number): number => {
       decode: (bytes: Uint8Array) => unknown,
       parse: (bytes: unknown) => unknown,
       nestedEncode: (value: unknown) => { a: Uint8Array },
-      nestedDecode: (value: unknown) => unknown;
+      nestedDecode: (value: unknown) => unknown,
+      chainedEncode: (value: unknown) => string,
+      chainedDecode: (text: string) => unknown;
     try {
       const schema = sury(s);
       encode = S.encodeOrThrow(schema, S.borsh) as (
@@ -65,6 +69,8 @@ export const fuzz = (seed: number): number => {
       const field = S.schema({ a: S.borsh.with(S.to, schema) });
       nestedEncode = S.encodeOrThrow(field) as (value: unknown) => { a: Uint8Array };
       nestedDecode = S.decodeOrThrow(field);
+      chainedEncode = S.encodeOrThrow(schema, S.borsh.with(S.to, S.uint8Array).with(S.to, S.base64)) as (value: unknown) => string;
+      chainedDecode = S.decodeOrThrow(S.base64.with(S.to, S.uint8Array).with(S.to, S.borsh), schema) as (text: string) => unknown;
     } catch (error) {
       failures.push(`${name}: compile threw ${String(error)}`);
       continue;
@@ -88,6 +94,13 @@ export const fuzz = (seed: number): number => {
         if (!isDeepStrictEqual(nestedDecode({ a: bytes }), { a: v })) fail(`S.borsh in a field read ${hex(bytes)} differently`);
       } catch (error) {
         fail(`S.borsh in a field threw ${String(error)}`);
+      }
+      try {
+        const text = chainedEncode(v);
+        if (text !== Buffer.from(bytes).toString("base64")) fail(`through S.base64 wrote ${text}, the bytes are ${hex(bytes)}`);
+        if (!isDeepStrictEqual(chainedDecode(text), v)) fail(`through S.base64 read ${text} differently`);
+      } catch (error) {
+        fail(`through S.base64 threw ${String(error)}`);
       }
       const bad = refuse(s, v);
       if (bad !== undefined) {
