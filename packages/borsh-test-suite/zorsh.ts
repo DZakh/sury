@@ -57,7 +57,6 @@ const types: [RegExp, string][] = [
   [/^BTreeSet<i128>/, "std::collections::BTreeSet<i128>"],
   [/^BTreeSet<u128>/, "std::collections::BTreeSet<u128>"],
   [/^BTreeMap<u16, String>/, "std::collections::BTreeMap<u16, String>"],
-  [/^HashMap/, "std::collections::BTreeMap<String, String>"],
   [/^(StorageDeposit|ExplicitEnum|SparseStatus|Status|Only|Shape|Transfer)\b/, "$1"],
   [/^(bytes)\b/, "Vec<u8>"],
   [/^(string|String)\b/, "String"],

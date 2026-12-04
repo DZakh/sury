@@ -3,7 +3,9 @@
 // as the Sury schema reads them.
 //
 // - zorsh: r-near/zorsh rust/borsh-oracle/tests/conformance.rs, checked there
-//   against borsh-rs 1.8.1 with de_strict_order (MIT).
+//   against borsh-rs 1.8.1 with de_strict_order (MIT). Diffed against the
+//   447 cases its own suite dumps when run: every byte case it has is here
+//   or under `unexpressed`.
 // - borsh-rs: near/borsh-rs borsh/tests/deserialization_errors/test_initial.rs
 //   (MIT or Apache-2.0).
 // - borsh-js: near/borsh-js borsh-ts/test/(de)serialize.test.js and
@@ -182,7 +184,8 @@ for (const [name, schema, hex] of [
   ["Shape Square truncated", shape, "01050000"],
   ["bytes length beyond input", () => S.tuple([S.uint8Array]) as Schema, "ffffffff"],
   ["Vec<u16> length beyond input", () => S.array(int("u16")) as Schema, "ffffffff"],
-  ["HashMap length beyond input", () => S.record(S.string) as Schema, "ffffffff"],
+  ["BTreeMap<u16, String> length beyond input", () => S.array(S.tuple([int("u16"), S.string])) as Schema, "ffffffff"],
+  ["BTreeSet<String> length beyond input", () => S.record(S.schema(null)) as Schema, "ffffffff"],
   ["bool trailing", () => S.boolean as Schema, "0100"],
   ["u8 1 trailing", () => int("u8"), "0100"],
   ["() trailing", () => S.schema(null) as Schema, "00"],
@@ -209,7 +212,6 @@ refused("zorsh", "Vec<()>", () => S.array(S.schema(null)) as Schema);
 refused("zorsh", "Vec<struct {}>", () => S.array(S.schema({})) as Schema);
 refused("zorsh", "Vec<[u8; 0]>", () => S.array(fixed(S.uint8Array as Schema, 0)) as Schema);
 refused("zorsh", "Vec<Vec<()>>", () => S.array(S.array(S.schema(null))) as Schema);
-rejectsBytes("zorsh", "Vec<Only> is not zero-sized", () => S.array(only()) as Schema, "01000000");
 
 // zorsh: canonical order, through `S.record` and the sorted lists sets are.
 golden("zorsh", "BTreeSet<String>", () => S.record(S.schema(null)) as Schema, { a: null, b: null }, "0200000001000000610100000062");
@@ -410,7 +412,8 @@ export default vectors;
 
 // What these suites test that a Sury schema can't spell, so nothing runs it.
 export const unexpressed: Record<string, string> = {
-  "zorsh Vec<Vec<()>> empty": "a list of zero-sized lists is refused as a type, where Rust refuses only a non-empty one",
+  "zorsh Vec<Vec<()>> empty, [Vec<()>; 0]": "a list of zero-sized lists is refused as a type, where Rust refuses only a non-empty one",
+  "zorsh Vec<Only>": "borsh-rs refuses a list of a fieldless one-variant enum, which takes no memory in Rust, though each item writes its tag byte; Sury reads its length back, so it writes the list",
   "zorsh BTreeMap<u16, String> unsorted, BTreeSet<i16> unsorted, BTreeSet<bool> duplicate": "a map or set with non-string keys is a sorted S.array, whose order a decode doesn't check",
   "borsh-rs NonZero*": "no schema refuses zero by its Borsh type; S.gt does it after the decode",
   "borsh-js map tests": "borsh-js writes maps in insertion order, which isn't canonical Borsh",
