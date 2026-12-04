@@ -32,9 +32,15 @@ S.decodeOrThrow(S.borsh, Transfer)(bytes);
 ```
 
 To get a single schema that parses bytes from `unknown`, use
-`S.borsh.with(S.to, Transfer)`. An encode hands back a view of an 8 KB buffer it
-reuses for the next messages, so a result kept for long keeps that buffer;
-`S.arrayBuffer` copies one out to a buffer of its own.
+`S.borsh.with(S.to, Transfer)`. Encoded bytes are views into one shared buffer,
+like a Node `Buffer`, so a result kept for long keeps that buffer, and
+transferring one to a worker detaches the others. To get an `ArrayBuffer` of its
+own, convert through `S.arrayBuffer`:
+
+```ts
+const own = S.encodeOrThrow(Transfer, S.borsh.with(S.to, S.arrayBuffer))({ nonce: 1n, receiver: "bob", amount: 5n });
+worker.postMessage(own, [own]);
+```
 
 ## Types
 
