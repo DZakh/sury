@@ -19,6 +19,6 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    creationError: "SuryError: S.borsh can't encode JSON. JSON has no Borsh layout; give the value a schema of its own"
+    creationError: "SuryError: Failed at v: S.borsh can't encode JSON. JSON has no Borsh layout; give the value a schema of its own"
   decode: eq-to-parse
   encode: eq-to-parse

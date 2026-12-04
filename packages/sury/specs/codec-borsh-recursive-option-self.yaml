@@ -18,6 +18,6 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    creationError: "SuryError: S.borsh can't encode A | undefined. Its Some can be undefined itself, which reads back as its None. Use S.nullable for one of the two levels"
+    creationError: "SuryError: Failed at x: S.borsh can't encode A | undefined. Its Some can be undefined itself, which reads back as its None. Use S.nullable for one of the two levels"
   decode: eq-to-parse
   encode: eq-to-parse

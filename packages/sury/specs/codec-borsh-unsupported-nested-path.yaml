@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.borsh.with(S.to, S.schema({ a: S.string, b: S.schema({ c: S.array(S.url) }) }))"
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ a: string; b: { c: URL[]; }; }"
+  instantiations: 6796
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: "Failed at b.c[]: Expected JSON, received URL"
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||a.a===b.a&&e[0](a.b.c,b.b.c)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { a: string; b: { c: URL[]; }; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Failed at b.c[]: S.borsh can't encode URL. Convert it with S.to to a type Borsh has, such as S.string or S.number"
+  decode: eq-to-parse
+  encode: eq-to-parse

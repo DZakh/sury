@@ -18,6 +18,6 @@ vs:
     _skip: todo(#…)
 operations:
   parse:
-    creationError: "SuryError: S.borsh can't encode Date"
+    creationError: "SuryError: S.borsh can't encode Date. Convert it with S.to to a type Borsh has, such as S.string or S.number"
   decode: eq-to-parse
   encode: eq-to-parse

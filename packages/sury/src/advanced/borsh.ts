@@ -43,6 +43,7 @@ import {
   B_fail,
   B_invalidOperation,
   B_let,
+  B_throw,
   B_next,
   B_refine,
   B_varWithoutAllocation,
@@ -193,7 +194,7 @@ const planOf = (schema: Internal): Plan => {
   const additional = schema.additionalItems;
   if (typeof type === "object") {
     if (tag === instanceTag) return leaf(schema, { k: 4, n: type.length });
-    const item = plan(additional as Internal);
+    const item = within("[]", () => plan(additional as Internal));
     return { node: { k: 6, item: item.node, n: type.length }, wire: wired(schema, [item], [additional as Internal], (mut) => (mut.additionalItems = item.wire)) };
   }
   if (isLiteral(schema)) {
@@ -220,10 +221,10 @@ const planOf = (schema: Internal): Plan => {
   if (tag === refTag) return { node: { k: 12, ref: schema }, wire: schema };
   if (tag === arrayTag) {
     if (typeof additional === "object") {
-      const item = plan(additional);
+      const item = within("[]", () => plan(additional));
       return { node: { k: 6, item: item.node, of: schema }, wire: wired(schema, [item], [additional], (mut) => (mut.additionalItems = item.wire)) };
     }
-    const items = schema.items!.map(plan);
+    const items = schema.items!.map((item, idx) => within(idx, () => plan(item)));
     return {
       node: { k: 7, items: items.map((item) => item.node) },
       wire: wired(schema, items, schema.items!, (mut) => (mut.items = items.map((item) => item.wire))),
@@ -232,12 +233,12 @@ const planOf = (schema: Internal): Plan => {
   if (tag === objectTag) {
     if (typeof additional === "object") {
       if (Object.keys(schema.properties!).length) fail(". A record with fixed keys has no Borsh type");
-      const value = plan(additional);
+      const value = within("[]", () => plan(additional));
       return { node: { k: 9, value: value.node }, wire: wired(schema, [value], [additional], (mut) => (mut.additionalItems = value.wire)) };
     }
     const keys = Object.keys(schema.properties!);
     const values = Object.values(schema.properties!);
-    const fields = values.map(plan);
+    const fields = values.map((value, idx) => within(keys[idx]!, () => plan(value)));
     return {
       node: { k: 8, keys, fields: fields.map((field) => field.node) },
       wire: wired(schema, fields, values, (mut) => {
@@ -292,7 +293,7 @@ const planOf = (schema: Internal): Plan => {
     const plans = anyOf.map(plan);
     return { node: { k: 11, members: plans.map((member) => member.node), tests: testsOf(anyOf, fail), tags, name: inputExpression(schema) }, wire: members(plans) };
   }
-  return fail("");
+  return fail(". Convert it with S.to to a type Borsh has, such as S.string or S.number");
 };
 
 const holdsNone = (node: Node, none: unknown, seen = new Set<Internal>()): boolean =>
@@ -822,14 +823,33 @@ const guarded = (input: Val, output: Val, code: string): string => {
   return `try{${code}}catch(x){${failure}}`;
 };
 
+// A refusal is thrown as its reason, and gathers on its way out the path to
+// the schema it names.
+type Refusal = { r: string; p: (string | number)[] };
+
+// An Option's or enum's member sits at no key of its own.
+const within = <T>(key: string | number | undefined, build: () => T): T => {
+  if (key === U) return build();
+  try {
+    return build();
+  } catch (reason) {
+    if (typeof reason === "string") throw { r: reason, p: [key] } satisfies Refusal;
+    if (refused(reason)) reason.p.unshift(key);
+    throw reason;
+  }
+};
+
+const refused = (reason: unknown): reason is Refusal => typeof (reason as Refusal | undefined)?.r === "string" && Array.isArray((reason as Refusal).p);
+
 // A definition is planned once its ref is followed, after the plan that
 // reached it, where a refusal inside it is thrown too.
 const planned = <T>(input: Val, build: () => T): T => {
   try {
     return build();
   } catch (reason) {
-    if (typeof reason !== "string") throw reason;
-    return B_invalidOperation(input, reason);
+    if (typeof reason === "string") return B_invalidOperation(input, reason);
+    if (!refused(reason)) throw reason;
+    return B_throw({ code: "invalid_operation", reason: reason.r, path: pathConcat(compilePath(input.path), reason.p) });
   }
 };
 
@@ -886,7 +906,7 @@ const refuse = (node: Node, seen = new Set<Internal>()): void => {
   if (node.k === 6 && node.of !== U && encodesToNothing(node.item)) throw `S.borsh can't encode ${inputExpression(node.of)}. Its items encode to no bytes, so its length can't be read back`;
   if (node.k === 10 && holdsNone(node.some, node.none)) throw `S.borsh can't encode ${inputExpression(node.of)}. Its Some can be ${String(node.none)} itself, which reads back as its None. Use S.nullable for one of the two levels`;
   if (node.k === 12) follow(node.ref, seen, true, (definition) => (refuse(definition, seen), true));
-  else children(node).forEach((child) => refuse(child, seen));
+  else children(node).forEach((child, idx) => within(node.k === 8 ? node.keys[idx]! : node.k === 7 ? idx : node.k === 6 || node.k === 9 ? "[]" : U, () => refuse(child, seen)));
 };
 
 const children = (node: Node): Node[] =>

@@ -18,6 +18,6 @@ vs:
     _skip: todo(#…)
 operations:
   parse:
-    creationError: "SuryError: S.borsh can't encode Symbol(x). A symbol or function has no Borsh form"
+    creationError: "SuryError: Failed at a: S.borsh can't encode Symbol(x). A symbol or function has no Borsh form"
   decode: eq-to-parse
   encode: eq-to-parse

@@ -23,6 +23,6 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    creationError: "SuryError: S.borsh can't encode X[]. Its items encode to no bytes, so its length can't be read back"
+    creationError: "SuryError: Failed at [0][][].v: S.borsh can't encode X[]. Its items encode to no bytes, so its length can't be read back"
   decode: eq-to-parse
   encode: eq-to-parse
