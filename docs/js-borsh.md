@@ -123,6 +123,15 @@ S.encodeOrThrow(S.union([S.schema({ a: S.string }), S.schema({ b: S.string })]),
 // told apart. Give each a literal, such as kind: "a", beside the value it holds
 ```
 
+A union inside a union is one enum, so `S.union([S.union(["a", "b"]), S.number])`
+has three variants. A nested Rust enum, such as `enum Outer { I(Inner), N(f64) }`,
+is a tuple holding it:
+
+```ts
+S.encodeOrThrow(S.union([S.tuple(["i", S.union(["a", "b"])]), S.number]), S.borsh)(["i", "b"]);
+// Uint8Array [0, 1]
+```
+
 An enum with explicit discriminants (`#[borsh(use_discriminant = true)]`) takes
 `"u8"`, and each member's number literal is its tag:
 

@@ -382,7 +382,10 @@ const testsOf = (members: Internal[], fail: (why: string) => never): MemberCondi
     shapes.forEach((other, otherIdx) => {
       if (otherIdx === idx || !overlaps(shape, other)) return;
       const told = Object.keys(shape.literals).filter((key) => key in other.literals && !same(other.literals[key], shape.literals[key]));
-      if (!told.length) fail(`. Members ${Math.min(idx, otherIdx)} and ${Math.max(idx, otherIdx)} can't be told apart. Give each a literal, such as kind: "a", beside the value it holds`);
+      if (!told.length) {
+        const literal = shape.kind === "literal" ? shape : other.kind === "literal" ? other : U;
+        fail(`. Members ${Math.min(idx, otherIdx)} and ${Math.max(idx, otherIdx)} can't be told apart. ${literal ? `${literalSource(literal.literal)} is one of the other's values, so hold one of them in an object with a literal beside it` : `Give each a literal, such as kind: "a", beside the value it holds`}`);
+      }
       keys.add(told[0]!);
     });
     if (shape.kind === "literal") return (x) => sameLiteral(x, shape.literal);
