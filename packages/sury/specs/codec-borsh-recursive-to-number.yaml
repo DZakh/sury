@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.schema({ t: S.recursive("T", (self) => S.schema({ v: S.int32, kids: S.array(self) })).with(S.to, S.number, { decode: (x: { v: number }) => x.v, encode: (v: number) => ({ v, kids: [] }) }) }))'
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ t: number; }"
+  instantiations: 8809
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ type: "object", properties: { t: { type: "number" } }, required: ["t"] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||a.t===b.t
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { t: number; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[7]||e[8](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}try{e[2](v0.t);}catch(v1){e[3](v1,["t"])}let v2;try{v2=e[4](v0.t)}catch(x){e[5](x)}typeof v2==="number"&&v2==v2||e[6](v2);return {t:v2}}catch(v3){e[9](v3)}}
+    examples:
+      three:
+        input: new Uint8Array([3, 0, 0, 0, 0, 0, 0, 0])
+        output: "{ t: 3 }"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}try{e[2](v0.t);}catch(v1){e[3](v1,["t"])}let v2;try{v2=e[4](v0.t)}catch(x){e[5](x)}typeof v2==="number"&&v2==v2||e[6](v2);return {t:v2}}catch(v3){e[7](v3)}}
+    examples:
+      three:
+        input: new Uint8Array([3, 0, 0, 0, 0, 0, 0, 0])
+        output: "{ t: 3 }"
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i.t)}catch(x){e[1](x)}let v1;try{v1=e[2](v0);}catch(v2){e[3](v2,["t"])}let v4={t:v1};let v3;try{v3=e[4](v4)}catch(x){e[5](x)}return v3}catch(v5){e[6](v5)}}
+    examples:
+      three:
+        input: "{ t: 3 }"
+        output: new Uint8Array([3, 0, 0, 0, 0, 0, 0, 0])

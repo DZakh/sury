@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: '(() => { let B: any; const A = S.recursive("A", (A) => S.schema({ v: S.int32.with(S.refine, (x) => x >= 0, { error: "A negative" }), b: S.optional(B = S.recursive("B", (B) => S.schema({ w: S.string, a: S.optional(A) }))) })); S.decodeOrThrow(S.borsh, A); return S.borsh.with(S.to, B as S.Schema<{ w: string; a?: { v: number; b?: unknown } }>) })()'
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ w: string; a?: { v: number; b?: unknown; } | undefined; }"
+  instantiations: 11055
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ $ref: "#/$defs/B", $defs: { B: { type: "object", properties: { w: { type: "string" }, a: { $ref: "#/$defs/A" } }, required: ["w"] }, A: { type: "object", properties: { v: { type: "integer", minimum: -2147483648, maximum: 2147483647 }, b: { $ref: "#/$defs/B" } }, required: ["v"] } } }'
+  fromOutputType: "{ w: string; a?: { v: number; b?: ... | undefined; } | undefined; }"
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare B. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[3]||e[4](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}e[2](v0);return v0}catch(v1){e[5](v1)}}
+    examples:
+      negative:
+        input: new Uint8Array([1, 0, 0, 0, 120, 1, 251, 255, 255, 255, 0])
+        error: "Failed at a.v: A negative"
+      positive:
+        input: new Uint8Array([1, 0, 0, 0, 120, 1, 5, 0, 0, 0, 0])
+        output: '{ w: "x", a: { v: 5, b: undefined } }'
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}e[2](v0);return v0}catch(v1){e[3](v1)}}
+    examples:
+      negative:
+        input: new Uint8Array([1, 0, 0, 0, 120, 1, 251, 255, 255, 255, 0])
+        error: "Failed at a.v: A negative"
+  encode:
+    expression: i=>{try{e[0](i);let v0;try{v0=e[1](i)}catch(x){e[2](x)}return v0}catch(v1){e[3](v1)}}
+    examples:
+      negative:
+        input: '{ w: "x", a: { v: -5 } }'
+        error: "Failed at a.v: A negative"

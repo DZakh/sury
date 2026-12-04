@@ -228,12 +228,7 @@ const planOf = (schema: Internal): Plan => {
   if (tag === stringTag) return leaf(schema, { k: 3 });
   if (tag === booleanTag) return leaf(schema, { k: 2 });
   if (tag === instanceTag && schema.class === Uint8Array) return leaf(schema, { k: 4 });
-  if (tag === refTag) {
-    // A ref met while its definition is planned is taken as untouched, which
-    // the definition's own plan settles.
-    const definition = schema.definition!();
-    return { node: { k: 12, ref: schema }, wire: planning.has(definition) || (schema.refiner === U && plan(definition).wire === definition) ? schema : unknown };
-  }
+  if (tag === refTag) return { node: { k: 12, ref: schema }, wire: schema };
   if (tag === arrayTag) {
     if (typeof additional === "object") {
       const item = plan(additional);
@@ -897,6 +892,20 @@ const borshDecoder = (input: Val): Val => {
 const bytesBeside = (input: Val, schema: Internal, how: string): Val =>
   B_invalidOperation(input, `S.borsh can't encode ${inputExpression(schema)}${how}. A Uint8Array beside S.borsh is the bytes themselves, so hold it in a struct or tuple`);
 
+const children = (node: Node): Node[] =>
+  node.k === 6 ? [node.item] : node.k === 7 ? node.items : node.k === 8 ? node.fields : node.k === 9 ? [node.value] : node.k === 10 ? [node.some] : node.k === 11 ? node.members : [];
+
+// Whether every recursive schema the node reaches, and its definition, has
+// nothing to check or convert.
+const settled = (node: Node, seen = new Set<Internal>()): boolean => {
+  if (node.k !== 12) return children(node).every((child) => settled(child, seen));
+  if (seen.has(node.ref)) return true;
+  seen.add(node.ref);
+  const definition = node.ref.definition!()!;
+  const { node: inner, wire } = plan(definition);
+  return untouched(node.ref, [], []) && wire === definition && settled(inner, seen);
+};
+
 const borshEncoder = (input: Val, target: Internal): Val => {
   if (tagFlags[target.type]! & 8192 && isBytes(target)) return target.borshType !== U ? bytesBeside(input, target, " with { length }") : input;
   // S.arrayBuffer copies the bytes out itself.
@@ -908,8 +917,9 @@ const borshEncoder = (input: Val, target: Internal): Val => {
   output.v = _var;
   output.cp = B_let(input.g, out) + guarded(input, output, `${out}=${B_embed(input, reader(node))}(${input.v()})`);
   // What the reader built for a schema with nothing to check or convert is
-  // already its output.
-  output.io = wire === target;
+  // already its output. A ref's wire is the ref itself, so its definitions
+  // are settled here, once every plan is done.
+  output.io = wire === target && settled(node);
   return output;
 };
 
