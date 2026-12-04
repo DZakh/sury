@@ -274,6 +274,11 @@ type UnionCase = {
   s: boolean;
 };
 
+// `r`, on the exit a union's case is compiled under: where a union kept whole
+// in that case sends its own refusal of the value, when that differs from
+// where every other failure in the case goes.
+type UnionExit = ((record?: Failure) => string | undefined) & { r?: UnionExit; k?: () => boolean };
+
 // Whether a stretch of emitted code can raise is read off `g.t` (see
 // `B_markThrow`) by bracketing the emission, not by inspecting the string it
 // produced: `e[N](…)` is the accessor for *every* embed, so a body holding
@@ -1092,7 +1097,11 @@ const unionEmit = (
   const wanted = !(g.o & 4096);
   // Where the union's own failure goes. A dispatch that may end up inside an
   // async function can't jump out of it, so it raises.
-  const outer = g.o & 1 && awaitAsync ? U : g.x;
+  const outer: UnionExit | undefined = g.o & 1 && awaitAsync ? U : g.x;
+  // A refusal that raises can't take the jump a case offers it: taking the
+  // offer back has that case catch the raise instead.
+  if (outer === U && (g.x as UnionExit | undefined)?.r) (g.x as UnionExit).r = U;
+  const refuse = outer?.r || outer;
   // The member failures the union's failure lists, named on first use.
   let failures = "";
   const failuresVar = (): string => (failures ||= B_varWithoutAllocation(g));
@@ -1128,7 +1137,7 @@ const unionEmit = (
   };
   // The union's failure, where the chain ends.
   const final = (): string => {
-    const jump = outer?.(unionFailure);
+    const jump = refuse?.(unionFailure);
     if (jump !== U) return g.j++, jump;
     B_markThrow(input);
     return `throw ${unionFailure()}`;
@@ -1157,7 +1166,7 @@ const unionEmit = (
     const nothingMore = B_embedPure(input, { t: settledTag, l: [] });
     g.y = () => (B_markThrow(input), `throw ${nothingMore}`);
   }
-  (fail as { k?: () => boolean }).k = () => collects && !recorded;
+  (fail as UnionExit).k = () => collects && !recorded;
   const collected = g.kj;
   const rethrow = (): string => (rethrowEmbed ||= B_embed(input, getOrRethrow));
   // What a case that raised does with the error it caught: records it where
@@ -1288,10 +1297,17 @@ const unionEmit = (
   // case terminal is trusted only while nothing has fallen through yet. Set for
   // the stretch that emits the case and put back by the function `enter`
   // answers, which names the label if anything left by it. A terminal case
-  // before that keeps the exit it found.
-  const enter = (falls: number): (() => string | undefined) => {
+  // before that keeps the exit it found, and with `refusalFalls` only a union
+  // kept whole in it leaves by the label, when it refuses the value.
+  const enter = (falls: number, refusalFalls?: boolean): (() => string | undefined) => {
     const x = g.x, label: { l?: string } = {};
     if (falls) g.x = jumpOut(label);
+    else if (refusalFalls) {
+      const exit: UnionExit = (error) => fail(error);
+      exit.k = (fail as UnionExit).k;
+      exit.r = jumpOut(label);
+      g.x = exit;
+    }
     return () => ((g.x = x), label.l);
   };
   // A case that hands over by recording what it found makes every later
@@ -1347,10 +1363,12 @@ const unionEmit = (
     target: Val,
     falls: number,
     // The group's exit already leaves to where this case's own block would.
-    inherit?: boolean
+    inherit?: boolean,
+    refusalFalls?: boolean
   ): UnionCase | undefined => {
     const mark = input.g.t, jumps = g.j, snap = recorded;
-    const leave = inherit ? () => U : enter(falls || +recorded);
+    const leave = inherit ? () => U : enter(falls || +recorded, refusalFalls);
+    const exit = g.x as UnionExit;
     const caseInput = B_scope(source);
     caseInput.u = true;
     caseInput.t = source.t;
@@ -1449,7 +1467,7 @@ const unionEmit = (
         (body !== "" && input.g.t !== mark ? 1 : 0) |
         (async && awaitAsync ? 2 : 0) |
         (g.j !== jumps ? 4 : 0) |
-        falls,
+        (refusalFalls && !exit.r ? 8 : falls),
       l: label,
       s: snap,
     };
@@ -1459,7 +1477,13 @@ const unionEmit = (
   for (let i = 0; i < plan.length; i++) {
     const group = plan[i]!;
     if (group.a.length === 1 && group.f & 16) {
-      const c = compile(group.a[0]!, input, input, (group.a[0]!.f | group.f) & 8);
+      // A union kept whole falls into the union's own failure as the last
+      // case only so that a value it refuses is refused by the whole union,
+      // as one no flat member takes is. Anything else that fails in it is as
+      // final as a flat member's failure, so it fails the way that one would
+      // (specs/union-nested-described-literal-mismatch.yaml).
+      const terminal = !recorded && i === plan.length - 1 && group.a[0]!.n.type === anyOfTag;
+      const c = compile(group.a[0]!, input, input, terminal ? 0 : (group.a[0]!.f | group.f) & 8, U, terminal);
       if (c !== U) {
         settle(c, cases);
         if (c.c === "" && c.b === "") break;
@@ -1583,6 +1607,8 @@ const unionEmit = (
   const asyncDispatch = cases.some((c) => c.f & 2);
   if (pure) {
     const fused = unionOr(cases);
+    // Every member refused the value: the union's own refusal.
+    g.x = refuse;
     output = B_refine(
       B_refine(output, output.s, [{ c: () => fused, f: failInvalidType }], expectedSchema)
     );
