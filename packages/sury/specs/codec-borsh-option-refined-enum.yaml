@@ -50,3 +50,8 @@ operations:
       low:
         input: '"low"'
         output: new Uint8Array([1, 0])
+      # FIXME: an encode trusts a union member's refinement, as S.protobuf and
+      # S.jsonString do, so "high" is written and its decode refuses it.
+      high:
+        input: '"high"'
+        output: new Uint8Array([1, 1])
