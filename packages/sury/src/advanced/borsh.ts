@@ -608,7 +608,10 @@ const reader = (node: Node): Reader =>
     // A view is kept for the input it was made for: decoding the same bytes
     // again, or a reused buffer, costs no allocation.
     const view = g.view ? "d=i===c&&d.byteLength===i.byteLength?d:new DataView((c=i).buffer,i.byteOffset,i.byteLength);" : "";
-    return `let b,p,n,d,h,c;${g.fns}return function(i){let ${["o", ...vars].join(",")};i instanceof Uint8Array||E("Uint8Array",i);b=i;p=0;n=i.length;h=0;${view}${code}p<n&&F("Not all bytes read");return o}`;
+    // Without a recursive definition to share them with, the cursor and the
+    // input are locals of the reader, which a closure slot is much slower than.
+    const shared = g.fns !== "";
+    return `let d,c${shared ? ",b,p,n,h" : ""};${g.fns}return function(i){let ${["o", ...vars, ...(shared ? [] : ["b", "p", "n"])].join(",")};i instanceof Uint8Array||E("Uint8Array",i);b=i;p=0;n=i.length;${shared ? "h=0;" : ""}${view}${code}p<n&&F("Not all bytes read");return o}`;
   });
 
 // Messages are written back to back into one slab and handed out as views of
@@ -779,8 +782,23 @@ const writeFrom = (g: Gen, node: Node, x: string, vars: string[], tested?: boole
     }
     case 10:
       return `${room(1)}if(${sameLiteral(x, node.none)})b[p++]=0;else{b[p++]=1;${writeFrom(g, node.some, x, vars)}}`;
-    case 11:
-      return `${node.members.map((member, idx) => `if(${node.tests[idx]!(x)}){${room(1)}b[p++]=${node.tags?.[idx] ?? idx};${writeFrom(g, member, x, vars, true)}}else `).join("")}E(${JSON.stringify(node.name)},${x});`;
+    case 11: {
+      // Object members are told apart inside one object test, rather than
+      // each spelling it again.
+      const object = isObject(x);
+      const tests = node.tests.map((test) => test(x));
+      const objects = tests.filter((test) => test.startsWith(object)).length > 1;
+      const fail = `E(${JSON.stringify(node.name)},${x});`;
+      const write = (idx: number, test: string) => `if(${test}){${room(1)}b[p++]=${node.tags?.[idx] ?? idx};${writeFrom(g, node.members[idx]!, x, vars, true)}}else `;
+      let inner = "";
+      const outer = tests.map((test, idx) => {
+        if (!objects || !test.startsWith(object)) return write(idx, test);
+        const first = !inner;
+        inner += write(idx, test.slice(object.length + 2));
+        return first ? "\0" : "";
+      });
+      return `${outer.join("").replace("\0", () => `if(${object}){${inner}${fail}}else `)}${fail}`;
+    }
     case 12:
       return `${refFn(g, node.ref, true)}(${x});`;
   }
@@ -794,9 +812,11 @@ const writer = (node: Node): Writer =>
     const vars: string[] = [];
     const code = writeFrom(g, node, "x", vars);
     // `p`, `b`, `d` and `h` are the cursor, buffer, its view and the nesting
-    // depth, shared with the functions of recursive definitions; a nested
-    // write saves them. Writing stops at the depth reading does.
-    return `let p,b,d,h;${g.fns}return function(x){let ${["_", ...vars].join(",")},t=s,q=p,c=b,a=d,k=h,o;if(s.busy||s.b.length-s.base<1024||s.b.length>8192)s.busy?s=N():Object.assign(s,N());s.busy=true;o=p=s.base;b=s.b;d=s.d;h=0;try{${code}s.base=p;return b.subarray(o,p)}finally{s.busy=false;s=t;p=q;b=c;d=a;h=k}}`;
+    // depth. Shared with the functions of recursive definitions, a nested
+    // write saves them; otherwise they are locals, which a closure slot is
+    // much slower than. Writing stops at the depth reading does.
+    const shared = g.fns !== "";
+    return `${shared ? `let p,b,d,h;${g.fns}` : ""}return function(x){let ${["_", ...vars].join(",")},t=s,o${shared ? ",q=p,c=b,a=d,k=h" : ",p,b,d"};if(s.busy||s.b.length-s.base<1024||s.b.length>8192)s.busy?s=N():Object.assign(s,N());s.busy=true;o=p=s.base;b=s.b;d=s.d;${shared ? "h=0;" : ""}try{${code}s.base=p;return b.subarray(o,p)}finally{s.busy=false;s=t${shared ? ";p=q;b=c;d=a;h=k" : ""}}}`;
   });
 
 const guarded = (input: Val, output: Val, code: string): string => {
