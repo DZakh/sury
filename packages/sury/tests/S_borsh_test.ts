@@ -1,9 +1,12 @@
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { expect, test } from "vitest";
 import * as S from "../index.mjs";
 
 // What a spec can't hold: what S.borshType accepts at the type level, and what
 // it refuses while the schema is built, since every other dimension of a spec
-// is read off the built schema and `spec new` refuses one that throws.
+// is read off the built schema and `spec new` refuses one that throws. Also
+// what a decode leaves reachable, which no output shows.
 test("S.borshType refuses a string or boolean schema at the type level", () => {
   S.int32.with(S.borshType, "u8");
   S.bigint.with(S.borshType, "u128");
@@ -57,4 +60,22 @@ test("S.borsh writes into S.arrayBuffer", () => {
   const buffer = S.encodeOrThrow({ x: 4 }, schema);
   expect(buffer).toBeInstanceOf(ArrayBuffer);
   expect([...new Uint8Array(buffer)]).toEqual([4]);
+});
+
+test("S.borsh keeps no input alive once a decode returns", async () => {
+  setFlagsFromString("--expose-gc");
+  const gc = runInNewContext("gc") as () => void;
+  const flat = S.decodeOrThrow(S.borsh, S.schema({ x: S.number, y: S.bigint.with(S.borshType, "u64") }));
+  const Tree = S.recursive("Tree", (self) => S.schema({ v: S.number, children: S.array(self) }));
+  const recursive = S.decodeOrThrow(S.borsh, Tree);
+  const buffers = (() => {
+    const flatBytes = new Uint8Array(16);
+    expect(flat(flatBytes)).toEqual({ x: 0, y: 0n });
+    const treeBytes = S.encodeOrThrow({ v: 1, children: [] }, Tree, S.borsh).slice();
+    expect(recursive(treeBytes)).toEqual({ v: 1, children: [] });
+    return [new WeakRef(flatBytes.buffer), new WeakRef(treeBytes.buffer)];
+  })();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  gc();
+  expect(buffers.map((buffer) => buffer.deref())).toEqual([undefined, undefined]);
 });

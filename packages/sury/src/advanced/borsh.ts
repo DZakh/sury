@@ -592,14 +592,15 @@ const reader = (node: Node): Reader =>
   compile(readers, node, readHelpers, (g) => {
     const vars: string[] = [];
     const code = readInto(g, node, "o", vars);
-    // A view is kept for the input it was made for: decoding the same bytes
-    // again, or a reused buffer, costs no allocation. None is made for no
-    // bytes, which every read refuses first and a detached buffer reports.
-    const view = g.view ? "n&&(d=i===c&&n===l?d:new DataView((c=i).buffer,i.byteOffset,l=n));" : "";
-    // Without a recursive definition to share them with, the cursor and the
-    // input are locals of the reader, which a closure slot is much slower than.
+    // None is made for no bytes, which every read refuses first and a
+    // detached buffer reports.
+    const view = g.view ? "n&&(d=new DataView(i.buffer,i.byteOffset,n));" : "";
+    // Without a recursive definition to share them with, the cursor, the view
+    // and the input are locals of the reader, which a closure slot is much
+    // slower than. Shared, they are let go once the decode ends, so the schema
+    // keeps no input alive.
     const shared = g.fns !== "";
-    return `let d,c,l${shared ? ",b,p,n,h" : ""};${g.fns}return function(i){let ${["o", ...vars, ...(shared ? [] : ["b", "p", "n"])].join(",")};i instanceof Uint8Array||E("Uint8Array",i);b=i;p=0;n=i.length;${shared ? "h=0;" : ""}${view}${code}p<n&&F("Not all bytes read");return o}`;
+    return `${shared ? "let d,b,p,n,h;" : ""}${g.fns}return function(i){let ${["o", ...vars, ...(shared ? [] : ["d", "b", "p", "n"])].join(",")};i instanceof Uint8Array||E("Uint8Array",i);b=i;p=0;n=i.length;${shared ? "h=0;" : ""}${shared ? "try{" : ""}${view}${code}p<n&&F("Not all bytes read");return o${shared ? "}finally{b=d=void 0}" : ""}}`;
   });
 
 // Messages are written back to back into one slab and handed out as views of

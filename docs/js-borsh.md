@@ -151,6 +151,15 @@ S.encodeOrThrow(S.nullable(S.string), S.borsh)("a");
 // Uint8Array [1, 1, 0, 0, 0, 97]
 ```
 
+`S.nullish(T)` is `Option<Option<T>>`, with `undefined` as the outer `None`:
+
+```ts
+S.encodeOrThrow(S.nullish(S.string), S.borsh)(undefined);
+// Uint8Array [0]
+S.encodeOrThrow(S.nullish(S.string), S.borsh)(null);
+// Uint8Array [1, 0]
+```
+
 ## Maps and sets
 
 `S.record` is a `HashMap<String, T>`. Keys are written in ascending order, and a

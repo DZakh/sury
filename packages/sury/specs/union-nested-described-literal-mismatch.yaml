@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.meta(S.union(["a", "b"]), { description: "d" }), S.boolean]).with(S.to, S.union([S.meta(S.union(["a", "c"]), { description: "d" }), S.boolean]))'
+  input: boolean | "a" | "b"
+  output: boolean | "a" | "c"
+  instantiations: 6244
+jsonSchema:
+  input: '{ anyOf: [{ type: "string", const: "a" }, { not: {} }, { type: "boolean" }] }'
+  fromInputType: boolean | "a"
+  output: '{ anyOf: [{ type: "string", const: "a" }, { not: {} }, { type: "boolean" }] }'
+  fromOutputType: boolean | "a"
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "string", enum: ["a"] }, { not: {} }, { type: "boolean" }] }'
+    output: '{ anyOf: [{ type: "string", enum: ["a"] }, { not: {} }, { type: "boolean" }] }'
+isEqual: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare \"a\" | \"b\" | boolean. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare \"a\" | \"c\" | boolean. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v0;for(;;){if(typeof i==="boolean")break;l1:{if(typeof i==="string"){for(;;){if(i==="a")break;if(i==="b"){for(;;){v0=[v0,e[0](i)];break l1}break}v0=[v0,e[1](i)];break l1}}else{v0=[v0,e[1](i)];break l1}break}throw e[2](i,v0)}return i}catch(v2){e[3](v2)}}
+    examples:
+      kept:
+        input: '"a"'
+        output: '"a"'
+      boolean:
+        input: "true"
+        output: "true"
+      # FIXME: the flat union fails as 'Expected "a" | "c", received "b"';
+      # the described group records its failure, so the header names the
+      # source type, which holds "b".
+      missing:
+        input: '"b"'
+        error: |-
+          Expected "a" | "b" | boolean, received "b"
+          - Expected "a" | "c", received "b"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v0;for(;;){if(typeof i==="boolean")break;l1:{if(typeof i==="string"){for(;;){if(i==="a")break;if(i==="c"){for(;;){v0=[v0,e[0](i)];break l1}break}v0=[v0,e[1](i)];break l1}}else{v0=[v0,e[1](i)];break l1}break}throw e[2](i,v0)}return i}catch(v2){e[3](v2)}}
+    examples:
+      kept:
+        input: '"a"'
+        output: '"a"'
+      missing:
+        input: '"c"'
+        error: |-
+          Expected "a" | "c" | boolean, received "c"
+          - Expected "a" | "b", received "c"
