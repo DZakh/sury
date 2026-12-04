@@ -18,13 +18,13 @@ vs:
     _skip: todo(#…)
 operations:
   parse:
-    expression: i=>{try{i instanceof e[2]||e[3](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1=(Object.hasOwn(v0,"__proto__")?v0["__proto__"]:void 0);return v0}catch(v2){e[4](v2)}}
+    expression: i=>{try{i instanceof e[2]||e[3](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[4](v1)}}
     examples:
       field:
         input: new Uint8Array([1, 1, 0, 0, 0, 117])
         output: '{ ["__proto__"]: { isAdmin: true }, name: "u" }'
   decode:
-    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1=(Object.hasOwn(v0,"__proto__")?v0["__proto__"]:void 0);return v0}catch(v2){e[2](v2)}}
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
     examples:
       field:
         input: new Uint8Array([1, 1, 0, 0, 0, 117])

@@ -228,7 +228,12 @@ const planOf = (schema: Internal): Plan => {
   if (tag === stringTag) return leaf(schema, { k: 3 });
   if (tag === booleanTag) return leaf(schema, { k: 2 });
   if (tag === instanceTag && schema.class === Uint8Array) return leaf(schema, { k: 4 });
-  if (tag === refTag) return { node: { k: 12, ref: schema }, wire: schema };
+  if (tag === refTag) {
+    // A ref met while its definition is planned is taken as untouched, which
+    // the definition's own plan settles.
+    const definition = schema.definition!();
+    return { node: { k: 12, ref: schema }, wire: planning.has(definition) || (schema.refiner === U && plan(definition).wire === definition) ? schema : unknown };
+  }
   if (tag === arrayTag) {
     if (typeof additional === "object") {
       const item = plan(additional);
@@ -902,6 +907,9 @@ const borshEncoder = (input: Val, target: Internal): Val => {
   const output = B_next(input, out, wire, target);
   output.v = _var;
   output.cp = B_let(input.g, out) + guarded(input, output, `${out}=${B_embed(input, reader(node))}(${input.v()})`);
+  // What the reader built for a schema with nothing to check or convert is
+  // already its output.
+  output.io = wire === target;
   return output;
 };
 
