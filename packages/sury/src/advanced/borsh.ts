@@ -370,10 +370,6 @@ const overlaps = (a: Shape, b: Shape): boolean =>
   : b.kind === "literal" ? overlaps(b, a)
   : family(a.kind) === family(b.kind) && (a.kind === b.kind || !a.kind.startsWith("tuple") || !b.kind.startsWith("tuple"));
 
-// A member is tested by its kind, then the literals that tell it from the
-// members it overlaps. Two members nothing tells apart would write as
-// whichever comes first, and the bytes of the other would read back as a
-// value that writes differently.
 // JSON.stringify spells -0 as 0, which would read as two equal values, and
 // generated code spells undefined as void 0.
 const spell = (value: unknown): string => (Object.is(value, -0) ? "-0" : value === U ? "undefined" : literalSource(value));
@@ -391,9 +387,15 @@ const apart = (a: Shape, b: Shape): string => {
   if (first !== U && second !== U) return `Their literals, ${placed(a, first)} and ${placed(b, second)}, are at different ${a.kind === "object" ? "keys" : "positions"}, so put both at one`;
   // A list or map holds no literal beside its items.
   if (a.kind === "array" || a.kind === "record" || b.kind === "array" || b.kind === "record") return "Hold one of them in an object with a literal beside it";
-  return `Give each a literal, such as kind: "a", beside the value it holds`;
+  const held = first ?? second;
+  if (held !== U) return `Give the other its own literal at ${held}`;
+  return a.kind === "object" ? `Give each a literal, such as kind: "a", beside the value it holds` : `Give each a literal at one position, such as "a" at 0`;
 };
 
+// A member is tested by its kind, then the literals that tell it from the
+// members it overlaps. Two members nothing tells apart would write as
+// whichever comes first, and the bytes of the other would read back as a
+// value that writes differently.
 const testsOf = (members: Internal[], fail: (why: string) => never): MemberCondition[] => {
   const shapes = members.map(shapeOf);
   return shapes.map((shape, idx) => {
