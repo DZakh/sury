@@ -38,6 +38,9 @@ operations:
       subnormal:
         input: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])
         output: "{ single: 1.401298464324817e-45, double: 5e-324 }"
+      detached:
+        input: (() => { const u = new Uint8Array(12); u.buffer.transfer(); return u })()
+        error: "Failed at single: Unexpected length of input"
   decode:
     expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
     examples:
@@ -59,6 +62,9 @@ operations:
       subnormal:
         input: new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])
         output: "{ single: 1.401298464324817e-45, double: 5e-324 }"
+      detached:
+        input: (() => { const u = new Uint8Array(12); u.buffer.transfer(); return u })()
+        error: "Failed at single: Unexpected length of input"
   encode:
     expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
     examples:

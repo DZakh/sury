@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union(["unit", S.schema({ type: "a", n: S.number.with(S.borshType, "u8") }), S.tuple(["t", S.number.with(S.borshType, "u8")]), S.schema({ type: "b" })]).with(S.to, S.borsh)'
+  input: '"unit" | { type: "a"; n: number; } | ["t", number] | { type: "b"; }'
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 8929
+jsonSchema:
+  input: '{ anyOf: [{ type: "string", const: "unit" }, { type: "object", properties: { type: { type: "string", const: "a" }, n: { type: "number" } }, required: ["type", "n"] }, { type: "array", minItems: 2, maxItems: 2, items: [{ type: "string", const: "t" }, { type: "number" }] }, { type: "object", properties: { type: { type: "string", const: "b" } }, required: ["type"] }] }'
+  output: Expected JSON, received Uint8Array
+  draft-2020-12:
+    input: '{ anyOf: [{ type: "string", const: "unit" }, { type: "object", properties: { type: { type: "string", const: "a" }, n: { type: "number" } }, required: ["type", "n"] }, { type: "array", minItems: 2, maxItems: 2, prefixItems: [{ type: "string", const: "t" }, { type: "number" }] }, { type: "object", properties: { type: { type: "string", const: "b" } }, required: ["type"] }], $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "string", enum: ["unit"] }, { type: "object", properties: { type: { type: "string", enum: ["a"] }, n: { type: "number" } }, required: ["type", "n"] }, { type: "array", minItems: 2, maxItems: 2, items: { anyOf: [{ type: "string", enum: ["t"] }, { type: "number" }] } }, { type: "object", properties: { type: { type: "string", enum: ["b"] } }, required: ["type"] }] }'
+    fromInputType: '"unit" | { type: "a"; n: number; } | [number | "t", number | "t"] | { type: "b"; }'
+isEqual:
+  input: (a,b)=>a===b||(a==="unit"?b==="unit":a.type==="a"?b.type==="a"&&a.n===b.n:Array.isArray(a)?Array.isArray(b)&&a[1]===b[1]:b.type==="b")
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare \"unit\" | { type: \"a\"; n: number; } | [\"t\", number] | { type: \"b\"; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="unit")break;if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.type==="a"){let v0=i.n;typeof v0==="number"&&v0==v0||e[0](v0);i={type:i.type,n:v0};break}if(i.type==="b"){i={type:i.type};break}throw e[1](i)}break}if(Array.isArray(i)&&i.length===2&&i[0]==="t"){let v1=i[1];typeof v1==="number"&&v1==v1||e[2](v1);break}throw e[1](i)}let v2;try{v2=e[3](i)}catch(x){e[4](x)}return v2}catch(v3){e[5](v3)}}
+    examples:
+      unit:
+        input: '"unit"'
+        output: new Uint8Array([0])
+      a:
+        input: '{ type: "a", n: 1 }'
+        output: new Uint8Array([1, 1])
+      tuple:
+        input: '["t", 2]'
+        output: new Uint8Array([2, 2])
+      b:
+        input: '{ type: "b" }'
+        output: new Uint8Array([3])
+      unknown:
+        input: '{ type: "z" }'
+        error: 'Expected "unit" | { type: "a"; n: number; } | ["t", number] | { type: "b"; }, received { type: "z"; }'
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      unit:
+        input: '"unit"'
+        output: new Uint8Array([0])
+      a:
+        input: '{ type: "a", n: 1 }'
+        output: new Uint8Array([1, 1])
+      tuple:
+        input: '["t", 2]'
+        output: new Uint8Array([2, 2])
+      b:
+        input: '{ type: "b" }'
+        output: new Uint8Array([3])
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      unit:
+        input: new Uint8Array([0])
+        output: '"unit"'
+      a:
+        input: new Uint8Array([1, 1])
+        output: '{ type: "a", n: 1 }'
+      tuple:
+        input: new Uint8Array([2, 2])
+        output: '["t", 2]'
+      b:
+        input: new Uint8Array([3])
+        output: '{ type: "b" }'
+      unknown-tag:
+        input: new Uint8Array([4])
+        error: "Unexpected variant tag: 4"

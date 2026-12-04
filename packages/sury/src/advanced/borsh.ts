@@ -606,12 +606,13 @@ const reader = (node: Node): Reader =>
     const vars: string[] = [];
     const code = readInto(g, node, "o", vars);
     // A view is kept for the input it was made for: decoding the same bytes
-    // again, or a reused buffer, costs no allocation.
-    const view = g.view ? "d=i===c&&d.byteLength===i.byteLength?d:new DataView((c=i).buffer,i.byteOffset,i.byteLength);" : "";
+    // again, or a reused buffer, costs no allocation. None is made for no
+    // bytes, which every read refuses first and a detached buffer reports.
+    const view = g.view ? "n&&(d=i===c&&n===l?d:new DataView((c=i).buffer,i.byteOffset,l=n));" : "";
     // Without a recursive definition to share them with, the cursor and the
     // input are locals of the reader, which a closure slot is much slower than.
     const shared = g.fns !== "";
-    return `let d,c${shared ? ",b,p,n,h" : ""};${g.fns}return function(i){let ${["o", ...vars, ...(shared ? [] : ["b", "p", "n"])].join(",")};i instanceof Uint8Array||E("Uint8Array",i);b=i;p=0;n=i.length;${shared ? "h=0;" : ""}${view}${code}p<n&&F("Not all bytes read");return o}`;
+    return `let d,c,l${shared ? ",b,p,n,h" : ""};${g.fns}return function(i){let ${["o", ...vars, ...(shared ? [] : ["b", "p", "n"])].join(",")};i instanceof Uint8Array||E("Uint8Array",i);b=i;p=0;n=i.length;${shared ? "h=0;" : ""}${view}${code}p<n&&F("Not all bytes read");return o}`;
   });
 
 // Messages are written back to back into one slab and handed out as views of
@@ -788,7 +789,7 @@ const writeFrom = (g: Gen, node: Node, x: string, vars: string[], tested?: boole
       const object = isObject(x);
       const tests = node.tests.map((test) => test(x));
       const objects = tests.filter((test) => test.startsWith(object)).length > 1;
-      const fail = `E(${JSON.stringify(node.name)},${x});`;
+      const otherwise = `E(${JSON.stringify(node.name)},${x});`;
       const write = (idx: number, test: string) => `if(${test}){${room(1)}b[p++]=${node.tags?.[idx] ?? idx};${writeFrom(g, node.members[idx]!, x, vars, true)}}else `;
       let inner = "";
       const outer = tests.map((test, idx) => {
@@ -797,7 +798,7 @@ const writeFrom = (g: Gen, node: Node, x: string, vars: string[], tested?: boole
         inner += write(idx, test.slice(object.length + 2));
         return first ? "\0" : "";
       });
-      return `${outer.join("").replace("\0", () => `if(${object}){${inner}${fail}}else `)}${fail}`;
+      return `${outer.join("").replace("\0", () => `if(${object}){${inner}${otherwise}}else `)}${otherwise}`;
     }
     case 12:
       return `${refFn(g, node.ref, true)}(${x});`;
