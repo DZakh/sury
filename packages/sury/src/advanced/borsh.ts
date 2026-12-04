@@ -771,8 +771,13 @@ const writeFrom = (g: Gen, node: Node, x: string, vars: string[], tested?: strin
       const unsafe = !node.big && Math.abs(node.w) === 64;
       const [min, max] = unsafe ? intRange(node.w, true).map((bound) => bound.slice(0, -1)) : intRange(node.w, node.big);
       // Literals were held to the range when planned.
+      const name = `${node.w < 0 ? "i" : "u"}${Math.abs(node.w)}`;
       const check = node.values ? `${node.values.map((value) => sameLiteral(x, value)).join("||")}||E(${JSON.stringify(node.name)},${x});`
-        : `(${node.big ? `typeof ${x}!=="bigint"||${x}<${min}||${x}>${max}` : `typeof ${x}!=="number"||!(${x}%1===0&&${x}>=${min}&&${x}<=${max})`})&&E("${node.w < 0 ? "i" : "u"}${Math.abs(node.w)}",${x});${unsafe ? `Number.isSafeInteger(${x})||E("a safe integer",${x});` : ""}`;
+        : unsafe
+          ? // Number.isSafeInteger holds the type's range too; which it failed
+            // is told only on the way out.
+            `(typeof ${x}!=="number"||!(Number.isSafeInteger(${x})${node.w < 0 ? "" : `&&${x}>=0`}))&&E(typeof ${x}==="number"&&${x}%1===0&&${x}>=${min}&&${x}<=${max}?"a safe integer":"${name}",${x});`
+          : `(${node.big ? `typeof ${x}!=="bigint"||${x}<${min}||${x}>${max}` : `typeof ${x}!=="number"||!(${x}%1===0&&${x}>=${min}&&${x}<=${max})`})&&E("${name}",${x});`;
       return `${check}${writeInt(node.w, node.big, x, node.big || Math.abs(node.w) < 64 ? U : local(g, vars))}`;
     }
     case 1:

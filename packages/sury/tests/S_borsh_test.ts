@@ -90,9 +90,10 @@ test("S.borsh copies bytes out of a Buffer input", () => {
 });
 
 // The writer is built at runtime, so no spec snapshot shows its body.
+const writerOf = (encode: unknown): string =>
+  String((encode as { embedded: unknown[] }).embedded.find((fn) => typeof fn === "function" && String(fn).includes("b[p++]")));
+
 test("S.borsh writes an enum member without checking again what its test compared", () => {
-  const writerOf = (encode: unknown): string =>
-    String((encode as { embedded: unknown[] }).embedded.find((fn) => typeof fn === "function" && String(fn).includes("b[p++]")));
   const shapes = writerOf(S.encodeOrThrow(S.union([S.tuple(["circle", S.number]), S.tuple(["square", S.number])]), S.borsh));
   expect(shapes).not.toContain('E("tuple of 2"');
   expect(shapes).not.toContain('"circle"||E');
@@ -101,4 +102,13 @@ test("S.borsh writes an enum member without checking again what its test compare
   expect(actions).not.toContain('"a"||E');
   // A literal the test didn't compare still refuses another value.
   expect(() => S.encodeOrThrow(S.union([S.schema({ kind: "a", v: "x" }), S.schema({ kind: "b" })]), S.borsh)({ kind: "a", v: "y" } as never)).toThrow('Failed at v: Expected "x", received "y"');
+});
+
+test("S.borsh checks a 64-bit number once", () => {
+  for (const type of ["u64", "i64"] as const) {
+    const encode = S.encodeOrThrow(S.integer.with(S.borshType, type), S.borsh);
+    expect(writerOf(encode).match(/\bE\(/g)).toHaveLength(1);
+    expect(() => encode(1.5)).toThrow(`Expected ${type}, received 1.5`);
+    expect(() => encode(2 ** 53)).toThrow("Expected a safe integer, received 9007199254740992");
+  }
 });
