@@ -240,17 +240,19 @@ const unionTraits = (schema: Internal): number => {
 
 // Typed decode/encode may skip validation and refinement, but never a value
 // transformation. Refs stay conservative so this walk terminates on cycles.
-const unionIsNoop = (schema: Internal): boolean => {
-  if (schema.to !== U || schema.parser !== U || tagFlags[schema.type]! & 512) {
+// `refines`: a refinement counts too, for a target that takes the union whole
+// and so runs none of its members' checks itself.
+const unionIsNoop = (schema: Internal, refines?: boolean): boolean => {
+  if (schema.to !== U || schema.parser !== U || tagFlags[schema.type]! & 512 || (refines && (schema.refiner !== U || schema.inputRefiner !== U))) {
     return false;
   }
   const fields = (schema.anyOf || schema.items || schema.properties) as
     | Record<string, Internal>
     | undefined;
   for (const key in fields) {
-    if (!unionIsNoop(fields[key]!)) return false;
+    if (!unionIsNoop(fields[key]!, refines)) return false;
   }
-  return typeof schema.additionalItems !== "object" || unionIsNoop(schema.additionalItems);
+  return typeof schema.additionalItems !== "object" || unionIsNoop(schema.additionalItems, refines);
 };
 
 // ── Emission ─────────────────────────────────────────────────────────────────
@@ -1640,11 +1642,12 @@ export const unionDecoder: Builder = (input: Val) => {
   const toPerCase =
     self.parser === U && self.to !== U && self.to.noValidation !== true && !(self.to.flags & 65536) ? self.to : U;
   let variants = self.anyOf!;
+  const whole = self.to !== U && !!(self.to.flags & 65536);
 
   if (
     // Already validated against this exact schema.
     (input.io! && input.e === input.s) ||
-    (input.s === self && toPerCase === U && variants.every(unionIsNoop)) ||
+    (input.s === self && toPerCase === U && variants.every((variant) => unionIsNoop(variant, whole))) ||
     (input.s.type === anyOfTag &&
       toPerCase === U &&
       input.s.anyOf!.every((inS, idx) => {
@@ -1656,7 +1659,8 @@ export const unionDecoder: Builder = (input: Val) => {
           inS.type === s.type &&
           unionLiteralEqual(inS.const, s.const) &&
           inS.to === U &&
-          s.to === U
+          s.to === U &&
+          !(whole && (s.refiner !== U || s.inputRefiner !== U))
         );
       }))
   ) {

@@ -42,7 +42,7 @@ operations:
         input: new Uint8Array([1, 1])
         error: Refinement failed
   encode:
-    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    expression: i=>{try{for(;;){if(typeof i==="string"&&(i==="low"||i==="high")){e[0](i)||e[1](i);break}if(i===void 0)break;throw e[2](i)}let v0;try{v0=e[3](i)}catch(x){e[4](x)}return v0}catch(v1){e[5](v1)}}
     examples:
       none:
         input: undefined
@@ -50,8 +50,6 @@ operations:
       low:
         input: '"low"'
         output: new Uint8Array([1, 0])
-      # FIXME: an encode trusts a union member's refinement, as S.protobuf and
-      # S.jsonString do, so "high" is written and its decode refuses it.
       high:
         input: '"high"'
-        output: new Uint8Array([1, 1])
+        error: Refinement failed
