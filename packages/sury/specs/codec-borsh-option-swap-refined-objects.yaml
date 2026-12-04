@@ -18,7 +18,7 @@ vs:
     _skip: todo(#…)
 operations:
   parse:
-    expression: i=>{try{i instanceof e[11]||e[12](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v3;for(;;){if(v0===null){v0=void 0;break}l4:{if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind==="a"){let v1={kind:v0.kind};e[2](v1)||e[5](v1);v1={kind:v0.kind};e[3](v1)||e[4](v1);v0=v1;break}if(v0.kind==="b"){let v2={kind:v0.kind};e[2](v2)||e[8](v2);v2={kind:v0.kind};e[6](v2)||e[7](v2);v0=v2;break}v3=[v3,e[9](v0)];break l4}}else{v3=[v3,e[9](v0)];break l4}break}throw e[10](v0,v3)}return v0}catch(v5){e[13](v5)}}
+    expression: i=>{try{i instanceof e[11]||e[12](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v3;for(;;){if(v0===null){v0=void 0;break}l4:{if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind==="a"){let v1={kind:v0.kind};e[2](v1)||e[5](v1);e[3](v1)||e[4](v1);v0=v1;break}if(v0.kind==="b"){let v2={kind:v0.kind};e[2](v2)||e[8](v2);e[6](v2)||e[7](v2);v0=v2;break}v3=[v3,e[9](v0)];break l4}}else{v3=[v3,e[9](v0)];break l4}break}throw e[10](v0,v3)}return v0}catch(v5){e[13](v5)}}
     examples:
       none:
         input: new Uint8Array([0])
@@ -27,7 +27,7 @@ operations:
         input: new Uint8Array([1, 1])
         output: '{ kind: "b" }'
   decode:
-    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v3;for(;;){if(v0===null){v0=void 0;break}l4:{if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind==="a"){let v1={kind:v0.kind};e[2](v1)||e[5](v1);v1={kind:v0.kind};e[3](v1)||e[4](v1);v0=v1;break}if(v0.kind==="b"){let v2={kind:v0.kind};e[2](v2)||e[8](v2);v2={kind:v0.kind};e[6](v2)||e[7](v2);v0=v2;break}v3=[v3,e[9](v0)];break l4}}else{v3=[v3,e[9](v0)];break l4}break}throw e[10](v0,v3)}return v0}catch(v5){e[11](v5)}}
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v3;for(;;){if(v0===null){v0=void 0;break}l4:{if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind==="a"){let v1={kind:v0.kind};e[2](v1)||e[5](v1);e[3](v1)||e[4](v1);v0=v1;break}if(v0.kind==="b"){let v2={kind:v0.kind};e[2](v2)||e[8](v2);e[6](v2)||e[7](v2);v0=v2;break}v3=[v3,e[9](v0)];break l4}}else{v3=[v3,e[9](v0)];break l4}break}throw e[10](v0,v3)}return v0}catch(v5){e[11](v5)}}
     examples:
       none:
         input: new Uint8Array([0])
@@ -36,7 +36,7 @@ operations:
         input: new Uint8Array([1, 1])
         output: '{ kind: "b" }'
   encode:
-    expression: i=>{try{let v4;for(;;){if(i===void 0){let v0=null;let v1;try{v1=e[0](v0)}catch(x){e[1](x)}i=v1;break}l5:{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.kind==="a"){if(!(e[2](i))){v4=[v4,e[7],i];break l5}let v2={kind:i.kind};if(!(e[3](v2))){v4=[v4,e[6],v2];break l5}let v3;try{v3=e[4](v2)}catch(x){{v4=[v4,e[5],x];break l5}}v2=v3;i=v2;break}if(i.kind==="b"){if(!(e[2](i))){v4=[v4,e[12],i];break l5}let v6={kind:i.kind};if(!(e[8](v6))){v4=[v4,e[11],v6];break l5}let v7;try{v7=e[9](v6)}catch(x){{v4=[v4,e[10],x];break l5}}v6=v7;i=v6;break}v4=[v4,e[13](i)];break l5}}else{v4=[v4,e[13](i)];break l5}break}catch(x){v4=[v4,e[14](x)]}}throw e[15](i,v4)}return i}catch(v8){e[16](v8)}}
+    expression: i=>{try{let v6;for(;;){if(i===void 0){let v0=null;let v1;try{v1=e[0](v0)}catch(x){e[1](x)}i=v1;break}l7:{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.kind==="a"){e[2](i)||e[7](i);let v2={kind:i.kind};e[3](v2)||e[6](v2);let v3;try{v3=e[4](v2)}catch(x){e[5](x)}v2=v3;i=v2;break}if(i.kind==="b"){e[2](i)||e[12](i);let v4={kind:i.kind};e[8](v4)||e[11](v4);let v5;try{v5=e[9](v4)}catch(x){e[10](x)}v4=v5;i=v4;break}v6=[v6,e[13](i)];break l7}}else{v6=[v6,e[13](i)];break l7}break}throw e[14](i,v6)}return i}catch(v8){e[15](v8)}}
     examples:
       none:
         input: undefined
