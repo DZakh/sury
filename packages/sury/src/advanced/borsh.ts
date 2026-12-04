@@ -113,7 +113,7 @@ type Node =
   | { k: 5; v: unknown } // unit: a literal, zero bytes
   | { k: 6; item: Node; n?: number; of?: Internal } // Vec<T> or [T; N], `of` the schema of a Vec
   | { k: 7; items: Node[] } // tuple
-  | { k: 8; keys: string[]; fields: Node[] } // struct
+  | { k: 8; keys: string[]; fields: Node[]; of: Internal } // struct
   | { k: 9; value: Node } // HashMap<String, V>
   | { k: 10; some: Node; none: unknown; of: Internal } // Option<T>
   | { k: 11; members: Node[]; tests: MemberCondition[]; tags: number[] | undefined; name: string } // enum
@@ -239,13 +239,8 @@ const planOf = (schema: Internal): Plan => {
     const keys = Object.keys(schema.properties!);
     const values = Object.values(schema.properties!);
     const fields = values.map((value, idx) => within(keys[idx]!, () => plan(value)));
-    // An array index is listed before the other keys, whatever order they were
-    // written in. Beside fields that write nothing, the order is moot.
-    const written = keys.filter((_, idx) => fields[idx]!.node.k !== 5);
-    const index = written.find((key) => /^(0|[1-9]\d*)$/.test(key) && +key < 4294967295);
-    if (index !== U && written.length > 1) fail(`. Its key "${index}" is an integer, which JavaScript puts before the others whatever order they're written in. Use S.tuple, or a key that isn't a number`);
     return {
-      node: { k: 8, keys, fields: fields.map((field) => field.node) },
+      node: { k: 8, keys, fields: fields.map((field) => field.node), of: schema },
       wire: wired(schema, fields, values, (mut) => {
         mut.properties = Object.create(null);
         keys.forEach((key, idx) => (mut.properties![key] = fields[idx]!.wire));
@@ -911,6 +906,13 @@ const bytesBeside = (input: Val, schema: Internal, how: string): Val =>
 // every definition the node reaches is planned, whichever was planned first.
 const refuse = (node: Node, seen = new Set<Internal>()): void => {
   if (node.k === 6 && node.of !== U && encodesToNothing(node.item)) throw `S.borsh can't encode ${inputExpression(node.of)}. Its items encode to no bytes, so its length can't be read back`;
+  if (node.k === 8) {
+    // An array index is listed before the other keys, whatever order they were
+    // written in. Beside fields that write nothing, the order is moot.
+    const written = node.keys.filter((_, idx) => !encodesToNothing(node.fields[idx]!));
+    const index = written.find((key) => /^(0|[1-9]\d*)$/.test(key) && +key < 4294967295);
+    if (index !== U && written.length > 1) throw `S.borsh can't encode ${inputExpression(node.of)}. Its key "${index}" is an integer, which JavaScript puts before the others whatever order they're written in. Use S.tuple, or a key that isn't a number`;
+  }
   if (node.k === 10 && holdsNone(node.some, node.none)) throw `S.borsh can't encode ${inputExpression(node.of)}. Its Some can be ${String(node.none)} itself, which reads back as its None. Use S.nullable for one of the two levels`;
   if (node.k === 12) follow(node.ref, seen, true, (definition) => (refuse(definition, seen), true));
   else children(node).forEach((child, idx) => within(node.k === 8 ? node.keys[idx]! : node.k === 7 ? idx : node.k === 6 || node.k === 9 ? "[]" : U, () => refuse(child, seen)));

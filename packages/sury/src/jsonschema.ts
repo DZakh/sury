@@ -588,7 +588,10 @@ const internalToJSONSchemaBase = (
       if (schema.maxItems !== U || typeof additionalItems !== "object") {
         jsonSchema.maxItems = schema.maxItems ?? itemsNumber;
       }
-      if (target === draft202012) jsonSchema.prefixItems = itemDefinitions;
+      // An empty `items` array, or `anyOf`, is no valid schema in any dialect:
+      // `maxItems` already says there are none.
+      if (!itemsNumber);
+      else if (target === draft202012) jsonSchema.prefixItems = itemDefinitions;
       else jsonSchema.items = target === openApi30 ? { anyOf: itemDefinitions } : itemDefinitions;
       if (typeof additionalItems === "object") {
         const rest: JSONSchemaDefinition =
