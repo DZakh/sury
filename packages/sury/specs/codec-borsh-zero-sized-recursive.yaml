@@ -3,7 +3,7 @@ ts:
   schema: 'S.borsh.with(S.to, S.array(S.recursive("L", (self) => S.schema({ next: S.array(self).with(S.borshType, { length: 0 }) }))))'
   input: Uint8Array<ArrayBufferLike>
   output: unknown[]
-  instantiations: 7995
+  instantiations: 8233
 jsonSchema:
   input: Expected JSON, received Uint8Array
   output: '{ items: { $ref: "#/$defs/L" }, type: "array", $defs: { L: { type: "object", properties: { next: { items: { $ref: "#/$defs/L" }, type: "array" } }, required: ["next"] } } }'

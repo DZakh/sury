@@ -49,3 +49,10 @@ test("S.dict is a HashMap written in ascending key order", t => {
   t->Assert.deepEqual(bytes, Uint8Array.fromArray([2, 0, 0, 0, 1, 0, 0, 0, 97, 2, 1, 0, 0, 0, 98, 1]))
   t->Assert.deepEqual(bytes->S.convertOrThrow(~from=S.borsh, ~to=schema), dict{"a": 2, "b": 1})
 })
+
+test("Option<Option<T>> is S.option(S.nullAsOption(T))", t => {
+  let schema = S.option(S.nullAsOption(S.string))
+  let bytes = Some(None)->S.convertOrThrow(~from=schema, ~to=S.borsh)
+  t->Assert.deepEqual(bytes, Uint8Array.fromArray([1, 0]))
+  t->Assert.deepEqual(bytes->S.convertOrThrow(~from=S.borsh, ~to=schema), Some(None))
+})

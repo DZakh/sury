@@ -55,6 +55,8 @@ bytes->S.convertOrThrow(~from=S.borsh, ~to=txSchema)
   dict{"b": 1, "a": 2}->S.convertOrThrow(~from=S.dict(S.int->S.borshType(#u8)), ~to=S.borsh)
   // [2, 0, 0, 0, 1, 0, 0, 0, 97, 2, 1, 0, 0, 0, 98, 1]
   ```
+- `Option<Option<T>>` is `S.option(S.nullAsOption(T))`. `S.option(S.option(T))`
+  writes `Some(None)` as `[0]`, which reads back as `None`.
 - `#u8` on a union of objects makes the number literal each holds its tag, as
   `#[borsh(use_discriminant = true)]` writes it.
 

@@ -753,7 +753,7 @@ export type BorshType =
   | "i128"
   | "f32"
   | "f64"
-  | { length: number };
+  | { readonly length: number; readonly [Symbol.iterator]?: never };
 
 /**
  * The Borsh type a schema encodes as: an integer or float width for a number,

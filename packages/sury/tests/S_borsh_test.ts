@@ -15,6 +15,12 @@ test("S.borshType refuses a string or boolean schema at the type level", () => {
   () => S.string.with(S.borshType, "u8");
   // @ts-expect-error a boolean has no Borsh width
   () => S.borshType(S.boolean, "u8");
+  // @ts-expect-error no such type
+  () => S.number.with(S.borshType, "u9");
+  // @ts-expect-error type names are lowercase
+  () => S.borshType(S.bigint, "U64");
+  // @ts-expect-error a list isn't { length }
+  () => S.array(S.int32).with(S.borshType, [1, 2]);
 });
 
 test("S.borshType refuses a length past a u32", () => {
@@ -42,4 +48,13 @@ test("S.borshType refuses a type its schema can't hold while the schema is built
   expect(() => S.string.with(S.borshType, { length: 2 })).toThrow(
     "[Sury] S.borsh can't encode string as a fixed-size array. Use { length } with S.array or S.uint8Array",
   );
+});
+
+// A spec can't print an ArrayBuffer output (codec-borsh-arraybuffer-chain
+// holds the rest of this chain).
+test("S.borsh writes into S.arrayBuffer", () => {
+  const schema = S.arrayBuffer.with(S.to, S.borsh).with(S.to, S.schema({ x: S.number.with(S.borshType, "u8") }));
+  const buffer = S.encodeOrThrow({ x: 4 }, schema);
+  expect(buffer).toBeInstanceOf(ArrayBuffer);
+  expect([...new Uint8Array(buffer)]).toEqual([4]);
 });

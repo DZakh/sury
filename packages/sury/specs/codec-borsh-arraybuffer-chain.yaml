@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.arrayBuffer.with(S.to, S.borsh).with(S.to, S.schema({ x: S.number.with(S.borshType, "u8") }))'
+  input: ArrayBuffer
+  output: "{ x: number; }"
+  instantiations: 6065
+jsonSchema:
+  input: Expected JSON, received ArrayBuffer
+  output: '{ type: "object", properties: { x: { type: "number" } }, required: ["x"] }'
+isEqual:
+  input: strictEqual
+  output: (a,b)=>a===b||a.x===b.x
+compare:
+  input: "throws: [Sury] Can't compare ArrayBuffer. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { x: number; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[2]||e[3](i);let v0=new Uint8Array(i);let v1;try{v1=e[0](v0)}catch(x){e[1](x)}return v1}catch(v2){e[4](v2)}}
+    examples:
+      four:
+        input: new Uint8Array([4]).buffer
+        output: "{ x: 4 }"
+      empty:
+        input: new ArrayBuffer(0)
+        error: "Failed at x: Unexpected length of input"
+  decode:
+    expression: i=>{try{let v0=new Uint8Array(i);let v1;try{v1=e[0](v0)}catch(x){e[1](x)}return v1}catch(v2){e[2](v2)}}
+    examples:
+      four:
+        input: new Uint8Array([4]).buffer
+        output: "{ x: 4 }"
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return e[2](v0)}catch(v1){e[3](v1)}}
+    examples:
+      wide:
+        input: "{ x: 300 }"
+        error: "Failed at x: Expected u8, received 300"

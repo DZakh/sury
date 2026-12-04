@@ -873,6 +873,8 @@ const bytesBeside = (input: Val, schema: Internal, how: string): Val =>
 
 const borshEncoder = (input: Val, target: Internal): Val => {
   if (tagFlags[target.type]! & 8192 && isBytes(target)) return target.borshType !== U ? bytesBeside(input, target, " with { length }") : input;
+  // S.arrayBuffer copies the bytes out itself.
+  if (target.class === ArrayBuffer) return input;
   if (holdsBytes(target)) return bytesBeside(input, target, "");
   const { node, wire } = planned(input, target)!;
   const out = B_varWithoutAllocation(input.g);
