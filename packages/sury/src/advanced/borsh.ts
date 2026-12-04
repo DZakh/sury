@@ -374,6 +374,26 @@ const overlaps = (a: Shape, b: Shape): boolean =>
 // members it overlaps. Two members nothing tells apart would write as
 // whichever comes first, and the bytes of the other would read back as a
 // value that writes differently.
+// JSON.stringify spells -0 as 0, which would read as two equal values, and
+// generated code spells undefined as void 0.
+const spell = (value: unknown): string => (Object.is(value, -0) ? "-0" : value === U ? "undefined" : literalSource(value));
+
+const placed = (shape: Shape, key: string): string => (shape.kind.startsWith("tuple") ? `${spell(shape.literals[key])} at ${key}` : `${key}: ${spell(shape.literals[key])}`);
+
+// What would tell two members apart that nothing does.
+const apart = (a: Shape, b: Shape): string => {
+  if (a.kind === "literal" && b.kind === "literal") return `${spell(a.literal)} and ${spell(b.literal)} are equal, so drop one`;
+  const literal = a.kind === "literal" ? a : b.kind === "literal" ? b : U;
+  if (literal) return `${spell(literal.literal)} is one of the other's values, so hold one of them in an object with a literal beside it`;
+  const shared = Object.keys(a.literals).find((key) => key in b.literals);
+  if (shared !== U) return `Both hold ${placed(a, shared)}, so give each its own value`;
+  const [first, second] = [Object.keys(a.literals)[0], Object.keys(b.literals)[0]];
+  if (first !== U && second !== U) return `Their literals, ${placed(a, first)} and ${placed(b, second)}, are at different ${a.kind === "object" ? "keys" : "positions"}, so put both at one`;
+  // A list or map holds no literal beside its items.
+  if (a.kind === "array" || a.kind === "record" || b.kind === "array" || b.kind === "record") return "Hold one of them in an object with a literal beside it";
+  return `Give each a literal, such as kind: "a", beside the value it holds`;
+};
+
 const testsOf = (members: Internal[], fail: (why: string) => never): MemberCondition[] => {
   const shapes = members.map(shapeOf);
   return shapes.map((shape, idx) => {
@@ -382,21 +402,7 @@ const testsOf = (members: Internal[], fail: (why: string) => never): MemberCondi
     shapes.forEach((other, otherIdx) => {
       if (otherIdx === idx || !overlaps(shape, other)) return;
       const told = Object.keys(shape.literals).filter((key) => key in other.literals && !same(other.literals[key], shape.literals[key]));
-      if (!told.length) {
-        const literal = shape.kind === "literal" ? shape : other.kind === "literal" ? other : U;
-        const shared = Object.keys(shape.literals).find((key) => key in other.literals);
-        // JSON.stringify spells -0 as 0, which would read as two equal values.
-        const spell = (value: unknown) => (Object.is(value, -0) ? "-0" : literalSource(value));
-        fail(`. Members ${Math.min(idx, otherIdx)} and ${Math.max(idx, otherIdx)} can't be told apart. ${
-          shape.kind === "literal" && other.kind === "literal"
-            ? `${spell(shape.literal)} and ${spell(other.literal)} are equal, so drop one`
-            : literal
-              ? `${spell(literal.literal)} is one of the other's values, so hold one of them in an object with a literal beside it`
-              : shared !== U
-                ? `Both hold ${shared}: ${spell(shape.literals[shared])}, so give each its own value`
-                : `Give each a literal, such as kind: "a", beside the value it holds`
-        }`);
-      }
+      if (!told.length) fail(`. Members ${Math.min(idx, otherIdx)} and ${Math.max(idx, otherIdx)} can't be told apart. ${apart(shape, other)}`);
       keys.add(told[0]!);
     });
     if (shape.kind === "literal") return (x) => sameLiteral(x, shape.literal);

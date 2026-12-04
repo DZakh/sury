@@ -18,6 +18,6 @@ vs:
     _skip: todo(#…)
 operations:
   parse:
-    creationError: "SuryError: S.borsh can't encode { [key: string]: string; } | { a: number; }. Members 0 and 1 can't be told apart. Give each a literal, such as kind: \"a\", beside the value it holds"
+    creationError: "SuryError: S.borsh can't encode { [key: string]: string; } | { a: number; }. Members 0 and 1 can't be told apart. Hold one of them in an object with a literal beside it"
   decode: eq-to-parse
   encode: eq-to-parse

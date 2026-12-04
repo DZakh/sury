@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.borsh.with(S.to, S.union([S.schema({ k: S.literal(undefined), v: S.string }), S.schema({ k: S.literal(undefined), w: S.string })]))"
+  input: Uint8Array<ArrayBufferLike>
+  output: "{ v: string; k?: undefined; } | { w: string; k?: undefined; }"
+  instantiations: 10915
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: "Failed at k: Expected JSON, received undefined"
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { k: undefined; v: string; } | { k: undefined; w: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: S.borsh can't encode { k: undefined; v: string; } | { k: undefined; w: string; }. Members 0 and 1 can't be told apart. Both hold k: undefined, so give each its own value"
+  decode: eq-to-parse
+  encode: eq-to-parse
