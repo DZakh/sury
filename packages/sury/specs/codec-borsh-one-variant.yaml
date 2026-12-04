@@ -40,3 +40,9 @@ operations:
       v0:
         input: '{ version: 0, owner: "a" }'
         output: new Uint8Array([0, 1, 0, 0, 0, 97])
+      not-object:
+        input: "null"
+        error: "Expected { version: 0; owner: string; }, received null"
+      string:
+        input: '"x"'
+        error: 'Expected { version: 0; owner: string; }, received "x"'

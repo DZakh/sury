@@ -91,7 +91,10 @@ const misfit = (schema: Internal, type: BorshType): string | undefined => {
   if (tag === anyOfTag) {
     return schema.has![undefinedTag] || schema.has![nullTag] ? `. An Option's type goes on what it holds, such as S.optional(S.bigint.with(S.borshType, "u64"))` : U;
   }
-  if (type === "u8" && !isLiteral(schema) && (tag === objectTag || tag === arrayTag)) return U;
+  if (tag === objectTag || tag === arrayTag) {
+    if (typeof schema.additionalItems === "object") return ` as ${type}. A width goes on what it holds, such as S.array(S.number.with(S.borshType, "u8"))`;
+    if (type === "u8" && !isLiteral(schema)) return U;
+  }
   if (tag !== numberTag && tag !== bigintTag) return ` as ${type}${widthHint}`;
   const float = type === "f32" || type === "f64";
   return tag === bigintTag ? (float ? ` as ${type}. Use S.number` : U) : !float && Math.abs(widths[type]!) > 64 ? ` as ${type}. Use S.bigint` : U;
@@ -218,7 +221,7 @@ const planOf = (schema: Internal): Plan => {
     const variant = copySchema(schema);
     delete variant.borshType;
     const { node, wire } = plan(variant);
-    return { node: { k: 11, members: [node], tests: [() => "true"], tags: [discriminant(schema, fail)], name: inputExpression(schema) }, wire: wire === variant ? schema : wire };
+    return { node: { k: 11, members: [node], tests: testsOf([variant], fail), tags: [discriminant(schema, fail)], name: inputExpression(schema) }, wire: wire === variant ? schema : wire };
   }
   if (tag === stringTag) return leaf(schema, { k: 3 });
   if (tag === booleanTag) return leaf(schema, { k: 2 });
@@ -363,8 +366,11 @@ const kindTest = (kind: string, x: string): string =>
 // Kinds a value of one can also be a value of.
 const family = (kind: string): string => (kind === "record" ? "object" : kind.startsWith("tuple") ? "array" : kind);
 
+// How the writer compares a literal: -0 is 0, and NaN is NaN.
+const same = (a: unknown, b: unknown): boolean => a === b || (a !== a && b !== b);
+
 const overlaps = (a: Shape, b: Shape): boolean =>
-  a.kind === "literal" ? (b.kind === "literal" ? Object.is(a.literal, b.literal) : a.literal !== null && typeof a.literal === b.kind)
+  a.kind === "literal" ? (b.kind === "literal" ? same(a.literal, b.literal) : a.literal !== null && typeof a.literal === b.kind)
   : b.kind === "literal" ? overlaps(b, a)
   : family(a.kind) === family(b.kind) && (a.kind === b.kind || !a.kind.startsWith("tuple") || !b.kind.startsWith("tuple"));
 
@@ -379,7 +385,7 @@ const testsOf = (members: Internal[], fail: (why: string) => never): MemberCondi
     const keys = new Set<string>();
     shapes.forEach((other, otherIdx) => {
       if (otherIdx === idx || !overlaps(shape, other)) return;
-      const told = Object.keys(shape.literals).filter((key) => key in other.literals && !Object.is(other.literals[key], shape.literals[key]));
+      const told = Object.keys(shape.literals).filter((key) => key in other.literals && !same(other.literals[key], shape.literals[key]));
       if (!told.length) fail(`. Members ${Math.min(idx, otherIdx)} and ${Math.max(idx, otherIdx)} can't be told apart. Give each a literal, such as kind: "a", beside the value it holds`);
       keys.add(told[0]!);
     });
@@ -718,14 +724,16 @@ const writeInt = (w: number, big: boolean, x: string, hi?: string): string => {
 // Writes the value in `x`, checking it is what the wire needs: an encode
 // trusts its input's type, and a value of another would write bytes that read
 // back as something else.
-// `tested`: an enum's test already took the value for an object.
+// `tested`: an enum's test already took the value for an object, or for the
+// literal it is.
 const writeFrom = (g: Gen, node: Node, x: string, vars: string[], tested?: boolean): string => {
   switch (node.k) {
     case 0: {
       const [min, max] = intRange(node.w, node.big);
-      const check = node.big ? `typeof ${x}!=="bigint"||${x}<${min}||${x}>${max}` : `typeof ${x}!=="number"||!(${x}%1===0&&${x}>=${min}&&${x}<=${max})`;
-      const literals = node.values ? `${node.values.map((value) => sameLiteral(x, value)).join("||")}||E(${JSON.stringify(node.name)},${x});` : "";
-      return `${literals}(${check})&&E("${node.w < 0 ? "i" : "u"}${Math.abs(node.w)}",${x});${writeInt(node.w, node.big, x, node.big || Math.abs(node.w) < 64 ? U : local(g, vars))}`;
+      // Literals were held to the range when planned.
+      const check = node.values ? `${node.values.map((value) => sameLiteral(x, value)).join("||")}||E(${JSON.stringify(node.name)},${x});`
+        : `(${node.big ? `typeof ${x}!=="bigint"||${x}<${min}||${x}>${max}` : `typeof ${x}!=="number"||!(${x}%1===0&&${x}>=${min}&&${x}<=${max})`})&&E("${node.w < 0 ? "i" : "u"}${Math.abs(node.w)}",${x});`;
+      return `${check}${writeInt(node.w, node.big, x, node.big || Math.abs(node.w) < 64 ? U : local(g, vars))}`;
     }
     case 1:
       return `(typeof ${x}!=="number"||${x}!==${x}${node.w === 32 ? `||!f32(${x})` : ""})&&E("f${node.w}",${x});${room(node.w / 8)}d.setFloat${node.w}(p,${x},true);p+=${node.w / 8};`;
@@ -736,7 +744,7 @@ const writeFrom = (g: Gen, node: Node, x: string, vars: string[], tested?: boole
     case 4:
       return `${x} instanceof Uint8Array${node.n !== U ? `&&${x}.length===${node.n}` : ""}||E("${node.n !== U ? `[u8; ${node.n}]` : "Uint8Array"}",${x});${room(`${x}.length+4`)}${node.n !== U ? "" : smallBytes(32, `${x}.length`)}b.set(${x},p);p+=${x}.length;`;
     case 5:
-      return `${sameLiteral(x, node.v)}||E(${JSON.stringify(literalSource(node.v))},${x});`;
+      return tested ? "" : `${sameLiteral(x, node.v)}||E(${JSON.stringify(literalSource(node.v))},${x});`;
     case 6: {
       const i = local(g, vars);
       const item = local(g, vars);
@@ -758,7 +766,7 @@ const writeFrom = (g: Gen, node: Node, x: string, vars: string[], tested?: boole
       return `${isObject(x)}||E("object",${x});${keys}=Object.keys(${x}).sort(K);${writeInt(32, false, `${keys}.length`)}for(${i}=0;${i}<${keys}.length;${i}++){${key}=${keys}[${i}];${writeStr(key)}${value}=${x}[${key}];${under(writeFrom(g, node.value, value, vars), key)}}`;
     }
     case 10:
-      return `if(${sameLiteral(x, node.none)}){${room(1)}b[p++]=0}else{${room(1)}b[p++]=1;${writeFrom(g, node.some, x, vars)}}`;
+      return `${room(1)}if(${sameLiteral(x, node.none)})b[p++]=0;else{b[p++]=1;${writeFrom(g, node.some, x, vars)}}`;
     case 11:
       return `${node.members.map((member, idx) => `if(${node.tests[idx]!(x)}){${room(1)}b[p++]=${node.tags?.[idx] ?? idx};${writeFrom(g, member, x, vars, true)}}else `).join("")}E(${JSON.stringify(node.name)},${x});`;
     case 12:
