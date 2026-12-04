@@ -3,7 +3,8 @@
 // operation calls them. A decode
 // hands what the reader built to the rest of the operation typed as the wire
 // shape (`plan`'s `wire`), so converting it to the schema emits only the
-// checks and links the reader didn't do.
+// checks and links the reader didn't do, or as unknown when a recursive
+// definition it reaches has its own.
 
 import {
   anyOfTag,
@@ -228,12 +229,7 @@ const planOf = (schema: Internal): Plan => {
   if (tag === stringTag) return leaf(schema, { k: 3 });
   if (tag === booleanTag) return leaf(schema, { k: 2 });
   if (tag === instanceTag && schema.class === Uint8Array) return leaf(schema, { k: 4 });
-  if (tag === refTag) {
-    // Planned here, so a refusal inside it is one `planned` reports.
-    const definition = schema.definition!()!;
-    if (!planning.has(definition)) plan(definition);
-    return { node: { k: 12, ref: schema }, wire: schema };
-  }
+  if (tag === refTag) return { node: { k: 12, ref: schema }, wire: schema };
   if (tag === arrayTag) {
     if (typeof additional === "object") {
       const item = plan(additional);
@@ -841,9 +837,11 @@ const guarded = (input: Val, output: Val, code: string): string => {
   return `try{${code}}catch(x){${failure}}`;
 };
 
-const planned = (input: Val, schema: Internal): Plan | undefined => {
+// A definition is planned once its ref is followed, after the plan that
+// reached it, where a refusal inside it is thrown too.
+const planned = <T>(input: Val, build: () => T): T => {
   try {
-    return plan(schema);
+    return build();
   } catch (reason) {
     if (typeof reason !== "string") throw reason;
     return B_invalidOperation(input, reason);
@@ -885,11 +883,11 @@ const borshDecoder = (input: Val): Val => {
       sources.set(from, (source = reverse(own)));
     }
   }
-  const { node } = planned(input, source)!;
+  const { node } = planned(input, () => plan(source));
   const out = B_varWithoutAllocation(input.g);
   const output = B_next(input, out, input.e, input.e);
   output.v = _var;
-  output.cp = B_let(input.g, out) + guarded(input, output, `${out}=${B_embed(input, writer(node))}(${input.v()})`);
+  output.cp = B_let(input.g, out) + guarded(input, output, `${out}=${B_embed(input, planned(input, () => writer(node)))}(${input.v()})`);
   output.io = true;
   return output;
 };
@@ -916,16 +914,16 @@ const borshEncoder = (input: Val, target: Internal): Val => {
   // S.arrayBuffer copies the bytes out itself.
   if (target.class === ArrayBuffer) return input;
   if (holdsBytes(target)) return bytesBeside(input, target, "");
-  const { node, wire } = planned(input, target)!;
+  const { node, wire } = planned(input, () => plan(target));
   const out = B_varWithoutAllocation(input.g);
   // A ref's wire is the ref itself, which would trust its definition's types,
   // so one whose definition has anything to check or convert hands on what the
   // reader built as unknown. Otherwise what the reader built for a schema with
   // nothing to check or convert is already its output.
-  const trusted = settled(node);
+  const trusted = planned(input, () => settled(node));
   const output = B_next(input, out, trusted ? wire : unknown, target);
   output.v = _var;
-  output.cp = B_let(input.g, out) + guarded(input, output, `${out}=${B_embed(input, reader(node))}(${input.v()})`);
+  output.cp = B_let(input.g, out) + guarded(input, output, `${out}=${B_embed(input, planned(input, () => reader(node)))}(${input.v()})`);
   output.io = trusted && wire === target;
   return output;
 };
