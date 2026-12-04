@@ -893,6 +893,8 @@ const utf8 = (bytes: Uint8Array): string => {
 // Every varint reader accepts the full 10-byte form and keeps the bits it
 // has room for: that is what makes `int32` -1 (10 bytes on the wire) and a
 // `uint32` written from a 64-bit value decode the way C++ does.
+const noBytes = /* @__PURE__ */ new Uint8Array(0);
+
 export class Reader {
   pos = 0;
   buf: Uint8Array;
@@ -902,6 +904,12 @@ export class Reader {
     this.limit = buf.length;
   }
   busy = false;
+  // A reader outlives every decode it serves, so it lets go of the input
+  // once one ends rather than keep the last one alive.
+  release(): void {
+    this.busy = false;
+    this.buf = noBytes;
+  }
   // Same reentrancy rule as Writer.acquire: a decode started from inside
   // another gets its own reader. Released by the generated code.
   acquire(buf: Uint8Array): Reader {
@@ -1346,7 +1354,7 @@ export class Reader {
   }
 }
 
-const scratchReader = /* @__PURE__ */ new Reader(/* @__PURE__ */ new Uint8Array(0));
+const scratchReader = /* @__PURE__ */ new Reader(noBytes);
 
 // Messages are written back to back into one slab and handed out as views
 // of it, the way Node's Buffer pool works: a typed array over 64 bytes is
@@ -2867,8 +2875,8 @@ const protobufEncoder = (input: Val, target: Internal): Val => {
     input,
     read,
     target,
-    `r=${B_embed(input, scratchReader)}.acquire(${input.v()});${loop(message.object.additionalItems === "strict" ? `${B_embedPure(input, unknownField)}(${at},t)` : "skip(r,t&7,t>>>3,0)")}r.busy=false`,
-    `r&&(r.busy=false);x=${B_embedPure(input, wireFrame)}(x,${at},t${frame});`,
+    `r=${B_embed(input, scratchReader)}.acquire(${input.v()});${loop(message.object.additionalItems === "strict" ? `${B_embedPure(input, unknownField)}(${at},t)` : "skip(r,t&7,t>>>3,0)")}r.release()`,
+    `r&&r.release();x=${B_embedPure(input, wireFrame)}(x,${at},t${frame});`,
   )}}`;
   return valueOf(read, message, local);
 };

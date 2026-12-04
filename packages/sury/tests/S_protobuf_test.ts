@@ -1,3 +1,5 @@
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { expect, expectTypeOf, test } from "vitest";
 
 import * as S from "../index.mjs";
@@ -994,11 +996,26 @@ test("an Any holding its own message counts toward the nesting limit", (t) => {
   t.expect(() => S.decodeOrThrow(S.protobuf, Node)(bytes)).toThrow("Protobuf message nesting limit exceeded");
 });
 
-// A spec prints a Buffer as a Uint8Array, so it can't tell a copy from a view.
+// A spec prints a Buffer as a Uint8Array, so it can't tell a copy from a view,
+// and shows no output for what a decode leaves reachable.
 test("S.protobuf copies bytes out of a Buffer input", () => {
   const input = Buffer.from([10, 1, 7]);
   const output = S.decodeOrThrow(S.protobuf, S.schema({ a: S.uint8Array.with(S.protobufField, 1) }))(input);
   input.fill(0);
   expect(output.a).toEqual(new Uint8Array([7]));
   expect(output.a.constructor).toBe(Uint8Array);
+});
+
+test("S.protobuf keeps no input alive once a decode returns", async () => {
+  setFlagsFromString("--expose-gc");
+  const gc = runInNewContext("gc") as () => void;
+  const decode = S.decodeOrThrow(S.protobuf, S.schema({ a: S.string.with(S.protobufField, 1) }));
+  const buffer = (() => {
+    const bytes = new Uint8Array([10, 1, 97]);
+    expect(decode(bytes)).toEqual({ a: "a" });
+    return new WeakRef(bytes.buffer);
+  })();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  gc();
+  expect(buffer.deref()).toBe(undefined);
 });
