@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.borsh.with(S.to, S.optional(S.union(["low", "high"]).with(S.refine, (level) => level !== "high")))
+  input: Uint8Array<ArrayBufferLike>
+  output: '"low" | "high" | undefined'
+  instantiations: 5528
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: Expected JSON, received "low" | "high" | undefined
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare \"low\" | \"high\" | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[5]||e[6](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}for(;;){if(typeof v0==="string"&&(v0==="low"||v0==="high")){e[2](v0)||e[3](v0);break}if(v0===void 0)break;throw e[4](v0)}return v0}catch(v1){e[7](v1)}}
+    examples:
+      none:
+        input: new Uint8Array([0])
+        output: undefined
+      low:
+        input: new Uint8Array([1, 0])
+        output: '"low"'
+      refused:
+        input: new Uint8Array([1, 1])
+        error: Refinement failed
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}for(;;){if(typeof v0==="string"&&(v0==="low"||v0==="high")){e[2](v0)||e[3](v0);break}if(v0===void 0)break;throw e[4](v0)}return v0}catch(v1){e[5](v1)}}
+    examples:
+      none:
+        input: new Uint8Array([0])
+        output: undefined
+      low:
+        input: new Uint8Array([1, 0])
+        output: '"low"'
+      refused:
+        input: new Uint8Array([1, 1])
+        error: Refinement failed
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      none:
+        input: undefined
+        output: new Uint8Array([0])
+      low:
+        input: '"low"'
+        output: new Uint8Array([1, 0])

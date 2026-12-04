@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.nullable(S.union(["idle", { kind: "busy" }])).with(S.to, S.optional(S.union(["idle", { kind: "busy" }]))))'
+  input: Uint8Array<ArrayBufferLike>
+  output: '"idle" | { kind: "busy"; } | undefined'
+  instantiations: 6921
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: 'Expected JSON, received "idle" | { kind: "busy"; } | undefined'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||!!(a==="idle"?b==="idle":typeof a==="object"&&a&&!Array.isArray(a)?typeof b==="object"&&b&&!Array.isArray(b):b===void 0)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare \"idle\" | { kind: \"busy\"; } | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[3]||e[4](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}for(;;){if(typeof v0==="string"&&v0==="idle")break;if(typeof v0==="object"&&v0&&!Array.isArray(v0)&&v0.kind==="busy"){v0={kind:v0.kind};break}if(v0===null){v0=void 0;break}throw e[2](v0)}return v0}catch(v1){e[5](v1)}}
+    examples:
+      none:
+        input: new Uint8Array([0])
+        output: undefined
+      unit:
+        input: new Uint8Array([1, 0])
+        output: '"idle"'
+      object:
+        input: new Uint8Array([1, 1])
+        output: '{ kind: "busy" }'
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}for(;;){if(typeof v0==="string"&&v0==="idle")break;if(typeof v0==="object"&&v0&&!Array.isArray(v0)&&v0.kind==="busy"){v0={kind:v0.kind};break}if(v0===null){v0=void 0;break}throw e[2](v0)}return v0}catch(v1){e[3](v1)}}
+    examples:
+      none:
+        input: new Uint8Array([0])
+        output: undefined
+      unit:
+        input: new Uint8Array([1, 0])
+        output: '"idle"'
+      object:
+        input: new Uint8Array([1, 1])
+        output: '{ kind: "busy" }'
+  encode:
+    # FIXME: each member is handed into the whole union for S.borsh, and an
+    # object member meeting the union's literals is refused as ambiguous.
+    creationError: 'SuryError: Ambiguous { kind: "busy"; } -> "idle" | { kind: "busy"; } | null. Should "idle" be decoded or ignored? Choose with S.to for { kind: "busy"; } -> "idle", or S.never -> "idle"'
