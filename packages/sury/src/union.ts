@@ -240,8 +240,8 @@ const unionTraits = (schema: Internal): number => {
 
 // Typed decode/encode may skip validation and refinement, but never a value
 // transformation. Refs stay conservative so this walk terminates on cycles.
-// `refines`: a refinement counts too, for a target that takes the union whole
-// and so runs none of its members' checks itself.
+// `refines`: a refinement counts too, on the way to a target that takes a union
+// whole (op flag 16) and so runs none of its members' checks itself.
 const unionIsNoop = (schema: Internal, refines?: boolean): boolean => {
   if (schema.to !== U || schema.parser !== U || tagFlags[schema.type]! & 512 || (refines && (schema.refiner !== U || schema.inputRefiner !== U))) {
     return false;
@@ -1642,7 +1642,7 @@ export const unionDecoder: Builder = (input: Val) => {
   const toPerCase =
     self.parser === U && self.to !== U && self.to.noValidation !== true && !(self.to.flags & 65536) ? self.to : U;
   let variants = self.anyOf!;
-  const whole = self.to !== U && !!(self.to.flags & 65536);
+  const whole = !!(input.g.o & 16) || (self.to !== U && !!(self.to.flags & 65536));
 
   if (
     // Already validated against this exact schema.

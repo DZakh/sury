@@ -188,8 +188,11 @@ const randomBig = (r: Random, bits: number, signed: boolean): bigint => {
   return min + (value % (max - min));
 };
 
+// A refined enum is checked member by member on its way to S.borsh, which
+// rebuilds an object member as a conversion does.
 export const converts = (shape: Shape): boolean =>
   (shape.t === "int" && !!shape.link) ||
+  (shape.t === "enum" && !!shape.refined && shape.variants.some((variant) => variant.fields)) ||
   (shape.t === "vec" && converts(shape.item)) ||
   (shape.t === "tuple" && shape.items.some(converts)) ||
   (shape.t === "struct" && shape.fields.some(([, field]) => converts(field))) ||

@@ -23,7 +23,9 @@ export type Flag = number;
 // handed (the target a source union's member is converted into, set past its
 // hand-off link, schema flag 32768, until the case ends: a const or shape none
 // of a target union's members take fails as a value there, the other members
-// still converting, where met on its own it is refused), 64 flatten. 4 covers
+// still converting, where met on its own it is refused), 16 the operation
+// reaches a target that takes a union whole (schema flag 65536), which checks
+// no member's refinement, so a typed union on the way runs them, 64 flatten. 4 covers
 // every case of every union, the member's own pipeline included, 32 only the
 // target it is handed to, so neither stands for the other.
 //

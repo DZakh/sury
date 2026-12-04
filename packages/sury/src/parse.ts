@@ -398,6 +398,7 @@ export const compileDecoder = (
   node?: OpNode
 ): (input: unknown) => unknown => {
   const input = B_operationArg(isLiteral(schema) ? unknown : schema, expected, flag);
+  for (let link: Internal | undefined = schema; link !== U; link = link.to) if (link.flags & 65536) input.g.o |= 16;
   // A nested compile (recursive.ts, the one caller with a node) answers with
   // its value, so it raises.
   const outcome = outcomeOf(input, flag, !!node);

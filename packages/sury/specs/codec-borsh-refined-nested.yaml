@@ -38,14 +38,11 @@ operations:
         input: new Uint8Array([1, 1, 0, 0, 0, 120])
         error: "Failed at o: Refinement failed"
   encode:
-    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    expression: i=>{try{let v0=i.o;for(;;){if(typeof v0==="string"){e[0](v0)||e[1](v0);break}if(v0===null)break;throw e[2](v0)}let v1;try{v1=e[3](i)}catch(x){e[4](x)}return v1}catch(v2){e[5](v2)}}
     examples:
       kept:
         input: '{ o: "a" }'
         output: new Uint8Array([1, 1, 0, 0, 0, 97])
-      # FIXME: a typed encode trusts a union member's refinement below the
-      # top level, as S.json does inside a list, so "x" is written and its
-      # decode refuses it. Checking there runs every typed union twice.
       refused:
         input: '{ o: "x" }'
-        output: new Uint8Array([1, 1, 0, 0, 0, 120])
+        error: "Failed at o: Refinement failed"

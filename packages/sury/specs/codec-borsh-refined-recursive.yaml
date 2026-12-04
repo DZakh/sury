@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.recursive("Node", (self) => S.schema({ v: S.optional(S.string.with(S.refine, (s) => s !== "x")), next: S.optional(self) })))'
+  input: Uint8Array<ArrayBufferLike>
+  output: unknown
+  instantiations: 8843
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ $ref: "#/$defs/Node", $defs: { Node: { type: "object", properties: { v: { type: "string" }, next: { $ref: "#/$defs/Node" } } } } }'
+  fromOutputType: "{ v?: string | undefined; next?: ... | undefined; }"
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Node. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[3]||e[4](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1;v1=e[2](v0);return v1}catch(v2){e[5](v2)}}
+    examples:
+      kept:
+        input: new Uint8Array([0, 1, 1, 1, 0, 0, 0, 97, 0])
+        output: '{ v: undefined, next: { v: "a", next: undefined } }'
+      refused:
+        input: new Uint8Array([0, 1, 1, 1, 0, 0, 0, 120, 0])
+        error: "Failed at next.v: Refinement failed"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1;v1=e[2](v0);return v1}catch(v2){e[3](v2)}}
+    examples:
+      kept:
+        input: new Uint8Array([0, 1, 1, 1, 0, 0, 0, 97, 0])
+        output: '{ v: undefined, next: { v: "a", next: undefined } }'
+      refused:
+        input: new Uint8Array([0, 1, 1, 1, 0, 0, 0, 120, 0])
+        error: "Failed at next.v: Refinement failed"
+  encode:
+    expression: i=>{try{e[0](i);let v0;try{v0=e[1](i)}catch(x){e[2](x)}return v0}catch(v1){e[3](v1)}}
+    examples:
+      kept:
+        input: '{ v: undefined, next: { v: "a", next: undefined } }'
+        output: new Uint8Array([0, 1, 1, 1, 0, 0, 0, 97, 0])
+      refused:
+        input: '{ v: undefined, next: { v: "x", next: undefined } }'
+        error: "Failed at next.v: Refinement failed"
