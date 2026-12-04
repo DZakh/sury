@@ -237,10 +237,13 @@ const planOf = (schema: Internal): Plan => {
       return { node: { k: 9, value: value.node }, wire: wired(schema, [value], [additional], (mut) => (mut.additionalItems = value.wire)) };
     }
     const keys = Object.keys(schema.properties!);
-    const index = keys.find((key) => /^(0|[1-9]\d*)$/.test(key));
-    if (index !== U && keys.length > 1) fail(`. Its key "${index}" is an integer, which JavaScript puts before the others whatever order they're written in. Use S.tuple, or a key that isn't a number`);
     const values = Object.values(schema.properties!);
     const fields = values.map((value, idx) => within(keys[idx]!, () => plan(value)));
+    // An array index is listed before the other keys, whatever order they were
+    // written in. Beside fields that write nothing, the order is moot.
+    const written = keys.filter((_, idx) => fields[idx]!.node.k !== 5);
+    const index = written.find((key) => /^(0|[1-9]\d*)$/.test(key) && +key < 4294967295);
+    if (index !== U && written.length > 1) fail(`. Its key "${index}" is an integer, which JavaScript puts before the others whatever order they're written in. Use S.tuple, or a key that isn't a number`);
     return {
       node: { k: 8, keys, fields: fields.map((field) => field.node) },
       wire: wired(schema, fields, values, (mut) => {

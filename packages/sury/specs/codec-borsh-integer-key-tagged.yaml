@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.union([S.schema({ type: "some", 0: S.string }), S.schema({ type: "none" })]))'
+  input: Uint8Array<ArrayBufferLike>
+  output: '{ type: "some"; 0: string; } | { type: "none"; }'
+  instantiations: 7849
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ anyOf: [{ type: "object", properties: { "0": { type: "string" }, type: { type: "string", const: "some" } }, required: ["0", "type"] }, { type: "object", properties: { type: { type: "string", const: "none" } }, required: ["type"] }] }'
+  openapi-3.0:
+    output: '{ anyOf: [{ type: "object", properties: { "0": { type: "string" }, type: { type: "string", enum: ["some"] } }, required: ["0", "type"] }, { type: "object", properties: { type: { type: "string", enum: ["none"] } }, required: ["type"] }] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||(a.type==="some"?b.type==="some"&&a["0"]===b["0"]:b.type==="none")
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { 0: string; type: \"some\"; } | { type: \"none\"; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[2]||e[3](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[4](v1)}}
+    examples:
+      first:
+        input: new Uint8Array([0, 1, 0, 0, 0, 120])
+        output: '{ "0": "x", type: "some" }'
+      second:
+        input: new Uint8Array([1])
+        output: '{ type: "none" }'
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      first:
+        input: new Uint8Array([0, 1, 0, 0, 0, 120])
+        output: '{ "0": "x", type: "some" }'
+      second:
+        input: new Uint8Array([1])
+        output: '{ type: "none" }'
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      first:
+        input: '{ "0": "x", type: "some" }'
+        output: new Uint8Array([0, 1, 0, 0, 0, 120])
+      second:
+        input: '{ type: "none" }'
+        output: new Uint8Array([1])

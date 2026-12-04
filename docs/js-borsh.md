@@ -17,7 +17,8 @@
 NEAR and many Solana programs. The schema is the layout: an object is a struct,
 its fields in the order you write them. JavaScript lists an integer key such as
 `"1"` before the others whatever order you write it in, so a struct with one
-beside other fields is refused; use `S.tuple` for a positional layout.
+beside other fields that hold data is refused; use `S.tuple` for a positional
+layout.
 
 ```ts
 const Transfer = S.schema({
