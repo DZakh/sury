@@ -589,9 +589,11 @@ const internalToJSONSchemaBase = (
         jsonSchema.maxItems = schema.maxItems ?? itemsNumber;
       }
       // An empty `items` array, or `anyOf`, is no valid schema in any dialect:
-      // `maxItems` already says there are none.
-      if (!itemsNumber);
-      else if (target === draft202012) jsonSchema.prefixItems = itemDefinitions;
+      // `maxItems` already says there are none. OpenAPI 3.0 requires `items`
+      // on an array, which any schema satisfies.
+      if (!itemsNumber) {
+        if (target === openApi30) jsonSchema.items = {};
+      } else if (target === draft202012) jsonSchema.prefixItems = itemDefinitions;
       else jsonSchema.items = target === openApi30 ? { anyOf: itemDefinitions } : itemDefinitions;
       if (typeof additionalItems === "object") {
         const rest: JSONSchemaDefinition =

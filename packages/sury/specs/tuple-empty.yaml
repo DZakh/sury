@@ -7,6 +7,9 @@ ts:
 jsonSchema:
   input: '{ type: "array", maxItems: 0 }'
   output: '{ type: "array", maxItems: 0 }'
+  openapi-3.0:
+    input: '{ type: "array", maxItems: 0, items: {} }'
+    output: '{ type: "array", maxItems: 0, items: {} }'
 isEqual: alwaysEqual
 compare: alwaysCompare
 vs:
