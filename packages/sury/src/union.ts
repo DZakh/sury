@@ -75,8 +75,8 @@ import {
   failInvalidType,
   type HoistCond,
   operationArgVar,
- B_unionDescribed,
- B_unionIsTransparent,
+  B_unionDescribed,
+  B_unionIsTransparent,
 } from "./builder";
 import { nestedLoc, never_, parse, typeCheckCond } from "./parse";
 
@@ -307,8 +307,8 @@ const unionNarrowSchema = (schema: Internal): Internal => {
     // source dispatches on `"1"` exactly as it does for the literal alone.
     // The expected is handed over for that call only: the case compiles from
     // what this produced, and would re-check the const against a narrow it
-    // took for the source. A string literal too: met by a number const, it
-    // read the narrow's missing const as the text "undefined".
+    // took for the source. A string literal too, whose own const is the
+    // only text another kind's const can be replaced by.
     if (isLiteral(schema) && tagFlag & (2 | 4 | 8 | 1024)) {
       input.e = schema;
       const output = schema.decoder(input);
