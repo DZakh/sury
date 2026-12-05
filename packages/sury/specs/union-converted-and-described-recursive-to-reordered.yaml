@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: '((x, n) => S.union([n, x]).with(S.to, S.union([x, n])))(S.meta(S.optional(S.recursive("R0", (self) => S.union([S.env, S.array(self)]))), { description: "d" }), S.union([S.number, S.boolean]).with(S.to, S.string))'
+  input: unknown
+  output: unknown
+  instantiations: 9469
+jsonSchema:
+  input: Expected JSON, received R0 | undefined
+  output: Expected JSON, received R0 | undefined
+isEqual: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare number | boolean | R0 | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare R0 | string | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v4;for(;;){l24:{l5:{try{e[0](i);let v1;for(;;){l2:{try{let v0;for(;;){try{e[1](i);break}catch(x){v0=[v0,e[2](x)]}if(i===void 0)break;v1=[v1,e[3](i,v0)];break l2}break}catch(x){v1=[v1,e[5](x)]}}l3:{for(;;){if(typeof i==="number"&&i==i){i=""+i;break}if(typeof i==="boolean"){i=""+i;break}v1=[v1,e[4](i)];break l3}break}v4=[v4,e[6](i,v1)];break l5}break}catch(x){v4=[v4,e[22](x)]}}if(i===void 0){try{let v6;for(;;){try{e[7](i);break}catch(x){v6=[v6,e[8](x)]}break}break}catch(x){v4=[v4,e[22](x)];break l24}}l15:{try{for(;;){if(typeof i==="number"&&i==i){let v7=""+i;let v13;for(;;){try{e[9](v7);break}catch(x){v13=[v13,e[13](x)]}l14:{let v9;for(;;){l10:{let v8=+v7;if(!(v8==v8&&(v8||v7.trim()))){v9=[v9,e[10],v7];break l10}v7=""+v8;break}l12:{let v11;if(!((v11=v7==="true")||v7==="false")){v9=[v9,e[11],v7];break l12}v7=""+v11;break}v13=[v13,e[12](v7,v9)];break l14}break}v4=[v4,e[14](v7,v13)];break l15}i=v7;break}if(typeof i==="boolean"){let v16=""+i;let v22;for(;;){try{e[15](v16);break}catch(x){v22=[v22,e[19](x)]}l23:{let v18;for(;;){l19:{let v17=+v16;if(!(v17==v17&&(v17||v16.trim()))){v18=[v18,e[16],v16];break l19}v16=""+v17;break}l21:{let v20;if(!((v20=v16==="true")||v16==="false")){v18=[v18,e[17],v16];break l21}v16=""+v20;break}v22=[v22,e[18](v16,v18)];break l23}break}v4=[v4,e[20](v16,v22)];break l15}i=v16;break}v4=[v4,e[21](i)];break l15}break}catch(x){v4=[v4,e[22](x)]}}}throw e[23](i,v4)}return i}catch(v25){e[24](v25)}}
+    examples:
+      number:
+        input: "1"
+        output: '"1"'
+      boolean:
+        input: "true"
+        output: '"true"'
+      list:
+        input: '["b"]'
+        output: '["b"]'
+      missing:
+        input: undefined
+        output: undefined
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Can't decode number -> unknown[]. Define custom codec with S.to"

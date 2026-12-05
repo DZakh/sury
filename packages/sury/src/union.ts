@@ -1943,12 +1943,13 @@ export const unionRewriteTo = (input: Val, target: Internal): Val =>
 // converting each member into it would replace every member's check with the
 // sentinel's. The target itself, not where its links end: a union in front of
 // `S.json` still pairs each source member with its own (rule 4), and handed
-// the source whole, each member met every one of its variants.
+// the source whole, each member met every one of its variants. A recursive
+// member held in a described one counts as one held flat.
 const unionTargetOwns = (target: Internal) =>
   target.noValidation === true ||
   target.flags & 65536 ||
   (tagFlags[target.type]! & 512) ||
-  (target.type === anyOfTag && target.anyOf!.some((v) => tagFlags[v.type]! & 512));
+  (target.type === anyOfTag && target.anyOf!.flatMap(B_unionDescribed).some((v) => tagFlags[v.type]! & 512));
 
 // Applied by the parse loop when a union-typed val meets a different expected
 // schema - rules 3 and 4.
