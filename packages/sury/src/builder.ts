@@ -1144,9 +1144,10 @@ export const B_neverSlot: Builder = (input: Val) =>
 // The node a link's content reading comes from: the schema, or the arm that
 // carries one where the schema is a union - which has neither a kind nor
 // `.to` of its own, though linking a carrier to `S.optional(S.jsonString)` puts
-// the same two readings on the table as linking it to `S.jsonString`.
+// the same two readings on the table as linking it to `S.jsonString`. A
+// described member is read as the arms it holds.
 export const B_contentNode = (schema: Internal): Internal =>
-  (!(schema.flags & 3) && schema.anyOf?.find((arm) => arm.flags & 3)) || schema;
+  (!(schema.flags & 3) && schema.anyOf?.flatMap(B_unionDescribed).find((arm) => arm.flags & 3)) || schema;
 
 // Whether two payloads are of different kinds, which is what puts two readings
 // of a link on the table - store the source's value in the target, or open the
