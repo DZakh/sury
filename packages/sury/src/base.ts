@@ -1306,6 +1306,9 @@ export const initSchema = (
 // it droppable.
 export const unknown: Internal = baseSchema(unknownTag, true, noopDecoder);
 
+// Shallow on purpose: a copy (`.with(S.meta)`, `.with(S.refine)`, `codecTo`'s
+// link) keeps the `anyOf` array, and union.ts knows a union from its copies by
+// that array alone. A copy given a new one is another union to it.
 export const copySchema = (schema: Internal): Internal => {
   const c: Internal = Object.assign(new (Schema as unknown as SchemaClass)(), schema);
   c.seq = seq++;
