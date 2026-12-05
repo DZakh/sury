@@ -18,9 +18,11 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    # FIXME: known bug union-recursive-member-target-takes-whole. The target
-    # takes boolean whole, as boolean -> R | boolean, where it holds boolean
-    # itself. As a list item the same pair compiles.
+    # FIXME: a union target holding a recursive member takes each source
+    # member whole, as boolean -> R | boolean, where it holds boolean itself.
+    # As a list item or under a field the same pair compiles. No fuzzer
+    # property tells the two apart: a described copy answers as the meta-free
+    # one in every composition.
     creationError: "SuryError: Ambiguous boolean -> R | boolean. Should R be decoded or ignored? Choose with S.to for boolean -> R, or S.never -> R"
   decode: eq-to-parse
   encode:

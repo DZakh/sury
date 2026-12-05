@@ -52,23 +52,6 @@ const intoJsonString = (shape: Shape): boolean =>
 
 export const KNOWN_BUGS: Known[] = [
   {
-    id: "union-recursive-member-target-takes-whole",
-    kind: "bug",
-    summary:
-      "A union target holding a recursive member takes each source member whole, so " +
-      "`S.union([S.boolean, R])` into `S.union([R, S.boolean])` meets `boolean -> R | boolean` and is " +
-      "refused as ambiguous, where as a list item or under a field the pair compiles. A described " +
-      "union holding R answers as the bare pair does there. Ahead of union-field-link-skips-refusal, " +
-      "which a field's pair would otherwise also match.",
-    spec: "union-boolean-recursive-to-reordered",
-    fuzzers: ["meta"],
-    matches: (f) =>
-      f.fuzzer === "meta" &&
-      f.property.endsWith("-as-bare") &&
-      f.detail.includes("but is refused with S.meta - ") &&
-      some(f.shape, (node) => node.name === "union" && node.args.some((arg) => arg.name === "recursive")),
-  },
-  {
     id: "union-field-link-skips-refusal",
     kind: "bug",
     summary:
