@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.nullish(S.nullable(S.env.with(S.to, S.nullable(S.string)).with(S.to, S.optional(S.string))), null)
+  input: string | null | undefined
+  output: string | null | undefined
+  instantiations: 5363
+jsonSchema:
+  input: Expected JSON, received env | null | undefined
+  output: Expected JSON, received string | null | undefined
+isEqual: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare env | null | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: (a,b)=>a===b?0:(a===void 0?b===void 0?0:-1:b===void 0?1:a===null?b===null?0:-1:b===null?1:a<b?-1:a>b?1:0)
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(i===void 0){i=null;break}if((typeof i==="string"||i===void 0)){if(!i){i=null}for(;;){if(typeof i==="string")break;if(i===null){i=void 0;break}throw e[0](i)}break}if(i===null)break;throw e[1](i)}return i}catch(v0){e[2](v0)}}
+    examples:
+      missing:
+        input: undefined
+        output: "null"
+      value:
+        input: '"a"'
+        output: '"a"'
+      empty:
+        input: '""'
+        output: undefined
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v0;for(;;){if(i===null)break;l1:{for(;;){if(typeof i==="string")break;if(i===void 0){i=void 0;break}v0=[v0,e[0](i)];break l1}break}throw e[1](i,v0)}return i}catch(v2){e[2](v2)}}
+    examples:
+      none:
+        input: "null"
+        output: "null"
+      value:
+        input: '"a"'
+        output: '"a"'

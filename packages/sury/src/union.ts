@@ -2313,7 +2313,8 @@ const unionResolveToUnion = (
 // `unionCoveredReversed`. `slot` is the arm's encode, on the output `link` it
 // converts into, and `read` what each arm produces. Over a single arm, `link`
 // is `codecTo`'s copy of that arm's output, a union kept whole included: the
-// slot is all it adds. A never-encoding arm whose output only resembles
+// slot is all it adds, so the arm it copies is not another such arm: the
+// nullish ones of `S.nullish(T, d)` copy one output. A never-encoding arm whose output only resembles
 // another's, a member written with `encode: "never"`, is not one.
 const unionCovered = (
   link: Internal,
@@ -2322,7 +2323,7 @@ const unionCovered = (
   read: (arm: Internal) => Internal
 ): boolean =>
   slot === B_neverSlot &&
-  (arms.some((arm) => unionCopyOf(link, read(arm))) ||
+  (arms.some((arm) => read(arm).serializer !== slot && unionCopyOf(link, read(arm))) ||
     !!link.anyOf?.every((member) => arms.some((arm) => read(arm) === member)));
 
 const unionCopyOf = (copy: Internal, of: Internal): boolean =>
