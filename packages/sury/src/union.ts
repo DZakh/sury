@@ -596,16 +596,14 @@ const unionCheckPartial = (
   target: Internal,
   // The union's variants, and the side of each one the other side is compared
   // against: its input under rule 2 (the union is the target), its output under
-  // rule 3 (the union is the source).
+  // rule 3 (the union is the source). Read flat, as a union built apart from a
+  // described member holds its members, and without the nullish ones it drops.
   variants: Internal[],
   // What the unmatched side is called in the message - the union sits opposite
   // it, so this is also which of source/target `variants` belongs to.
   outputSide: boolean
 ): void => {
   const other = outputSide ? target : source;
-  // Read flat, as a union built apart from a described member holds its
-  // members, and without the nullish ones it drops.
-  variants = unionDropNullish(variants.flatMap(unionDescribed), other, outputSide);
   let matched: Internal | undefined = U;
   let unmatched: Internal | undefined = U;
   let byConst = false;
@@ -1791,14 +1789,15 @@ export const unionDecoder: Builder = (input: Val) => {
       const own = unionOwn(variants, source);
       if (own.length) variants = own;
     }
-    unionCheckPartial(input, source, self, variants, false);
+    const read = unionDropNullish(variants.flatMap(unionDescribed), source, false);
+    unionCheckPartial(input, source, self, read, false);
     // A const of a kind none of the target's consts are would be replaced by
     // whichever comes first, as well by any other: two of them leave it
     // ambiguous. Not `null` or `undefined`, which bridge to their opposite.
     // A const of its kind that is none of them can never succeed, unless a
     // source union's member handed it here (`g.o` 32), where it fails as a
     // value.
-    const live = sourceLiteral && !(sourceTag & (16 | 32)) ? unionDropNullish(variants.flatMap(unionDescribed), source, false).filter((variant) => variant.type !== neverTag && !unionNeverLink(variant)) : [];
+    const live = sourceLiteral && !(sourceTag & (16 | 32)) ? read.filter((variant) => variant.type !== neverTag && !unionNeverLink(variant)) : [];
     const consts = live.filter(isLiteral);
     const own = consts.filter((variant) => unionSameType(source, variant));
     if (consts.length > 1 && !own.length) unionAmbiguous(input, source, self, `${inputExpression(source)} could become any of them. ${unionChoose(source, consts)}`);
