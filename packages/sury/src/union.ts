@@ -2260,7 +2260,10 @@ const unionResolveToUnion = (
       crossed.to = refined || target;
       return crossed;
     }
-    if (matched === target || again || (whole && matched.to !== U)) return refined || target;
+    // A member with items or fields checks them on the way in, and the target
+    // checks them again as it picks the member out: it takes the source's
+    // value itself.
+    if (matched === target || again || (whole && (matched.to !== U || unionShaped(matched)))) return refined || target;
     if (whole) return updateOutput<Internal>(matched, (mut) => {
       mut.to = refined || target;
       // The member's own output ran its refinement on the way in. Any other

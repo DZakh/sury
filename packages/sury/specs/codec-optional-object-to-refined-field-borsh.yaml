@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.optional(S.schema({ a: S.string })).with(S.to, S.optional(S.schema({ a: S.string.with(S.refine, (v) => v !== "x") })).with(S.to, S.borsh))'
+  input: "{ a: string; } | undefined"
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 7106
+jsonSchema:
+  input: "Expected JSON, received { a: string; } | undefined"
+  output: Expected JSON, received Uint8Array
+isEqual:
+  input: (a,b)=>a===b||(a===void 0?b===void 0:b!==void 0&&a.a===b.a)
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare { a: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)){let v0=i.a;typeof v0==="string"||e[0](v0);let v1={a:v0};e[1](v0)||e[2](v0);let v2;try{v2=e[3](v1)}catch(x){e[4](x)}i=v2;break}if(i===void 0){let v4=i;let v3;try{v3=e[5](v4)}catch(x){e[6](x)}i=v3;break}throw e[7](i)}return i}catch(v5){e[8](v5)}}
+    examples:
+      some:
+        input: '{ a: "y" }'
+        output: new Uint8Array([1, 1, 0, 0, 0, 121])
+      refused:
+        input: '{ a: "x" }'
+        error: "Failed at a: Refinement failed"
+      none:
+        input: undefined
+        output: new Uint8Array([0])
+  decode:
+    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)){let v0=i.a;e[0](v0)||e[1](v0);let v1;try{v1=e[2](i)}catch(x){e[3](x)}i=v1;break}if(i===void 0){let v3=i;let v2;try{v2=e[4](v3)}catch(x){e[5](x)}i=v2;break}throw e[6](i)}return i}catch(v4){e[7](v4)}}
+    examples:
+      some:
+        input: '{ a: "y" }'
+        output: new Uint8Array([1, 1, 0, 0, 0, 121])
+      refused:
+        input: '{ a: "x" }'
+        error: "Failed at a: Refinement failed"
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}for(;;){if(typeof v0==="object"&&v0&&!Array.isArray(v0)){let v1=v0.a;typeof v1==="string"||e[3](v1);e[2](v1)||e[4](v1);v0={a:v1};break}if(v0===void 0)break;throw e[5](v0)}return v0}catch(v2){e[6](v2)}}
+    examples:
+      some:
+        input: new Uint8Array([1, 1, 0, 0, 0, 121])
+        output: '{ a: "y" }'
+      refused:
+        input: new Uint8Array([1, 1, 0, 0, 0, 120])
+        error: "Failed at a: Refinement failed"
+      none:
+        input: new Uint8Array([0])
+        output: undefined
