@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.nullable(S.string).with(S.to, S.optional(S.string).with(S.to, S.nullable(S.string)))
+  input: string | null
+  output: string | null
+  instantiations: 5082
+jsonSchema:
+  input: '{ anyOf: [{ type: "string" }, { type: "string", const: "undefined" }, { type: "null" }] }'
+  output: '{ anyOf: [{ type: "string" }, { type: "string", const: "undefined" }, { type: "null" }] }'
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "string" }, { type: "string", enum: ["undefined"] }, { enum: [null] }] }'
+    output: '{ anyOf: [{ type: "string" }, { type: "string", enum: ["undefined"] }, { enum: [null] }] }'
+isEqual: strictEqual
+compare: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a<b?-1:a>b?1:0)
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="string")break;if(i===null){let v0=void 0;for(;;){v0="undefined";break}i=v0;break}throw e[0](i)}return i}catch(v1){e[1](v1)}}
+    examples:
+      # FIXME: the missing value the first link makes meets S.nullable(S.string)
+      # as a lone const, where S.string's built-in decoder takes it as text
+      # ahead of the nullish bridge to null.
+      "null":
+        input: "null"
+        output: '"undefined"'
+      string:
+        input: '"y"'
+        output: '"y"'
+  decode: eq-to-parse
+  encode: eq-to-parse

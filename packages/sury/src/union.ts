@@ -177,10 +177,10 @@ const unionNeverLink = (schema: Internal): boolean => {
 // `converts` asks instead whether a conversion target matches member to member,
 // which nothing in `unionDescribing` changes. Flattening keeps such a union
 // whole all the same, as its members alone would lose what it carries.
-const unionIsTransparent = (schema: Internal, converts?: boolean): boolean => {
+const unionIsTransparent = (schema: Internal, converts?: boolean, refined?: boolean): boolean => {
   if (schema.type !== anyOfTag) return false;
   let fields = 0;
-  for (const key in schema) if (!converts || !(key in unionDescribing)) fields++;
+  for (const key in schema) if (!converts || !(key in unionDescribing || (refined && (key === "refiner" || key === "inputRefiner")))) fields++;
   // Built as a union (s.fieldOr's own has none), so what it carries past its
   // members is a reshape or a link over them.
   return fields === 6 && (!converts || schema.encoder !== U);
@@ -1647,8 +1647,9 @@ const unionEmit = (
   const outputAnyOf = outputBySource.filter(Boolean) as Internal[];
   out.s = outputAnyOf.length ? unionFactory(outputAnyOf) : never_;
   if (toPerCase !== U) {
-    out.io = true;
     out.e = unionOutput(toPerCase);
+    if (toPerCase.refiner !== U && !unionTargetOwns(toPerCase) && unionRefinesOnce(self, toPerCase)) return B_markOutput(out);
+    out.io = true;
     return out;
   }
   out.e = self;
@@ -1801,13 +1802,17 @@ export const unionDecoder: Builder = (input: Val) => {
       : unionResolve(input, self, variants, toPerCase);
     const attach =
       self.refiner !== U || self.inputRefiner !== U ? unionRefinerAttacher(self) : U;
+    const handed = unionTargetOwns(toPerCase) ? U : unionHandedRefiner(self, toPerCase);
     variants = variants.map((variant, idx) => {
       const to = perCase[idx];
-      return to === U && attach === U
+      return to === U && attach === U && handed === U
         ? variant
         : updateOutput<Internal>(variant, (mut) => {
             if (attach !== U) {
               attach(mut);
+            }
+            if (handed !== U && unionOutput(variant).type !== neverTag) {
+              handed(mut);
             }
             if (to !== U) {
               unionHand(mut, to);
@@ -1886,7 +1891,8 @@ const unionRefinerAttacher = (self: Internal): ((mut: Internal) => void) => {
 export const unionRewrite = (
   input: Val,
   variants: Internal[],
-  map: (variant: Internal, idx: number) => Internal
+  map: (variant: Internal, idx: number) => Internal,
+  refiner?: Internal["refiner"]
 ): Val => {
   const anyOf: Internal[] = [];
   const has: Partial<Record<Tag, boolean>> = {};
@@ -1903,6 +1909,7 @@ export const unionRewrite = (
   // known to satisfy one of them - a fact the `unknown` below throws away. See
   // bit 128 in base.ts: this is the only place allowed to claim it.
   mut.flags = (input.s.flags & 64) | 128;
+  if (refiner !== U) mut.refiner = refiner;
   return B_refine(input, unknown, U, mut);
 };
 
@@ -1962,13 +1969,50 @@ export const unionEncoder: Encoder = (input: Val, target: Internal) => {
     // re-validation (a second item loop over an array, #284).
     return input;
   }
+  const handed = unionHandedRefiner(input.s, target);
   return unionRewrite(input, variants, (variant, idx) => {
     const to = resolved[idx];
-    return to === U
+    return to === U && (handed === U || unionOutput(variant).type === neverTag)
       ? variant
-      : updateOutput<Internal>(variant, (mut) => unionHand(mut, to));
-  });
+      : updateOutput<Internal>(variant, (mut) => {
+          if (handed !== U) handed(mut);
+          if (to !== U) unionHand(mut, to);
+        });
+  }, unionRefinesOnce(input.s, target) ? target.refiner : U);
 };
+
+// A refined union pairs with a source union as its unrefined self (rule 4),
+// its refinement running once. Converting each source member into the refined
+// union whole instead (rule 3) let a member's built-in decoder win over the
+// nullish bridge: `null` became the string "null". Not ahead of a link taking
+// a union whole, which knows a value of a refined member it holds as already
+// refined only while it is typed as that member, not as one of its members.
+const unionPairsRefined = (source: Internal, target: Internal): boolean => {
+  for (let link = target.to; link !== U; link = link.to) if (link.flags & 65536) return false;
+  return (
+    !(source.flags & 64) &&
+    (target.refiner !== U || target.inputRefiner !== U) &&
+    unionIsTransparent(target, true, true)
+  );
+};
+
+// With nothing past the union and one of the two refinements, the caller runs
+// it once: an output refinement on what the pair produced, an input one on the
+// value each member hands over. Otherwise each member the target is taken
+// apart into carries both, ahead of what follows the union.
+const unionRefinesOnce = (source: Internal, target: Internal): boolean =>
+  (target.refiner === U) !== (target.inputRefiner === U) &&
+  target.to === U &&
+  target.parser === U &&
+  unionPairsRefined(source, target);
+
+// The target's input refinement, as an output refinement of each source member
+// handing it the value: what an input refinement reads, before the member
+// taking it converts it.
+const unionHandedRefiner = (source: Internal, target: Internal): ((mut: Internal) => void) | undefined =>
+  target.inputRefiner !== U && unionRefinesOnce(source, target)
+    ? unionRefinerAttacher({ refiner: target.inputRefiner } as Internal)
+    : U;
 
 const unionOpposite = (schema: Internal): Tag | undefined =>
   schema.type === undefinedTag ? nullTag : schema.type === nullTag ? undefinedTag : U;
@@ -1989,6 +2033,14 @@ const unionResolve = (
   if (unionIsTransparent(target, true)) {
     return unionResolveToUnion(input, source, variants, target);
   }
+  if (unionPairsRefined(source, target)) {
+    const bare = copySchema(target);
+    // Deleted rather than cleared: a key left behind reads as something the
+    // union carries, and a nested meeting would take it whole again.
+    delete bare.refiner;
+    delete bare.inputRefiner;
+    return unionResolveToUnion(input, source, variants, bare, unionRefinesOnce(source, target) ? U : target);
+  }
   // Rule 3 - every source variant gets its own built-in decoder to the target.
   // Two targets are never ambiguous: `unknown`, the top type, which decodes
   // nothing; and a `noValidation` target (S.assertInputOrThrow's result sentinel), which
@@ -2007,13 +2059,18 @@ const unionResolveToUnion = (
   input: Val,
   source: Internal,
   variants: Internal[],
-  target: Internal
+  target: Internal,
+  // The refined union `target` stands in for, when each member it takes
+  // carries its refinement.
+  refined?: Internal
 ): (Internal | undefined)[] => {
   // What the union does after its member, `S.shape`'s reshape and the links
   // past it, runs after each member it takes.
+  const refine = refined !== U ? unionRefinerAttacher(refined) : U;
   const attach =
-    target.parser !== U || target.to !== U
+    target.parser !== U || target.to !== U || refine !== U
       ? (mut: Internal) => {
+          if (refine !== U) refine(mut);
           if (target.parser !== U) mut.parser = target.parser;
           if (target.to !== U) mut.to = target.to;
         }
@@ -2062,6 +2119,29 @@ const unionResolveToUnion = (
         unionPairs(sourceOut, targetVariant) &&
         (covered[t] = true)
     );
+    // A member producing a union of its own (Option.getOr's default arm over
+    // a union the target doesn't share) meets the target as a union: what its
+    // members cover, they cover, and the conversion it is handed to pairs
+    // them. When each passes through and the target adds nothing past its
+    // members, it already produces the target.
+    if (!sameTyped.length && sourceOut.type === anyOfTag) {
+      let through = true;
+      for (const member of sourceOut.anyOf!) {
+        const out = unionOutput(member);
+        sourceNullish |= tagFlags[out.type]! & (32 | 16);
+        let pairs = 0;
+        for (let t = 0; t < targets.length; t++) {
+          if (unionPairs(out, targets[t]!)) {
+            covered[t] = true;
+            pairs++;
+            if (!unionPassesThrough(targets[t]!, out)) through = false;
+          }
+        }
+        if (pairs !== 1) through = false;
+      }
+      if (!through || attach !== U) matches[s] = target;
+      continue;
+    }
     sourceNullish |= tagFlags[sourceOut.type]! & (32 | 16);
     // A const passes through to the identical const only. With none, the
     // target's consts of its type check it, and it fails as a value they
@@ -2132,6 +2212,7 @@ const unionResolveToUnion = (
   const again = whole && variants.every((variant) => target.anyOf!.includes(variant));
   return matches.map((matched, idx) => {
     if (matched === U) return matched;
+    if (matched === target) return refined || target;
     if (again || (whole && matched.to !== U)) return target;
     if (whole) return updateOutput<Internal>(matched, (mut) => {
       mut.to = target;
@@ -2148,18 +2229,19 @@ const unionResolveToUnion = (
     // `.to` that has already run. A target const narrows the source; only a
     // target that constrains nothing (or exactly the same value) is a
     // pass-through.
-    return matched === sourceOut ||
-      (unionIsNoop(matched) &&
-        matched.refiner === U &&
-        matched.inputRefiner === U &&
-        matched.noValidation === U &&
-        (matched.const === U || unionLiteralEqual(matched.const, sourceOut.const)) &&
-        !(tagFlags[matched.type]! & (64 | 128 | 8192 | 512 | 256)) &&
-        unionSameType(matched, sourceOut))
-      ? U
-      : matched;
+    return unionPassesThrough(matched, sourceOut) ? U : matched;
   });
 };
+
+const unionPassesThrough = (matched: Internal, sourceOut: Internal): boolean =>
+  matched === sourceOut ||
+  (unionIsNoop(matched) &&
+    matched.refiner === U &&
+    matched.inputRefiner === U &&
+    matched.noValidation === U &&
+    (matched.const === U || unionLiteralEqual(matched.const, sourceOut.const)) &&
+    !(tagFlags[matched.type]! & (64 | 128 | 8192 | 512 | 256)) &&
+    unionSameType(matched, sourceOut));
 
 // ── Factory ──────────────────────────────────────────────────────────────────
 

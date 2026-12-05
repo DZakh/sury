@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.nullable(S.number), 1).with(S.to, S.nullable(S.number))
+  input: number | null | undefined
+  output: number | null
+  instantiations: 4784
+jsonSchema:
+  input: '{ anyOf: [{ type: "number" }, { type: "null" }] }'
+  fromInputType: number | null
+  output: '{ anyOf: [{ type: "number" }, { anyOf: [{ type: "number" }, { type: "null" }] }, { type: "null" }] }'
+  openapi-3.0:
+    input: '{ type: "number", nullable: true }'
+    output: '{ anyOf: [{ type: "number" }, { type: "number", nullable: true }, { enum: [null] }] }'
+isEqual: strictEqual
+compare:
+  input: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
+  output: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a<b?-1:a>b?1:0)
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="number"&&i==i)break;if(i===null)break;if(i===void 0){i=1;break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      absent-takes-the-default:
+        input: undefined
+        output: "1"
+      "null":
+        input: "null"
+        output: "null"
+      number:
+        input: "2"
+        output: "2"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{(typeof i==="number"&&i==i||i===null)||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      "null":
+        input: "null"
+        output: "null"
+      number:
+        input: "2"
+        output: "2"

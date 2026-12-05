@@ -816,7 +816,7 @@ test("Coerce from union to bigint with refinement on union (with an item transfo
   t->U.assertCompiledCode(
     ~schema,
     ~op=#Parse,
-    `i=>{try{for(;;){if(typeof i==="string"){e[0](i)||e[3](i);let v0;try{v0=BigInt(i)}catch(_){e[1](i)}v0||i.trim()||e[2](i);i=v0;break}if(typeof i==="number"&&i==i){let v2=""+i;e[0](v2)||e[6](v2);let v1;try{v1=BigInt(v2)}catch(_){e[4](v2)}v1||v2.trim()||e[5](v2);i=v1;break}throw e[7](i)}return i}catch(v3){e[8](v3)}}`,
+    `i=>{try{for(;;){if(typeof i==="string"){e[0](i)||e[3](i);let v0;try{v0=BigInt(i)}catch(_){e[1](i)}v0||i.trim()||e[2](i);i=v0;break}if(typeof i==="number"&&i==i){let v1=""+i;e[0](v1)||e[6](v1);let v2;try{v2=BigInt(v1)}catch(_){e[4](v1)}v2||v1.trim()||e[5](v1);i=v2;break}throw e[7](i)}return i}catch(v3){e[8](v3)}}`,
     ~message="Should apply refinement after the item transformation",
   )
 })

@@ -17,8 +17,41 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    # FIXME: a refined union linked to itself is a same-type link, yet its
-    # object member meets the literal as a partial match under rule 2.
-    creationError: 'SuryError: Ambiguous { kind: "a"; } -> { kind: "a"; } | "b". Should "b" be decoded or ignored? Choose with S.to for { kind: "a"; } -> "b", or S.never -> "b"'
-  decode: eq-to-parse
-  encode: eq-to-parse
+    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)&&i.kind==="a"){let v0={kind:i.kind};e[0](v0)||e[1](v0);i=v0;break}if(typeof i==="string"&&i==="b"){e[0](i)||e[2](i);break}throw e[3](i)}e[4](i)||e[5](i);return i}catch(v1){e[6](v1)}}
+    examples:
+      a:
+        input: '{ kind: "a" }'
+        output: '{ kind: "a" }'
+      stripped:
+        input: '{ kind: "a", extra: 1 }'
+        output: '{ kind: "a" }'
+      b:
+        input: '"b"'
+        output: '"b"'
+      other:
+        input: '"c"'
+        error: 'Expected { kind: "a"; } | "b", received "c"'
+  decode:
+    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)&&i.kind==="a"){e[0](i)||e[1](i);break}if(typeof i==="string"&&i==="b"){e[0](i)||e[2](i);break}throw e[3](i)}e[4](i)||e[5](i);return i}catch(v0){e[6](v0)}}
+    examples:
+      a:
+        input: '{ kind: "a" }'
+        output: '{ kind: "a" }'
+      b:
+        input: '"b"'
+        output: '"b"'
+      other:
+        input: '"c"'
+        error: 'Expected { kind: "a"; } | "b", received "c"'
+  encode:
+    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)&&i.kind==="a"){e[0](i)||e[3](i);e[1](i)||e[2](i);break}if(typeof i==="string"&&i==="b"){e[0](i)||e[5](i);e[1](i)||e[4](i);break}throw e[6](i)}return i}catch(v0){e[7](v0)}}
+    examples:
+      a:
+        input: '{ kind: "a" }'
+        output: '{ kind: "a" }'
+      b:
+        input: '"b"'
+        output: '"b"'
+      other:
+        input: '"c"'
+        error: 'Expected { kind: "a"; } | "b", received "c"'

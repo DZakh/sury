@@ -695,6 +695,14 @@ export const B_merge = (val: Val, out?: HoistCond): string => {
   return code;
 }
 
+// A refined val's checks read its predecessor's var, allocated only once they
+// are merged. A conversion past a value built here that took the inline before
+// then would build it a second time, so it takes the var now. Not for a type
+// narrow, which a union lifts into its dispatch instead of reading the var.
+export const B_holdRefined = (val: Val): void => {
+  if (val.t && val.v === _linkVar && val.e.noValidation !== true && val.vc?.some((check) => check.f !== failInvalidType)) val.v();
+};
+
 // Rebinds `val.v` so the next call to it also stashes the resolved var name
 // (and switches `nextVal.v` to the plain `_var` reader) onto `nextVal` -
 // links a derived val's var resolution to its source without eagerly

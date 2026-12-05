@@ -38,6 +38,7 @@ import {
 import {
   B_detached,
   B_failInvalidInput,
+  B_holdRefined,
   B_embedPure,
   B_errorOf,
   B_inlineConst,
@@ -105,6 +106,7 @@ export const parse = (input: Val): Val => {
       // Past a hand-off link only the target is left to compile, and the
       // union case holding the link puts `g.o` back when it ends.
       if (loopInput.e.flags & 32768) loopInput.g.o |= 32;
+      B_holdRefined(loopInput);
       result = loopInput.e.parser ? loopInput.e.parser(loopInput) : B_refine(result, U, U, to);
     } else {
       const maybeEncoder = loopInput.s.encoder;

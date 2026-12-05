@@ -92,7 +92,7 @@ module Issue79 = {
     t->U.assertCompiledCode(
       ~schema,
       ~op=#Convert,
-      `i=>{try{let v0=i.myField;e[0](v0)||e[1](v0);return i.myField}catch(v1){e[2](v1)}}`,
+      `i=>{try{let v0=i.myField;e[0](v0)||e[1](v0);return v0}catch(v1){e[2](v1)}}`,
     )
 
     t->Assert.deepEqual(%raw(`{"myField": "test"}`)->S.parseOrThrow(~to=schema), Value("test"))
