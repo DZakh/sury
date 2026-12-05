@@ -410,9 +410,10 @@ const toldBy = (shape: Shape, other: Shape): string[] =>
 // own, which linking through the rest would leave nowhere to go. Which way is
 // the user's encode depends on which side S.borsh is on, and the union may sit
 // in a field, linked there and not to S.borsh, so the advice names only the
-// union and the bytes, which read the same from either side. It names the first such member and the one it converts into, not
-// the first pair the tests met, which may be two such members and would make
-// the advice depend on member order.
+// union and the bytes, which read the same from either side. It names the
+// first such member and the one it converts into, not the first pair the
+// tests met, which may be two such members and would make the advice depend
+// on member order.
 const legacy = (members: Internal[], shapes: Shape[]): [number, number, string] | undefined => {
   const alike = (a: number, b: number): boolean => a !== b && overlaps(shapes[a]!, shapes[b]!) && !toldBy(shapes[a]!, shapes[b]!).length;
   // A plan's member runs from the bytes outward.
