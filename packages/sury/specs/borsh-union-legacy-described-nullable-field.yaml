@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: '(() => { const P = S.schema({ v: 2, g: S.optional(S.meta(S.nullable(S.boolean), { description: "i" })) }); const L = S.schema({ v: 1, g: S.optional(S.meta(S.nullable(S.boolean), { description: "i" })) }).with(S.to, P, { decode: (o) => ({ v: 2 as const, g: o.g }), encode: "never" }); return S.union([P, L]).with(S.to, P).with(S.to, S.borsh) })()'
+  input: "{ v: 2; g?: boolean | null | undefined; } | { v: 1; g?: boolean | null | undefined; }"
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 11802
+jsonSchema:
+  input: '{ type: "object", properties: { v: { type: "number", const: 2 }, g: { anyOf: [{ type: "boolean" }, { type: "null" }], description: "i" } }, required: ["v"] }'
+  fromInputType: "{ v: 2; g?: boolean | null | undefined; }"
+  output: Expected JSON, received Uint8Array
+  openapi-3.0:
+    input: '{ type: "object", properties: { v: { type: "number", enum: [2] }, g: { type: "boolean", nullable: true, description: "i" } }, required: ["v"] }'
+isEqual:
+  input: (a,b)=>a===b||(a.v===2?b.v===2&&a.g===b.g:b.v===1&&a.g===b.g)
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare { v: 2; g: boolean | null | undefined; } | { v: 1; g: boolean | null | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.v===2){let v0=i.g;((typeof v0==="boolean"||v0===null)||v0===void 0)||e[0](v0);let v2={v:i.v,g:v0};let v1;try{v1=e[1](v2)}catch(x){e[2](x)}i=v1;break}if(i.v===1){let v3=i.g;((typeof v3==="boolean"||v3===null)||v3===void 0)||e[3](v3);let v4;try{v4=e[4]({v:i.v,g:v3})}catch(x){e[5](x)}typeof v4==="object"&&v4&&!Array.isArray(v4)||e[10](v4);let v5=v4.v,v6=v4.g;v5===2||e[6](v5);((typeof v6==="boolean"||v6===null)||v6===void 0)||e[7](v6);let v8={v:v5,g:v6};let v7;try{v7=e[8](v8)}catch(x){e[9](x)}i=v7;break}throw e[11](i)}}else{throw e[11](i)}return i}catch(v9){e[12](v9)}}
+    examples:
+      current true:
+        input: "{ v: 2, g: true }"
+        output: new Uint8Array([1, 1, 1])
+      current null:
+        input: "{ v: 2, g: null }"
+        output: new Uint8Array([1, 0])
+      current missing:
+        input: "{ v: 2 }"
+        output: new Uint8Array([0])
+      legacy false:
+        input: "{ v: 1, g: false }"
+        output: new Uint8Array([1, 1, 0])
+        divergence:
+          reason: the input document is rendered from the encode side, which never writes the legacy member back
+          ajv: "input: data/v must be equal to constant"
+      legacy missing:
+        input: "{ v: 1 }"
+        output: new Uint8Array([0])
+        divergence:
+          reason: the input document is rendered from the encode side, which never writes the legacy member back
+          ajv: "input: data/v must be equal to constant"
+      legacy string:
+        input: '{ v: 1, g: "a" }'
+        error: 'Failed at g: Expected boolean | null | undefined, received "a"'
+  decode:
+    expression: i=>{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.v===2){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}if(i.v===1){let v1;try{v1=e[2](i)}catch(x){e[3](x)}typeof v1==="object"&&v1&&!Array.isArray(v1)||e[8](v1);let v2=v1.v,v3=v1.g;v2===2||e[4](v2);((typeof v3==="boolean"||v3===null)||v3===void 0)||e[5](v3);let v5={v:v2,g:v3};let v4;try{v4=e[6](v5)}catch(x){e[7](x)}i=v4;break}throw e[9](i)}}else{throw e[9](i)}return i}catch(v6){e[10](v6)}}
+    examples:
+      current true:
+        input: "{ v: 2, g: true }"
+        output: new Uint8Array([1, 1, 1])
+      current null:
+        input: "{ v: 2, g: null }"
+        output: new Uint8Array([1, 0])
+      current missing:
+        input: "{ v: 2 }"
+        output: new Uint8Array([0])
+      legacy false:
+        input: "{ v: 1, g: false }"
+        output: new Uint8Array([1, 1, 0])
+      legacy missing:
+        input: "{ v: 1 }"
+        output: new Uint8Array([0])
+      legacy string:
+        input: '{ v: 1, g: "a" }'
+        error: 'Failed at g: Expected boolean | null | undefined, received "a"'
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      "true":
+        input: new Uint8Array([1, 1, 1])
+        output: "{ v: 2, g: true }"
+      "null":
+        input: new Uint8Array([1, 0])
+        output: "{ v: 2, g: null }"
+      missing:
+        input: new Uint8Array([0])
+        output: "{ v: 2, g: undefined }"
+      bad option tag:
+        input: new Uint8Array([2])
+        error: "Failed at g: Invalid Option representation: 2. The first byte must be 0 or 1"

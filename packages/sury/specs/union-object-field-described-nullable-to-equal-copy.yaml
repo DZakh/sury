@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.schema({ g: S.optional(S.meta(S.nullable(S.boolean), { description: "i" })) }), S.boolean]).with(S.to, S.union([S.schema({ g: S.optional(S.meta(S.nullable(S.boolean), { description: "i" })) }), S.boolean]))'
+  input: "boolean | { g?: boolean | null | undefined; }"
+  output: "boolean | { g?: boolean | null | undefined; }"
+  instantiations: 11340
+jsonSchema:
+  input: '{ anyOf: [{ type: "object", properties: { g: { anyOf: [{ type: "boolean" }, { type: "null" }], description: "i" } } }, { type: "boolean" }] }'
+  output: '{ anyOf: [{ type: "object", properties: { g: { anyOf: [{ type: "boolean" }, { type: "null" }], description: "i" } } }, { type: "boolean" }] }'
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "object", properties: { g: { type: "boolean", nullable: true, description: "i" } } }, { type: "boolean" }] }'
+    output: '{ anyOf: [{ type: "object", properties: { g: { type: "boolean", nullable: true, description: "i" } } }, { type: "boolean" }] }'
+isEqual: (a,b)=>a===b||!!(typeof a==="object"&&a&&!Array.isArray(a)?typeof b==="object"&&b&&!Array.isArray(b)&&a.g===b.g:typeof b==="boolean"&&a===b)
+compare: "throws: [Sury] Can't compare { g: boolean | null | undefined; } | boolean. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod: 'z.union([z.object({ g: z.boolean().nullable().optional().describe("i") }), z.boolean()])'
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)){let v0=i.g;((typeof v0==="boolean"||v0===null)||v0===void 0)||e[0](v0);i={g:v0};break}if(typeof i==="boolean")break;throw e[1](i)}return i}catch(v1){e[2](v1)}}
+    examples:
+      "true":
+        input: "true"
+        output: "true"
+      field true:
+        input: "{ g: true }"
+        output: "{ g: true }"
+      field null:
+        input: "{ g: null }"
+        output: "{ g: null }"
+      field missing:
+        input: "{}"
+        output: "{ g: undefined }"
+      field string:
+        input: '{ g: "a" }'
+        error: 'Failed at g: Expected boolean | null | undefined, received "a"'
+      "null":
+        input: "null"
+        error: "Expected { g: boolean | null | undefined; } | boolean, received null"
+  decode:
+    expression: i=>{try{(typeof i==="object"&&i&&!Array.isArray(i)||typeof i==="boolean")||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      "true":
+        input: "true"
+        output: "true"
+      field true:
+        input: "{ g: true }"
+        output: "{ g: true }"
+      field null:
+        input: "{ g: null }"
+        output: "{ g: null }"
+      field missing:
+        input: "{}"
+        output: "{}"
+      field string:
+        input: '{ g: "a" }'
+        output: '{ g: "a" }'
+      "null":
+        input: "null"
+        error: "Expected { g: boolean | null | undefined; } | boolean, received null"
+  encode:
+    expression: i=>{try{(typeof i==="object"&&i&&!Array.isArray(i)||typeof i==="boolean")||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      "true":
+        input: "true"
+        output: "true"
+      field true:
+        input: "{ g: true }"
+        output: "{ g: true }"
+      field null:
+        input: "{ g: null }"
+        output: "{ g: null }"
+      field missing:
+        input: "{}"
+        output: "{}"
+      field string:
+        input: '{ g: "a" }'
+        output: '{ g: "a" }'
+      "null":
+        input: "null"
+        error: "Expected { g: boolean | null | undefined; } | boolean, received null"

@@ -14,7 +14,7 @@ vs:
     _skip: todo(#…)
 operations:
   parse:
-    expression: i=>{try{(i===void 0||typeof i==="string"&&(i==="a"||i==="b"))||e[0](i);return i}catch(v0){e[1](v0)}}
+    expression: i=>{try{(typeof i==="string"&&(i==="a"||i==="b")||i===void 0)||e[0](i);return i}catch(v0){e[1](v0)}}
     examples:
       a:
         input: '"a"'

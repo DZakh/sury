@@ -36,7 +36,7 @@ operations:
           - Expected "a" | "b", received "c"
   decode: eq-to-parse
   encode:
-    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}(v0===void 0||typeof v0==="string"&&(v0==="a"||v0==="b"))||e[2](v0);return v0}catch(v1){e[3](v1)}}
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}(typeof v0==="string"&&(v0==="a"||v0==="b")||v0===void 0)||e[2](v0);return v0}catch(v1){e[3](v1)}}
     examples:
       none:
         input: new Uint8Array([0])
