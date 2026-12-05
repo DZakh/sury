@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.number.with(S.to, S.env.with(S.to, S.optional(S.string)))
+  input: number
+  output: string | undefined
+  instantiations: 4943
+jsonSchema:
+  input: '{ type: "number" }'
+  output: Expected JSON, received string | undefined
+isEqual: strictEqual
+compare:
+  input: strictCompare
+  output: (a,b)=>a===b?0:(a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="number"&&i==i||e[0](i);let v0=""+i;v0=v0||void 0;return v0}catch(v1){e[1](v1)}}
+    examples:
+      number:
+        input: "1"
+        output: '"1"'
+      zero:
+        input: "0"
+        output: '"0"'
+      text:
+        input: '"1"'
+        error: Expected number, received "1"
+  decode:
+    expression: i=>{let v0=""+i;v0=v0||void 0;return v0}
+    examples:
+      number:
+        input: "2"
+        output: '"2"'
+  encode:
+    creationError: "SuryError: Can't decode undefined -> number. Define custom codec with S.to"

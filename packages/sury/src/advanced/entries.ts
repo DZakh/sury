@@ -198,7 +198,7 @@ export const convertTextEntry = (
   if (blank && absent) {
     // Chained, not scoped: a parse checked the text on `input`, and only a
     // `prev` walk emits it.
-    const item = B_next(input, input.i, self, target);
+    const item = B_next(input, input.v(), self, target);
     item.v = _var;
     // The form loop does `||void 0` before this wrap. Env fields are already
     // in the object, so `""` would otherwise survive an optional with no else.
