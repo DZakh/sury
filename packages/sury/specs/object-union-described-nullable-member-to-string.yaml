@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ f: S.union([S.meta(S.nullable(S.boolean), { description: "d" }), S.number]) }).with(S.to, S.schema({ f: S.string }))'
+  input: "{ f: number | boolean | null; }"
+  output: "{ f: string; }"
+  instantiations: 7077
+jsonSchema:
+  input: '{ type: "object", properties: { f: { anyOf: [{ anyOf: [{ type: "boolean" }, { type: "null" }], description: "d" }, { type: "number" }] } }, required: ["f"] }'
+  output: '{ type: "object", properties: { f: { type: "string" } }, required: ["f"] }'
+  openapi-3.0:
+    input: '{ type: "object", properties: { f: { anyOf: [{ type: "boolean", nullable: true, description: "d" }, { type: "number" }] } }, required: ["f"] }'
+isEqual: (a,b)=>a===b||a.f===b.f
+compare:
+  input: "throws: [Sury] Can't compare { f: boolean | number | null; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { f: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[2](i);let v0=i.f;((typeof v0==="boolean"||v0===null)||typeof v0==="number"&&v0==v0)||e[0](v0);for(;;){if(typeof v0==="boolean"){v0=""+v0;break}if(typeof v0==="number"&&v0==v0){v0=""+v0;break}throw e[1](v0)}return {f:v0}}catch(v1){e[3](v1)}}
+    examples:
+      boolean:
+        input: "{ f: true }"
+        output: '{ f: "true" }'
+      number:
+        input: "{ f: 1 }"
+        output: '{ f: "1" }'
+      none:
+        input: "{ f: null }"
+        error: "Failed at f: Expected boolean | number, received null"
+  decode:
+    expression: i=>{try{let v0=i.f;for(;;){if(typeof v0==="boolean"){v0=""+i.f;break}if(typeof v0==="number"&&v0==v0){v0=""+v0;break}throw e[0](v0)}return {f:v0}}catch(v1){e[1](v1)}}
+    examples:
+      boolean:
+        input: "{ f: true }"
+        output: '{ f: "true" }'
+      none:
+        input: "{ f: null }"
+        error: "Failed at f: Expected boolean | number, received null"
+  encode:
+    expression: i=>{try{let v1=i.f;let v2;for(;;){l3:{let v0;if(!((v0=v1==="true")||v1==="false")){v2=[v2,e[0],v1];break l3}v1=v0;break}l5:{let v4=+v1;if(!(v4==v4&&(v4||v1.trim()))){v2=[v2,e[1],v1];break l5}v1=v4;break}throw e[2](v1,v2)}return {f:v1}}catch(v6){e[3](v6)}}
+    examples:
+      boolean:
+        input: '{ f: "true" }'
+        output: "{ f: true }"
+      number:
+        input: '{ f: "1" }'
+        output: "{ f: 1 }"
+      other:
+        input: '{ f: "a" }'
+        error: |-
+          Failed at f: Expected boolean | number | null, received "a"
+          - At f: Expected boolean, received "a"
+          - At f: Expected number, received "a"

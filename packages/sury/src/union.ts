@@ -1678,7 +1678,12 @@ export const unionDecoder: Builder = (input: Val) => {
   // Left alone, it converts the union's assembled output once instead.
   const toPerCase =
     self.parser === U && self.to !== U && self.to.noValidation !== true && !(self.to.flags & 65536) ? self.to : U;
-  let variants = self.anyOf!;
+  // Each side read as the members a described member holds, which a union
+  // built apart from it holds flat. A union carrying its own `.to` dispatches
+  // on them flat too, so a nullish one is dropped or a const counted as
+  // meta-free would.
+  const flat = self.anyOf!.flatMap(unionDescribed);
+  let variants = toPerCase !== U ? flat : self.anyOf!;
   const whole = !!(input.g.o & 16) || (self.to !== U && !!(self.to.flags & 65536));
 
   if (
@@ -1687,9 +1692,7 @@ export const unionDecoder: Builder = (input: Val) => {
     (input.s === self && toPerCase === U && variants.every((variant) => unionIsNoop(variant, whole))) ||
     (input.s.type === anyOfTag &&
       toPerCase === U &&
-      // Each side read as the members a described member holds, which a
-      // union built apart from it holds flat.
-      ((flat) => input.s.anyOf!.flatMap(unionDescribed).every((inS, idx) => {
+      input.s.anyOf!.flatMap(unionDescribed).every((inS, idx) => {
         const s = flat[idx];
         return (
           s !== U &&
@@ -1701,7 +1704,7 @@ export const unionDecoder: Builder = (input: Val) => {
           s.to === U &&
           !(whole && (s.refiner !== U || s.inputRefiner !== U))
         );
-      }))(variants.flatMap(unionDescribed)))
+      }))
   ) {
     return input;
   }
@@ -1741,7 +1744,7 @@ export const unionDecoder: Builder = (input: Val) => {
   // rejecting `undefined` says "Expected string". A copy, so a name or message
   // set on the union still wins.
   let expected = self;
-  if (variants !== self.anyOf) {
+  if (variants !== self.anyOf && variants !== flat) {
     expected = copySchema(self);
     expected.anyOf = variants;
   }
@@ -1810,7 +1813,6 @@ export const unionDecoder: Builder = (input: Val) => {
     // each meet the target as a pair a slot would settle. Ahead of the target
     // owning the dispatch, so `S.json` is named against the union too.
     B_rejectUnsettled(input, toPerCase, self);
-    variants = variants.flatMap(unionDescribed);
     const perCase = unionTargetOwns(toPerCase)
       ? variants.map((v) => (unionOutput(v).type === neverTag ? U : toPerCase))
       : unionResolve(input, self, variants, toPerCase);
@@ -1964,11 +1966,14 @@ const unionTargetOwns = (target: Internal) =>
 export const unionEncoder: Encoder = (input: Val, target: Internal) => {
   B_rejectUnsettled(input, target, input.s);
   if (unionTargetOwns(target)) return input;
-  const variants = unionDropNullish(input.s.anyOf!, target, true);
+  const variants = input.s.anyOf!;
+  // A described member's own, read flat as the target's are, before any of
+  // them is dropped or checked.
+  const flat = unionDropNullish(variants.flatMap(unionDescribed), target, true);
   // Consts meeting a const inside a union member are checked,
   // as one const is (literalDecoder), not each replaced by it.
-  if (input.u && isLiteral(target) && variants.every((variant) => isLiteral(variant) && !(tagFlags[variant.type]! & (16 | 32)))) {
-    unionCheckPartial(input, input.s, target, variants, true);
+  if (input.u && isLiteral(target) && flat.every((variant) => isLiteral(variant) && !(tagFlags[variant.type]! & (16 | 32)))) {
+    unionCheckPartial(input, input.s, target, flat, true);
     return input;
   }
   if (target.flags & 64 && target.anyOf!.length === variants.length) {
@@ -1981,8 +1986,6 @@ export const unionEncoder: Encoder = (input: Val, target: Internal) => {
       ? input
       : unionRewrite(input, variants, (_variant, idx) => targets[idx]!);
   }
-  // A described member's own, read flat as the target's are.
-  const flat = variants.flatMap(unionDescribed);
   const resolved = unionResolve(input, input.s, flat, target);
   if (resolved.every((to) => to === U)) {
     // Nothing to convert - hand the union straight to the target's own decoder,

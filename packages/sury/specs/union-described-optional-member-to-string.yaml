@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.meta(S.optional(S.number), { description: "d" }), S.boolean]).with(S.to, S.string)'
+  input: number | boolean | undefined
+  output: string
+  instantiations: 5423
+jsonSchema:
+  input: '{ anyOf: [{ type: "number" }, { type: "boolean" }] }'
+  fromInputType: number | boolean
+  output: '{ type: "string" }'
+isEqual: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare number | boolean | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="number"&&i==i){i=""+i;break}if(typeof i==="boolean"){i=""+i;break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      number:
+        input: "1"
+        output: '"1"'
+      boolean:
+        input: "true"
+        output: '"true"'
+      none:
+        input: undefined
+        error: Expected number | boolean, received undefined
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v1;for(;;){l2:{let v0=+i;if(!(v0==v0&&(v0||i.trim()))){v1=[v1,e[0],i];break l2}i=v0;break}l4:{let v3;if(!((v3=i==="true")||i==="false")){v1=[v1,e[1],i];break l4}i=v3;break}throw e[2](i,v1)}return i}catch(v5){e[3](v5)}}
+    examples:
+      number:
+        input: '"1"'
+        output: "1"
+      boolean:
+        input: '"true"'
+        output: "true"
+      other:
+        input: '"a"'
+        error: |-
+          Expected number | boolean | undefined, received "a"
+          - Expected number, received "a"
+          - Expected boolean, received "a"

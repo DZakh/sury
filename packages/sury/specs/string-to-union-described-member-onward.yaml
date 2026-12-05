@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.string.with(S.to, S.union([S.meta(S.union(["a", "b"]), { description: "d" }), "c"]).with(S.to, S.union(["c", "a", "b"])))'
+  input: string
+  output: '"a" | "b" | "c"'
+  instantiations: 5862
+jsonSchema:
+  input: '{ enum: ["c", "a", "b"] }'
+  fromInputType: '"a" | "b" | "c"'
+  output: '{ enum: ["a", "b", "c"] }'
+isEqual: strictEqual
+compare: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="string"||e[1](i);(i==="a"||i==="b"||i==="c")||e[0](i);return i}catch(v0){e[2](v0)}}
+    examples:
+      a:
+        input: '"a"'
+        output: '"a"'
+      c:
+        input: '"c"'
+        output: '"c"'
+      other:
+        input: '"d"'
+        error: Expected "a" | "b" | "c", received "d"
+  decode:
+    expression: i=>{try{(i==="a"||i==="b"||i==="c")||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      a:
+        input: '"a"'
+        output: '"a"'
+      c:
+        input: '"c"'
+        output: '"c"'
+  encode:
+    expression: i=>{try{typeof i==="string"&&(i==="c"||i==="a"||i==="b")||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      a:
+        input: '"a"'
+        output: '"a"'
+      c:
+        input: '"c"'
+        output: '"c"'
+      other:
+        input: '"d"'
+        error: Expected "c" | "a" | "b", received "d"
