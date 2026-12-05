@@ -477,6 +477,14 @@ export type Internal = {
   //     `unionResolveToUnion` to hand a value on to that target: a part of
   //     the target handed back to it, so it leaves the rest uncovered. A
   //     user's union of the same members never carries it.
+  //   262144 Option.getOr's default arm, on the link the absent value is read
+  //     into (modifiers.ts `getOrArms`): a copy of the union of the arms beside
+  //     it, so it gives no value they don't, and the compiled union's output,
+  //     its JSON Schema or its Borsh enum would hold the union nested in
+  //     itself. All three leave it out, the last two off a reversed union,
+  //     whose arm starts with the reversed link. Never inferred from the
+  //     shape: a member written with `encode: "never"` into another member's
+  //     output is the user's own variant.
   // Reads 0 off the prototype when a schema claims nothing. Never write 0 on
   // a schema a union could hold: `unionIsTransparent` counts own fields, and
   // the key alone would stop every union from flattening. The two container

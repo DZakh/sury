@@ -4,7 +4,7 @@
 // - round trip: a value decodes back from its bytes, and parse agrees
 // - canonical: bytes one edit away from a value's either fail with an S.Error
 //   or decode to a value that encodes back to exactly them, so no two byte
-//   strings read as the same value
+//   strings read as the same value, but where a variant reads into another
 // - foreign: a value of another shape is written only if a parse that checks
 //   it first writes it too, and as the same bytes. An encode trusts its
 //   input's type, and a conversion before the writer acts on that trust, so
@@ -14,6 +14,9 @@
 // - nested: S.borsh in a field writes and reads what it does at the root
 // - chained: a link past the bytes, S.uint8Array then S.base64, meets the
 //   bytes themselves in both directions
+// - apart: an enum written from its output, whose never variant reads into
+//   another variant's output, is refused, whether into that variant's own
+//   schema or one built alike
 // - borsh-js writes the same bytes, and reads them back as the same value,
 //   for the shapes it spells (`js` in model.ts)
 
@@ -26,6 +29,8 @@ import {
   describe,
   mutations,
   js,
+  readsInto,
+  writesInto,
   jsValue,
   random,
   refuse,
@@ -72,7 +77,11 @@ export const fuzz = (seed: number): number => {
       chainedEncode = S.encodeOrThrow(schema, S.borsh.with(S.to, S.uint8Array).with(S.to, S.base64)) as (value: unknown) => string;
       chainedDecode = S.decodeOrThrow(S.base64.with(S.to, S.uint8Array).with(S.to, S.borsh), schema) as (text: string) => unknown;
     } catch (error) {
-      failures.push(`${name}: compile threw ${String(error)}`);
+      if (!(writesInto(s) && String(error).includes("can't be told apart"))) failures.push(`${name}: compile threw ${String(error)}`);
+      continue;
+    }
+    if (writesInto(s)) {
+      failures.push(`${name}: compiled, though a variant reads into another's output, which S.borsh can't tell apart`);
       continue;
     }
     const jsSchema = js(s) as borsh.Schema | undefined;
@@ -126,7 +135,7 @@ export const fuzz = (seed: number): number => {
         try {
           const read = decode(mutated);
           const again = encode(read);
-          if (hex(again) !== hex(mutated))
+          if (hex(again) !== hex(mutated) && !readsInto(s))
             fail(`${hex(mutated)} decoded, but encodes back as ${hex(again)}`);
         } catch (error) {
           if (!(error instanceof S.Error))

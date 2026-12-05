@@ -65,7 +65,6 @@ import {
   refineInput
 } from "./modifiers";
 import { viewSource } from "./factory";
-import { unionCoveredReversed } from "./union";
 import {
  assertResult
 } from "./operations";
@@ -625,7 +624,7 @@ const internalToJSONSchemaBase = (
     if (schema.default !== U && (!taker || (ownsEmpty && taker.to !== U))) {
       jsonSchema.default = schema.default;
     }
-    const ordered = anyOf.filter((child) => child.type !== nullTag && !unionCoveredReversed(child, anyOf));
+    const ordered = anyOf.filter((child) => child.type !== nullTag && !(child.flags & 262144));
     ordered.concat(anyOf.filter((child) => child.type === nullTag)).forEach((childSchema) => {
       if (childSchema.type === undefinedTag && optionalSlot) return;
       // A union nested in an optional slot's union answers to the same slot, so

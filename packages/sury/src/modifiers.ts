@@ -568,11 +568,14 @@ const getOrArms = (schema: Internal, default_: OptionDefault, peel?: Peel): Inte
       result.io = true;
       return result;
     };
-    mut.anyOf = anyOf.map((variant, idx) =>
-      getOutputSchema(variant).type === undefinedTag
-        ? codecTo(variant, item, decodeB, B_neverSlot)
-        : items[idx]!
-    );
+    mut.anyOf = anyOf.map((variant, idx) => {
+      if (getOutputSchema(variant).type !== undefinedTag) return items[idx]!;
+      const arm = codecTo(variant, item, decodeB, B_neverSlot);
+      // The never slot makes codecTo copy the item, so the flag lands on this
+      // arm's link alone.
+      getOutputSchema(arm).flags |= 262144;
+      return arm;
+    });
   });
 };
 

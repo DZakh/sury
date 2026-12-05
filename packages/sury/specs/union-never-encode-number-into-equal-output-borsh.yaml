@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.schema({ k: "x", v: S.string }), S.number.with(S.to, S.schema({ k: "x", v: S.string }), { decode: (n) => ({ k: "x" as const, v: String(n) }), encode: "never" }), S.boolean]).with(S.to, S.borsh)'
+  aliases:
+    - '(() => { const X = S.schema({ k: "x", v: S.string }); return S.union([X, S.number.with(S.to, X, { decode: (n) => ({ k: "x" as const, v: String(n) }), encode: "never" }), S.boolean]).with(S.to, S.borsh) })()'
+  input: 'number | boolean | { k: "x"; v: string; }'
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 8104
+jsonSchema:
+  input: '{ anyOf: [{ type: "object", properties: { k: { type: "string", const: "x" }, v: { type: "string" } }, required: ["k", "v"] }, { type: "number" }, { type: "boolean" }] }'
+  output: Expected JSON, received Uint8Array
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "object", properties: { k: { type: "string", enum: ["x"] }, v: { type: "string" } }, required: ["k", "v"] }, { type: "number" }, { type: "boolean" }] }'
+isEqual:
+  input: (a,b)=>a===b||!!(typeof a==="object"&&a&&!Array.isArray(a)?typeof b==="object"&&b&&!Array.isArray(b)&&a.v===b.v:typeof a==="number"&&a==a?typeof b==="number"&&b==b&&a===b:typeof b==="boolean"&&a===b)
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare { k: \"x\"; v: string; } | number | boolean. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: S.borsh can't encode { k: \"x\"; v: string; } | boolean. Members 0 and 1, each { k: \"x\"; v: string; }, can't be told apart. Both hold k: \"x\", so give each its own value"
+  decode: eq-to-parse
+  encode: eq-to-parse

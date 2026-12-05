@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.schema({ v: 2, name: S.string }), S.schema({ v: 1, n: S.string }).with(S.to, S.schema({ v: 2, name: S.string }), { decode: (o) => ({ v: 2 as const, name: o.n }), encode: "never" }), S.boolean]).with(S.to, S.borsh)'
+  aliases:
+    - '(() => { const V2 = S.schema({ v: 2, name: S.string }); return S.union([V2, S.schema({ v: 1, n: S.string }).with(S.to, V2, { decode: (o) => ({ v: 2 as const, name: o.n }), encode: "never" }), S.boolean]).with(S.to, S.borsh) })()'
+  input: "boolean | { v: 2; name: string; } | { v: 1; n: string; }"
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 8744
+jsonSchema:
+  input: '{ anyOf: [{ type: "object", properties: { v: { type: "number", const: 2 }, name: { type: "string" } }, required: ["v", "name"] }, { type: "object", properties: { v: { type: "number", const: 1 }, n: { type: "string" } }, required: ["v", "n"] }, { type: "boolean" }] }'
+  output: Expected JSON, received Uint8Array
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "object", properties: { v: { type: "number", enum: [2] }, name: { type: "string" } }, required: ["v", "name"] }, { type: "object", properties: { v: { type: "number", enum: [1] }, n: { type: "string" } }, required: ["v", "n"] }, { type: "boolean" }] }'
+isEqual:
+  input: (a,b)=>a===b||(a.v===2?b.v===2&&a.name===b.name:a.v===1?b.v===1&&a.n===b.n:typeof b==="boolean"&&a===b)
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare { v: 2; name: string; } | { v: 1; n: string; } | boolean. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: S.borsh can't encode { v: 2; name: string; } | boolean. Members 0 and 1, each { v: 2; name: string; }, can't be told apart. Both hold v: 2, so give each its own value"
+  decode: eq-to-parse
+  encode: eq-to-parse

@@ -50,7 +50,6 @@ import {
   B_varWithoutAllocation,
 } from "../builder";
 import { instanceDecoder, reverse } from "../parse";
-import { unionCoveredReversed } from "../union";
 import { bigint, float } from "../primitives";
 
 export type BorshType =
@@ -254,7 +253,7 @@ const planOf = (schema: Internal): Plan => {
   if (tag === anyOfTag) {
     // `S.optional(T, d)` written from its output is T, or T read back as
     // None: that arm writes nothing T doesn't, and the union is parsed whole.
-    const anyOf = schema.anyOf!.filter((member) => !unionCoveredReversed(member, schema.anyOf!));
+    const anyOf = schema.anyOf!.filter((member) => !(member.flags & 262144));
     if (anyOf.length === 1 && schema.anyOf!.length > 1) return { node: plan(anyOf[0]!).node, wire: unknown };
     // With "u8", the tag is each member's number literal, the discriminant
     // `#[borsh(use_discriminant = true)]` writes: the member itself, or the one
@@ -413,7 +412,12 @@ const testsOf = (members: Internal[], fail: (why: string) => never): MemberCondi
     shapes.forEach((other, otherIdx) => {
       if (otherIdx === idx || !overlaps(shape, other)) return;
       const told = Object.keys(shape.literals).filter((key) => key in other.literals && !same(other.literals[key], shape.literals[key]));
-      if (!told.length) fail(`. Members ${Math.min(idx, otherIdx)} and ${Math.max(idx, otherIdx)} can't be told apart. ${apart(shape, other)}`);
+      if (!told.length) {
+        // The union's name prints a type once however many members spell it.
+        // Two literals are spelled by `apart` itself.
+        const each = inputExpression(members[idx]!);
+        fail(`. Members ${Math.min(idx, otherIdx)} and ${Math.max(idx, otherIdx)}${shape.kind !== "literal" && each === inputExpression(members[otherIdx]!) ? `, each ${each},` : ""} can't be told apart. ${apart(shape, other)}`);
+      }
       keys.add(told[0]!);
     });
     if (shape.kind === "literal") return { t: (x) => sameLiteral(x, shape.literal), k: [] };

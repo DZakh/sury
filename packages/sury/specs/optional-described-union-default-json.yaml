@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.optional(S.union(["a", "b"]).with(S.meta, { description: "d" }), "a").with(S.to, S.json)'
+  input: '"a" | "b" | undefined'
+  output: JSON
+  instantiations: 5733
+jsonSchema:
+  input: '{ enum: ["a", "b"] }'
+  fromInputType: '"a" | "b"'
+  output: '{ enum: ["a", "b"] }'
+  fromOutputType: '"a" | "b"'
+isEqual:
+  input: strictEqual
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare \"a\" | \"b\" | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare JSON. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(i===void 0){i="a";break}if(typeof i==="string"&&(i==="a"||i==="b"))break;throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      missing:
+        input: undefined
+        output: '"a"'
+      value:
+        input: '"b"'
+        output: '"b"'
+      other:
+        input: '"c"'
+        error: Expected "a" | "b" | undefined, received "c"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{typeof i==="string"&&(i==="a"||i==="b")||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      value:
+        input: '"b"'
+        output: '"b"'
+      other:
+        input: '"c"'
+        error: Expected "a" | "b", received "c"

@@ -76,7 +76,7 @@ import {
   type HoistCond,
   operationArgVar,
 } from "./builder";
-import { getOutputSchema, nestedLoc, never_, parse, reverse, typeCheckCond } from "./parse";
+import { nestedLoc, never_, parse, typeCheckCond } from "./parse";
 
 // ── Type identity ────────────────────────────────────────────────────────────
 
@@ -1654,7 +1654,7 @@ const unionEmit = (
   // A case whose children collected still hands its value on: nothing after
   // the union may read it (builder.ts `B_merge`).
   if (g.kj !== collected) out.k = true;
-  const outputAnyOf = outputBySource.filter((output) => output !== U && !unionCovered(output, output.serializer, self.anyOf!, unionOutput)) as Internal[];
+  const outputAnyOf = outputBySource.filter((output) => output !== U && !(output.flags & 262144)) as Internal[];
   out.s = outputAnyOf.length ? unionFactory(outputAnyOf) : never_;
   if (toPerCase !== U) {
     out.e = unionOutput(toPerCase);
@@ -2305,38 +2305,6 @@ const unionResolveToUnion = (
     return unionPassesThrough(matched, sourceOut) ? U : matched;
   });
 };
-
-// Option.getOr's default arm reads the absent value as a union of the arms
-// beside it, and never takes a value back. Its output adds nothing to the
-// union's, and kept, the output reads as a union nested in itself: the compiled
-// output leaves it out, and so does whatever reads a reversed union, through
-// `unionCoveredReversed`. `slot` is the arm's encode, on the output `link` it
-// converts into, and `read` what each arm produces. Over a single arm, `link`
-// is `codecTo`'s copy of that arm's output, a union kept whole included: the
-// slot is all it adds, so the arm it copies is not another such arm: the
-// nullish ones of `S.nullish(T, d)` copy one output. A never-encoding arm whose output only resembles
-// another's, a member written with `encode: "never"`, is not one.
-const unionCovered = (
-  link: Internal,
-  slot: Builder | undefined,
-  arms: Internal[],
-  read: (arm: Internal) => Internal
-): boolean =>
-  slot === B_neverSlot &&
-  (arms.some((arm) => read(arm).serializer !== slot && unionCopyOf(link, read(arm))) ||
-    !!link.anyOf?.every((member) => arms.some((arm) => read(arm) === member)));
-
-const unionCopyOf = (copy: Internal, of: Internal): boolean =>
-  copy !== of &&
-  Object.keys(copy).every(
-    (key) => key === "seq" || key === "serializer" || copy[key as keyof Internal] === of[key as keyof Internal]
-  );
-
-// A reversed arm is a copy, so a converting member's no longer is the output
-// the default arm's union holds: the two meet on the forward side. Every arm
-// counts there, a never-decoding one included, as each is read on this side.
-export const unionCoveredReversed = (arm: Internal, arms: Internal[]): boolean =>
-  arm.parser === B_neverSlot && unionCovered(getOutputSchema(arm.r!), B_neverSlot, arms.map(reverse), getOutputSchema);
 
 const unionPassesThrough = (matched: Internal, sourceOut: Internal): boolean =>
   matched === sourceOut ||
