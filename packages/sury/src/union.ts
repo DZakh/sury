@@ -2262,8 +2262,11 @@ const unionResolveToUnion = (
     if (matched === target || again || (whole && matched.to !== U)) return refined || target;
     if (whole) return updateOutput<Internal>(matched, (mut) => {
       mut.to = refined || target;
-      // The member's own output: its refinement ran on the way in.
-      if (matched === unionOutput(variants[idx]!)) mut.refiner = mut.inputRefiner = U;
+      // The member's own output ran its refinement on the way in. Any other
+      // member, the target taking the value whole checks again as it picks
+      // the member out, refinement included, except a union member, which it
+      // trusts as already checked.
+      if (matched === unionOutput(variants[idx]!) || matched.type !== anyOfTag) mut.refiner = mut.inputRefiner = U;
     });
     const sourceOut = unionOutput(variants[idx]!);
     const t = onward !== U ? targets.indexOf(matched) : -1;
