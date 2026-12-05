@@ -2252,8 +2252,7 @@ const unionResolveToUnion = (
     if (matched === U) return matched;
     // A nullish value crossing the bridge into a member that converts (a
     // default arm) crosses first, and the target taking it whole then meets
-    // its own empty value. Handed the source's value, a member's built-in
-    // decoder won over the bridge: `null` became the string "null".
+    // its own empty value, for the reason `unionPairsRefined` gives.
     if (whole && !again && matched.to !== U && matched.type === unionOpposite(unionOutput(variants[idx]!))) {
       const crossed = copySchema(matched);
       delete crossed.parser;
