@@ -233,15 +233,12 @@ export const shape = (r: Random, depth = 0): Shape => {
       // Reversed, a default or `out` reads a value as the enum's input, so
       // only an enum whose input is its output takes either.
       const plain = !converts(s);
-      // A never variant hands what it reads on as is, which only a struct
-      // that converts nothing takes as its input.
-      const passes = (variant: Variant) => !!variant.fields && !variant.fields.some(([, field]) => converts(field));
       if (!s.tags && count > 1 && r.chance(0.2)) {
         const idx = r.int(count);
         const variant = variants[idx]!;
-        if (passes(variant)) {
+        if (variant.fields) {
           variant.never = true;
-          const into = variants.findIndex((other, at) => at !== idx && passes(other));
+          const into = variants.findIndex((other, at) => at !== idx && other.fields);
           if (into > -1 && r.chance(0.5)) {
             variant.into = { idx: into, shared: r.chance(0.5) };
             variant.fields = variants[into]!.fields;
@@ -305,10 +302,15 @@ export const sury = (shape: Shape): S.Schema<unknown, unknown> => {
       const plain = shape.variants.map((variant, idx) => (variant.never ? undefined : variant.fields ? struct(idx) : S.schema(kindOf(idx))));
       const members = shape.variants.map((variant, idx) => {
         if (!variant.never) return plain[idx]!;
+        // The decode gets the struct's output, and its target takes the
+        // struct's input, which differ where a field converts, so it encodes
+        // the value back first.
+        const source = struct(idx);
+        const back = S.encodeOrThrow(source) as (value: unknown) => object;
         const into = variant.into;
-        if (!into) return struct(idx).with(S.to, struct(idx), { decode: (v: unknown) => v, encode: "never" });
+        if (!into) return source.with(S.to, struct(idx), { decode: back, encode: "never" });
         const kind = kindOf(into.idx);
-        return struct(idx).with(S.to, into.shared ? plain[into.idx]! : struct(into.idx), { decode: (v: object) => ({ ...v, kind }), encode: "never" });
+        return source.with(S.to, into.shared ? plain[into.idx]! : struct(into.idx), { decode: (v: unknown) => ({ ...back(v), kind }), encode: "never" });
       });
       let union = (members.length === 1 ? typed(members[0] as S.Schema<unknown, unknown>, "u8") : S.union(members)) as S.Schema<unknown, unknown>;
       if (members.length > 1) {
@@ -412,7 +414,10 @@ export const value = (r: Random, shape: Shape, never?: { drew: boolean }): unkno
       if (variant.never) never!.drew = true;
       const kind = shape.tags ? shape.tags[idx] : variant.name;
       if (!variant.fields) return kind;
-      return { kind, ...Object.fromEntries(variant.fields.map(([name, field]) => [name, value(r, field, never)])) };
+      // A never variant's decode encodes its value back (`sury`), which a
+      // never value inside it would refuse.
+      const inner = variant.never ? undefined : never;
+      return { kind, ...Object.fromEntries(variant.fields.map(([name, field]) => [name, value(r, field, inner)])) };
     }
     case "map": {
       // A later entry under the same key replaces an earlier one, never
