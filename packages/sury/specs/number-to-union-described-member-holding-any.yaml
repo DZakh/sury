@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.number.with(S.to, S.union([S.meta(S.union([S.string, S.any]), { description: "d" }), S.boolean]))'
+  input: number
+  output: any
+  instantiations: 5869
+jsonSchema:
+  input: '{ type: "number" }'
+  output: '{ anyOf: [{ anyOf: [{ type: "string" }, {}], description: "d" }, { type: "boolean" }] }'
+isEqual:
+  input: strictEqual
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: strictCompare
+  output: "throws: [Sury] Can't compare string | unknown | boolean. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Can't decode number -> boolean. Define custom codec with S.to"
+    # FIXME: known bug union-described-member-holding-any. The dispatch keeps
+    # the described member whole, so the `any` it holds doesn't settle the
+    # source and the number meets boolean. Without the meta parse writes 1
+    # as "1".
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Can't decode boolean -> number. Define custom codec with S.to"

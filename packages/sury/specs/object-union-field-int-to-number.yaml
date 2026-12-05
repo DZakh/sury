@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.schema({ f: S.union([S.optional(S.int32), S.number]) }).with(S.to, S.schema({ f: S.number }))"
+  input: "{ f?: number | undefined; }"
+  output: "{ f: number; }"
+  instantiations: 6996
+jsonSchema:
+  input: '{ type: "object", properties: { f: { anyOf: [{ type: "integer", minimum: -2147483648, maximum: 2147483647 }, { type: "number" }] } } }'
+  output: '{ type: "object", properties: { f: { type: "number" } }, required: ["f"] }'
+isEqual: (a,b)=>a===b||a.f===b.f
+compare:
+  input: "throws: [Sury] Can't compare { f: int32 | number | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { f: number; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[2](i);let v0=i.f;(v0===void 0||typeof v0==="number"&&v0==v0)||e[0](v0);typeof v0==="number"&&v0==v0||e[1](v0);return {f:v0}}catch(v1){e[3](v1)}}
+    # FIXME: known bug union-field-link-skips-refusal. Parse reaches the
+    # field already checked and skips the refusal decode makes, as the
+    # union does bare: int32 | number | undefined -> number is ambiguous.
+    examples:
+      number:
+        input: "{ f: 1.5 }"
+        output: "{ f: 1.5 }"
+      missing:
+        input: "{}"
+        error: "Failed at f: Expected number, received undefined"
+  decode:
+    creationError: "SuryError: Failed at f: Ambiguous int32 | number | undefined -> number. Should int32 be decoded or ignored? Choose with S.to for int32 -> number, or S.never -> int32"
+  encode:
+    creationError: "SuryError: Failed at f: Ambiguous number -> int32 | number | undefined. Should int32 be decoded or ignored? Choose with S.to for number -> int32, or S.never -> int32"

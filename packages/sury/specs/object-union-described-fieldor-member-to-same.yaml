@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: '((x) => S.schema({ f: S.union([S.meta(x, { description: "d" }), S.string]) }).with(S.to, S.schema({ f: S.union([S.string, S.meta(x, { description: "d" })]) })))(S.nullish(S.object((s) => ({ f: s.fieldOr("f", S.optional(S.string), "z") }))))'
+  input: "{ f?: string | Record<string, unknown> | null | undefined; }"
+  output: "{ f?: string | { f: string | undefined; } | null | undefined; }"
+  instantiations: 8985
+jsonSchema:
+  input: '{ type: "object", properties: { f: { anyOf: [{ anyOf: [{ type: "object", properties: { f: { default: "z", type: "string" } } }, { type: "null" }], description: "d" }, { type: "string" }] } } }'
+  output: '{ type: "object", properties: { f: { anyOf: [{ type: "string" }, { anyOf: [{ type: "object", properties: { f: { type: "string" } } }, { type: "null" }], description: "d" }] } } }'
+  fromOutputType: "{ f?: string | { f?: string | undefined; } | null | undefined; }"
+  openapi-3.0:
+    input: '{ type: "object", properties: { f: { anyOf: [{ type: "object", properties: { f: { default: "z", type: "string" } }, nullable: true, description: "d" }, { type: "string" }] } } }'
+    output: '{ type: "object", properties: { f: { anyOf: [{ type: "string" }, { type: "object", properties: { f: { type: "string" } }, nullable: true, description: "d" }] } } }'
+isEqual:
+  input: (a,b)=>a===b||!!(typeof a.f==="object"&&a.f&&!Array.isArray(a.f)?typeof b.f==="object"&&b.f&&!Array.isArray(b.f)&&a.f.f===b.f.f:a.f===void 0?b.f===void 0:a.f===null?b.f===null:typeof b.f==="string"&&a.f===b.f)
+  output: (a,b)=>a===b||!!(typeof a.f==="string"?typeof b.f==="string"&&a.f===b.f:typeof a.f==="object"&&a.f&&!Array.isArray(a.f)?typeof b.f==="object"&&b.f&&!Array.isArray(b.f)&&a.f.f===b.f.f:a.f===void 0?b.f===void 0:b.f===null)
+compare:
+  input: "throws: [Sury] Can't compare { f: { f: string | undefined; } | string | null | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { f: string | { f: string | undefined; } | null | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[5](i);let v0=i.f;let v2;for(;;){if(typeof v0==="string")break;l3:{for(;;){if(typeof v0==="object"&&v0&&!Array.isArray(v0)){let v1=v0.f;if(v1===void 0){v1="z"}else{(typeof v1==="string"||v1===void 0)||e[0](v1);}v0={f:v1};break}if(v0===void 0)break;if(v0===null)break;v2=[v2,e[1](v0)];break l3}break}throw e[2](v0,v2)}for(;;){if(typeof v0==="object"&&v0&&!Array.isArray(v0)){let v4=v0.f;for(;;){if(typeof v4==="string"){if(v4===void 0)v4="z";break}if(v4===void 0){v4="z";break}throw e[3](v4)}v0={f:v4};break}if(v0===void 0)break;if(v0===null)break;if(typeof v0==="string")break;throw e[4](v0)}return {f:v0}}catch(v5){e[6](v5)}}
+    examples:
+      string:
+        input: '{ f: "a" }'
+        output: '{ f: "a" }'
+      object:
+        input: "{ f: {} }"
+        output: '{ f: { f: "z" } }'
+      none:
+        input: "{ f: null }"
+        output: "{ f: null }"
+  decode:
+    expression: i=>{try{let v0=i.f;let v2;for(;;){if(typeof v0==="string")break;l3:{for(;;){if(typeof v0==="object"&&v0&&!Array.isArray(v0)){let v1=v0.f;if(v1===void 0){v1="z"}else{(typeof v1==="string"||v1===void 0)||e[0](v1);}v0={f:v1};break}if(v0===void 0)break;if(v0===null)break;v2=[v2,e[1](v0)];break l3}break}throw e[2](v0,v2)}for(;;){if(typeof v0==="object"&&v0&&!Array.isArray(v0)){let v4=v0.f;for(;;){if(typeof v4==="string"){if(v4===void 0)v4="z";break}if(v4===void 0){v4="z";break}throw e[3](v4)}v0={f:v4};break}if(v0===void 0)break;if(v0===null)break;if(typeof v0==="string")break;throw e[4](v0)}return {f:v0}}catch(v5){e[5](v5)}}
+    examples:
+      string:
+        input: '{ f: "a" }'
+        output: '{ f: "a" }'
+      object:
+        input: "{ f: {} }"
+        output: '{ f: { f: "z" } }'
+      none:
+        input: "{ f: null }"
+        output: "{ f: null }"
+  encode:
+    creationError: "SuryError: Failed at f: Missing input for string | undefined at f"
+    # FIXME: known bug union-described-object-field-missing-input. Without
+    # the meta, encode compiles and writes { f: { f: "q" } } back as it is.

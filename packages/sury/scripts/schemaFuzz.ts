@@ -17,6 +17,8 @@
 //           hands over comes back untouched, both ways.
 //   option  the ReScript options around the schema, and around a coder from it
 //           to an optional: the empty value is None, everything else Some.
+//   meta    a union held in another, linked or under a field answers as its
+//           copy holding the union under `S.meta`.
 //
 // One more property belongs to the runner, since every family needs it first:
 //
@@ -53,13 +55,14 @@ import { type Fuzzer, knownFor, staleFor } from "./knownBugs";
 import { type Ctx, type Family, reason } from "./schemaFuzz/context";
 import { eq } from "./schemaFuzz/eq";
 import { issues } from "./schemaFuzz/issues";
+import { meta } from "./schemaFuzz/meta";
 import { option } from "./schemaFuzz/option";
 import { seam } from "./schemaFuzz/seam";
 import { generateSchema, rngFromSeed, takeRefused } from "./unionFuzz/generate";
 import { NO_SAMPLE, sample } from "./unionFuzz/sample";
 import type { Sury } from "./unionFuzz/types";
 
-const FAMILIES: Record<string, Family> = { eq, codec, issues, option, seam };
+const FAMILIES: Record<string, Family> = { eq, codec, issues, option, seam, meta };
 
 const arg = (name: string, fallback: string): number => {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));

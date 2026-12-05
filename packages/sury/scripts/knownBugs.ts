@@ -24,7 +24,7 @@ import {
   some,
 } from "./unionFuzz/shape";
 
-export type Fuzzer = "eq" | "codec" | "union" | "narrowing" | "issues" | "seam" | "option";
+export type Fuzzer = "eq" | "codec" | "union" | "narrowing" | "issues" | "seam" | "option" | "meta";
 
 export type Finding = {
   fuzzer: Fuzzer;
@@ -51,6 +51,50 @@ const intoJsonString = (shape: Shape): boolean =>
   shape.name === "with" && shape.raw === "to" && (shape.args[0]?.args.length ?? 0) > 0;
 
 export const KNOWN_BUGS: Known[] = [
+  {
+    id: "union-field-link-skips-refusal",
+    kind: "bug",
+    summary:
+      "A union under a field reaches a link at that field already checked and skips the refusal the " +
+      "same union makes bare, so `S.schema({ f: S.union([S.optional(S.int32), S.number]) })` into " +
+      "`S.schema({ f: S.number })` parses while its decode is refused as ambiguous. The described " +
+      "copy refuses, as the bare union does.",
+    spec: "object-union-field-int-to-number",
+    fuzzers: ["meta"],
+    matches: (f) =>
+      f.fuzzer === "meta" &&
+      f.property === "same:field" &&
+      f.detail.includes("compiles meta-free, but is refused with S.meta - Failed at f: Ambiguous"),
+  },
+  {
+    id: "union-described-member-holding-any",
+    kind: "bug",
+    summary:
+      "The dispatch keeps a described member whole, so `any` or `unknown` inside it doesn't settle " +
+      "the source: `S.number` into `S.union([S.meta(S.union([S.string, S.any])), S.boolean])` meets " +
+      "boolean and is refused, where meta-free it writes 1 as \"1\".",
+    spec: "number-to-union-described-member-holding-any",
+    fuzzers: ["meta"],
+    matches: (f) =>
+      f.fuzzer === "meta" &&
+      f.detail.includes("but is refused with S.meta - ") &&
+      f.detail.includes("Can't decode") &&
+      some(f.shape, (node) => node.name === "any" || node.name === "unknown"),
+  },
+  {
+    id: "union-described-object-field-missing-input",
+    kind: "bug",
+    summary:
+      "A described union holding an `S.object` with `s.fieldOr`, under a field linked into the same " +
+      "union, is refused on encode as missing the inner field's input, where meta-free it compiles.",
+    spec: "object-union-described-fieldor-member-to-same",
+    fuzzers: ["meta"],
+    matches: (f) =>
+      f.fuzzer === "meta" &&
+      f.property === "same:field" &&
+      f.detail.includes("Missing input for") &&
+      some(f.shape, (node) => node.name === "fieldOr"),
+  },
   {
     id: "union-object-field-from-null",
     kind: "bug",
