@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.jsonString.with(S.to, S.union([S.union([S.optional(S.uint8Array), S.number]).with(S.refine, (v) => v !== 0), S.boolean]))
+  input: string
+  output: number | boolean | Uint8Array<ArrayBufferLike> | undefined
+  instantiations: 6695
+jsonSchema:
+  input: '{ type: "string", contentMediaType: "application/json" }'
+  output: Expected JSON, received Uint8Array | number | undefined
+  openapi-3.0:
+    input: '{ type: "string" }'
+isEqual:
+  input: strictEqual
+  output: (a,b)=>a===b||(a instanceof e[0]?b instanceof e[0]&&e[1](a,b):a===void 0?b===void 0:typeof a==="number"&&a==a?typeof b==="number"&&b==b&&a===b:typeof b==="boolean"&&a===b)
+compare:
+  input: strictCompare
+  output: "throws: [Sury] Can't compare Uint8Array | number | boolean | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Can't decode JSON string -> Uint8Array | number | boolean | undefined. Define custom codec with S.to"
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Can't decode Uint8Array | number | boolean | undefined -> JSON string. Define custom codec with S.to"

@@ -1144,10 +1144,18 @@ export const B_neverSlot: Builder = (input: Val) =>
 // The node a link's content reading comes from: the schema, or the arm that
 // carries one where the schema is a union - which has neither a kind nor
 // `.to` of its own, though linking a carrier to `S.optional(S.jsonString)` puts
-// the same two readings on the table as linking it to `S.jsonString`. A
-// described member is read as the arms it holds.
+// the same two readings on the table as linking it to `S.jsonString`.
 export const B_contentNode = (schema: Internal): Internal =>
-  (!(schema.flags & 3) && schema.anyOf?.flatMap(B_unionDescribed).find((arm) => arm.flags & 3)) || schema;
+  (!(schema.flags & 3) && schema.anyOf?.flatMap(B_contentHeld).find((arm) => arm.flags & 3)) || schema;
+
+// A nested member converting nothing holds its arms' payloads as its own,
+// whatever else keeps it nested (`S.meta`, a refinement). One with a default
+// fills a value of its own in, so it stays whole, as in `B_unionDescribed`,
+// whose test a content-only bundle would carry if asked instead.
+const B_contentHeld = (member: Internal): Internal[] =>
+  !(member.flags & 3) && member.anyOf && member.to === U && member.parser === U && !("default" in member)
+    ? member.anyOf.flatMap(B_contentHeld)
+    : [member];
 
 // Whether two payloads are of different kinds, which is what puts two readings
 // of a link on the table - store the source's value in the target, or open the
