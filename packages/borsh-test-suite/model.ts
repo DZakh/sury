@@ -387,9 +387,9 @@ export const converts = (shape: Shape, writing?: boolean): boolean => {
     // refinement or a conversion, a never variant's included, is inside,
     // rebuilding its objects on their way to S.borsh. That makes a struct or
     // Vec holding the Option convert, trusting its input to be an object or
-    // array. A known perf bug, with a FIXME in
-    // specs/option-described-refined-union-borsh.yaml and
-    // specs/option-described-never-union-borsh.yaml: drop this clause with it.
+    // array. A known perf bug in union.ts, with a FIXME in
+    // specs/codec-json-optional-described-object-union.yaml: drop this clause
+    // with it.
     (shape.t === "option" && shape.some.t === "enum" && shape.some.variants.length > 1 && (!!shape.some.tags || !!shape.some.described) && (refines(shape.some) || converts(shape.some))) ||
     (shape.t === "enum" && shape.variants.some((variant) => variant.fields?.some(([, field]) => inner(field)))) ||
     ((shape.t === "map" || shape.t === "rec") && inner(shape.value))

@@ -44,8 +44,11 @@ operations:
   # kept whole by its meta is dispatched without a narrow, so its own checks
   # are the dispatch, and it checks every field and rebuilds every object
   # member. Without the meta it flattens into the Option, and decode runs only
-  # the refinement on x. The Borsh fuzzer's `converts` skips the foreign-value
-  # property for this shape until it is fixed.
+  # the refinement on x. The cause is in union.ts, not Borsh or the Option:
+  # specs/codec-json-optional-described-object-union.yaml records it with no
+  # refinement and no Borsh, beside the place the fix lands. The Borsh
+  # fuzzer's `converts` skips the foreign-value property for this shape until
+  # it is fixed.
   decode: eq-to-parse
   encode:
     expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v3;for(;;){if(v0===void 0)break;l4:{for(;;){if(typeof v0==="object"&&v0&&!Array.isArray(v0)){for(;;){if(v0.kind==="a"){let v1=v0.x;typeof v1==="string"||e[3](v1);e[2](v1)||e[4](v1);v0={kind:v0.kind,x:v1};break}if(v0.kind==="b"){let v2=v0.n;typeof v2==="number"&&v2==v2||e[5](v2);v0={kind:v0.kind,n:v2};break}v3=[v3,e[6](v0)];break l4}break}if(typeof v0==="string"&&v0==="c")break;v3=[v3,e[6](v0)];break l4}break}throw e[7](v0,v3)}return v0}catch(v5){e[8](v5)}}

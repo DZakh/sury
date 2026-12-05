@@ -55,9 +55,10 @@ operations:
     # meta is dispatched without a narrow, so it checks n, rebuilds the member
     # and then the object around it. Without the meta it flattens into the
     # Option and encode hands its input to the writer as it is. The cause is
-    # the one specs/option-described-refined-union-borsh.yaml records. The Borsh
-    # fuzzer's `converts` skips the foreign-value property for this shape
-    # until it is fixed.
+    # in union.ts: specs/codec-json-optional-described-object-union.yaml
+    # records it beside the place the fix lands. The Borsh fuzzer's
+    # `converts` skips the foreign-value property for this shape until it is
+    # fixed.
     examples:
       none:
         input: "{ value: undefined }"
