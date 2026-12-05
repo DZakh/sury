@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: (() => { const T = S.tuple([S.string.with(S.refine, (v) => v !== "x")]); return S.nullable(T).with(S.to, S.optional(T).with(S.to, S.borsh)); })()
+  input: "[string] | null"
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 6298
+jsonSchema:
+  input: '{ anyOf: [{ type: "array", minItems: 1, maxItems: 1, items: [{ type: "string" }] }, { type: "null" }] }'
+  output: Expected JSON, received Uint8Array
+  draft-2020-12:
+    input: '{ anyOf: [{ type: "array", minItems: 1, maxItems: 1, prefixItems: [{ type: "string" }] }, { type: "null" }], $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    input: '{ type: "array", minItems: 1, maxItems: 1, items: { anyOf: [{ type: "string" }] }, nullable: true }'
+isEqual:
+  input: (a,b)=>a===b||(a===null?b===null:b!==null&&a[0]===b[0])
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a[0]<b[0]?-1:a[0]>b[0]?1:0)
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    # FIXME: the refinement is embedded twice and runs twice on ["y"], once as
+    # the source's T and once as the target's, though both are the one T.
+    # Without the S.borsh link it runs once, and S.json in its place runs it
+    # twice the same way, as does any `X.with(S.to, X.with(S.to, link))`.
+    expression: i=>{try{for(;;){if(Array.isArray(i)&&i.length===1){let v0=i[0];typeof v0==="string"||e[2](v0);e[0](v0)||e[1](v0);e[3](v0)||e[4](v0);let v1;try{v1=e[5](i)}catch(x){e[6](x)}i=v1;break}if(i===null){let v2=void 0;let v3;try{v3=e[7](v2)}catch(x){e[8](x)}i=v3;break}throw e[9](i)}return i}catch(v4){e[10](v4)}}
+    examples:
+      some:
+        input: '["y"]'
+        output: new Uint8Array([1, 1, 0, 0, 0, 121])
+      refused:
+        input: '["x"]'
+        error: "Failed at [0]: Refinement failed"
+      none:
+        input: "null"
+        output: new Uint8Array([0])
+  decode:
+    expression: i=>{try{for(;;){if(Array.isArray(i)){let v0=i[0];e[0](v0)||e[1](v0);e[2](v0)||e[3](v0);let v1;try{v1=e[4](i)}catch(x){e[5](x)}i=v1;break}if(i===null){let v2=void 0;let v3;try{v3=e[6](v2)}catch(x){e[7](x)}i=v3;break}throw e[8](i)}return i}catch(v4){e[9](v4)}}
+    examples:
+      some:
+        input: '["y"]'
+        output: new Uint8Array([1, 1, 0, 0, 0, 121])
+      none:
+        input: "null"
+        output: new Uint8Array([0])
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}for(;;){if(Array.isArray(v0)&&v0.length===1){let v1=v0[0];typeof v1==="string"||e[3](v1);e[2](v1)||e[4](v1);break}if(v0===void 0){v0=null;break}throw e[5](v0)}return v0}catch(v2){e[6](v2)}}
+    examples:
+      some:
+        input: new Uint8Array([1, 1, 0, 0, 0, 121])
+        output: '["y"]'
+      refused:
+        input: new Uint8Array([1, 1, 0, 0, 0, 120])
+        error: "Failed at [0]: Refinement failed"
+      none:
+        input: new Uint8Array([0])
+        output: "null"
