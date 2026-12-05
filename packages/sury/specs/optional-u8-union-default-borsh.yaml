@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.union([S.schema(0), S.schema(1)]).with(S.borshType, "u8"), 1).with(S.to, S.borsh)
+  input: 0 | 1 | undefined
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 6035
+jsonSchema:
+  input: "{ enum: [0, 1] }"
+  fromInputType: 0 | 1
+  output: Expected JSON, received Uint8Array
+isEqual:
+  input: strictEqual
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare 0 | 1 | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="number"&&i==i&&(i===0||i===1))break;if(i===void 0){i=1;break}throw e[0](i)}let v0;try{v0=e[1](i)}catch(x){e[2](x)}return v0}catch(v1){e[3](v1)}}
+    examples:
+      missing:
+        input: undefined
+        output: new Uint8Array([1])
+      zero:
+        input: "0"
+        output: new Uint8Array([0])
+      one:
+        input: "1"
+        output: new Uint8Array([1])
+      two:
+        input: "2"
+        error: Expected 0 | 1 | undefined, received 2
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}typeof v0==="number"&&v0==v0&&(v0===0||v0===1)||e[2](v0);return v0}catch(v1){e[3](v1)}}
+    examples:
+      zero:
+        input: new Uint8Array([0])
+        output: "0"
+      one:
+        input: new Uint8Array([1])
+        output: "1"
+      two:
+        input: new Uint8Array([2])
+        error: "Unexpected variant tag: 2"

@@ -2304,13 +2304,19 @@ const unionResolveToUnion = (
 // union's, and kept, the output reads as a union nested in itself: the compiled
 // output leaves it out, and so does whatever reads a reversed union, through
 // `unionCoveredReversed`. `slot` is the arm's encode, on the output `link` it
-// converts into, and `read` what each arm produces.
+// converts into, and `read` what each arm produces. Over a union kept whole as
+// one arm, `link` is a copy of that arm's output, sharing its `anyOf` the way
+// `codecTo` keeps it.
 const unionCovered = (
   link: Internal,
   slot: Builder | undefined,
   arms: Internal[],
   read: (arm: Internal) => Internal
-): boolean => slot === B_neverSlot && !!link.anyOf?.every((member) => arms.some((arm) => read(arm) === member));
+): boolean =>
+  slot === B_neverSlot &&
+  !!link.anyOf &&
+  (link.anyOf.every((member) => arms.some((arm) => read(arm) === member)) ||
+    arms.some((arm) => read(arm) !== link && read(arm).anyOf === link.anyOf));
 
 // A reversed arm is a copy, so a converting member's no longer is the output
 // the default arm's union holds: the two meet on the forward side. Every arm

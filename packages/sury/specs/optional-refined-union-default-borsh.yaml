@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.union([S.number, S.string]).with(S.refine, (v) => v !== "x"), 1).with(S.to, S.borsh)
+  input: string | number | undefined
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 5885
+jsonSchema:
+  input: '{ anyOf: [{ type: "number" }, { type: "string" }] }'
+  fromInputType: string | number
+  output: Expected JSON, received Uint8Array
+isEqual:
+  input: strictEqual
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare number | string | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if((typeof i==="number"&&i==i||typeof i==="string")){e[0](i)||e[1](i);break}if(i===void 0){i=1;break}throw e[2](i)}let v0;try{v0=e[3](i)}catch(x){e[4](x)}return v0}catch(v1){e[5](v1)}}
+    examples:
+      missing:
+        input: undefined
+        output: new Uint8Array([0, 0, 0, 0, 0, 0, 0, 240, 63])
+      number:
+        input: "2"
+        output: new Uint8Array([0, 0, 0, 0, 0, 0, 0, 0, 64])
+      string:
+        input: '"s"'
+        output: new Uint8Array([1, 1, 0, 0, 0, 115])
+      refused:
+        input: '"x"'
+        error: Refinement failed
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}if((typeof v0==="number"&&v0==v0||typeof v0==="string")){e[2](v0)||e[3](v0);}else{throw e[4](v0)}return v0}catch(v1){e[5](v1)}}
+    examples:
+      number:
+        input: new Uint8Array([0, 0, 0, 0, 0, 0, 0, 0, 64])
+        output: "2"
+      string:
+        input: new Uint8Array([1, 1, 0, 0, 0, 115])
+        output: '"s"'
+      refused:
+        input: new Uint8Array([1, 1, 0, 0, 0, 120])
+        error: Refinement failed
