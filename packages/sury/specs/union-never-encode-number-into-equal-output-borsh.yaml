@@ -22,6 +22,6 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    creationError: "SuryError: S.borsh can't encode { k: \"x\"; v: string; } | boolean. Members 0 and 1, each { k: \"x\"; v: string; }, can't be told apart. Member 1 converts into member 0's type one way only, so link the union through { k: \"x\"; v: string; } | boolean"
+    creationError: "SuryError: S.borsh can't encode { k: \"x\"; v: string; } | boolean. Members 0 and 1, each { k: \"x\"; v: string; }, can't be told apart. Member 1 converts into member 0's type one way only, so put { k: \"x\"; v: string; } | boolean between the union and the bytes"
   decode: eq-to-parse
   encode: eq-to-parse
