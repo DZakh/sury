@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.literal(true).with(S.to, S.union(["1", S.json]))
+  input: "true"
+  output: JSON
+  instantiations: 5251
+jsonSchema:
+  input: '{ type: "boolean", const: true }'
+  output: '{ enum: ["1", true] }'
+  fromOutputType: true | "1"
+  openapi-3.0:
+    input: '{ type: "boolean", enum: [true] }'
+isEqual:
+  input: alwaysEqual
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: alwaysCompare
+  output: "throws: [Sury] Can't compare \"1\" | JSON. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{i===true||e[0](i);for(;;){i="1";break}return i}catch(v0){e[1](v0)}}
+    examples:
+      "true":
+        input: "true"
+        output: '"1"'
+      "false":
+        input: "false"
+        error: Expected true, received false
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="1"){i=true;break}if(i===true)break;throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      text:
+        input: '"1"'
+        output: "true"
+      "true":
+        input: "true"
+        output: "true"
+      other:
+        input: '"2"'
+        error: Expected "1" | JSON, received "2"

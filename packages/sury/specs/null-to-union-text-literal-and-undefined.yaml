@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.literal(null).with(S.to, S.union(["1", S.literal(undefined)]))
+  input: "null"
+  output: '"1" | undefined'
+  instantiations: 5338
+jsonSchema:
+  input: '{ type: "null" }'
+  output: Expected JSON, received "1" | undefined
+  openapi-3.0:
+    input: "{ enum: [null] }"
+isEqual:
+  input: alwaysEqual
+  output: strictEqual
+compare:
+  input: alwaysCompare
+  output: (a,b)=>a===b?0:(a===void 0?b===void 0?0:-1:b===void 0?1:0)
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{i===null||e[0](i);for(;;){i="1";break}return i}catch(v0){e[1](v0)}}
+    examples:
+      none:
+        input: "null"
+        output: '"1"'
+      undefined:
+        input: undefined
+        error: Expected null, received undefined
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="1"){i=null;break}if(i===void 0){i=null;break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      text:
+        input: '"1"'
+        output: "null"
+      undefined:
+        input: undefined
+        output: "null"
+      other:
+        input: '"2"'
+        error: Expected "1" | undefined, received "2"

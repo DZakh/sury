@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union(["a", S.string]).with(S.to, S.literal(1))
+  input: string
+  output: "1"
+  instantiations: 5254
+jsonSchema:
+  input: '{ enum: ["a", "1"] }'
+  fromInputType: '"a" | "1"'
+  output: '{ type: "number", const: 1 }'
+  openapi-3.0:
+    output: '{ type: "number", enum: [1] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: strictCompare
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="a"){i=1;break}if(typeof i==="string"&&i==="1"){i=1;break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      a:
+        input: '"a"'
+        output: "1"
+      text:
+        input: '"1"'
+        output: "1"
+      other:
+        input: '"b"'
+        error: Expected "a" | string, received "b"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{i===1||e[0](i);for(;;){i="a";break}return i}catch(v0){e[1](v0)}}
+    examples:
+      one:
+        input: "1"
+        output: '"a"'
+      two:
+        input: "2"
+        error: Expected 1, received 2
