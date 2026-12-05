@@ -24,7 +24,8 @@
 //   another variant's output, is refused, whether into that variant's own
 //   schema, one built alike or one no variant is. Where the refusal
 //   advises linking the enum through the variants that write, that spelling
-//   compiles and reads each value back as its bytes' reading
+//   compiles and reads each value back as its bytes' reading, unless an enum
+//   reading into a struct no variant is sits beside it, which still refuses
 // - borsh-js writes the same bytes, and reads them back as the same value,
 //   for the shapes it spells (`js` in model.ts)
 
@@ -45,6 +46,7 @@ import {
   withoutNever,
   writesInto,
   writesNever,
+  writesOther,
   jsValue,
   random,
   refuse,
@@ -65,7 +67,10 @@ const advised = (r: Random, s: Shape, fail: (what: string) => void): void => {
     encode = S.encodeOrThrow(schema, S.borsh) as (value: unknown) => Uint8Array;
     decode = S.decodeOrThrow(S.borsh, schema);
   } catch (error) {
-    fail(`linked as the refusal advises, compile threw ${String(error)}`);
+    const message = String(error);
+    // Refused by an enum the advice never named, which no link reaches.
+    if (writesOther(s) && message.includes("can't be told apart") && !message.includes("converts into member")) return;
+    fail(`linked as the refusal advises, compile threw ${message}`);
     return;
   }
   for (let k = 0; k < VALUES; k++) {
@@ -85,10 +90,15 @@ export const fuzz = (seed: number): number => {
   const failures: string[] = [];
   let checked = 0;
   let againstJs = 0;
+  // The last shape drawn with an enum read into a struct no variant is, set
+  // beside each the refusal advises linking: in one shape the two are rarely
+  // drawn, and linked, the one the advice never named still refuses.
+  let other: Shape | undefined;
   for (let n = 0; n < SCHEMAS && failures.length < 20; n++) {
     let s = shape(r);
     if (bareBytes(s)) s = { t: "tuple", items: [s] };
     const name = describe(s);
+    if (writesOther(s)) other = s;
     let encode: (value: unknown) => Uint8Array,
       checkedEncode: (value: unknown) => Uint8Array,
       decode: (bytes: Uint8Array) => unknown,
@@ -114,7 +124,13 @@ export const fuzz = (seed: number): number => {
       chainedDecode = S.decodeOrThrow(S.base64.with(S.to, S.uint8Array).with(S.to, S.borsh), schema) as (text: string) => unknown;
     } catch (error) {
       if (!(writesInto(s) && String(error).includes("can't be told apart"))) failures.push(`${name}: compile threw ${String(error)}`);
-      else if (String(error).includes("converts into member")) advised(r, s, (what) => failures.push(`${name}: ${what}`));
+      else if (String(error).includes("converts into member")) {
+        advised(r, s, (what) => failures.push(`${name}: ${what}`));
+        if (other) {
+          const both: Shape = { t: "struct", fields: [["a", s], ["b", other]] };
+          advised(r, both, (what) => failures.push(`${describe(both)}: ${what}`));
+        }
+      }
       continue;
     }
     if (writesInto(s)) {

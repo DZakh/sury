@@ -129,6 +129,10 @@ export const readBack = (shape: Shape, v: unknown): unknown => {
 // two variants of one value S.borsh can't tell apart, so it refuses them.
 export const writesInto = (shape: Shape): boolean => holds(shape, (s) => s.t === "enum" && (!!s.out || !!s.dflt) && s.variants.some((variant) => variant.into));
 
+// The same for a variant read into a struct no variant is, which S.borsh
+// refuses with no link to advise.
+export const writesOther = (shape: Shape): boolean => holds(shape, (s) => s.t === "enum" && (!!s.out || !!s.dflt) && s.variants.some((variant) => variant.into?.other));
+
 // Holds a never variant whose bytes are what it reads, not what it outputs,
 // as they are in an enum written from its output, reversed or under a default.
 export const readsNever = (shape: Shape): boolean =>
@@ -270,7 +274,9 @@ export const shape = (r: Random, depth = 0): Shape => {
 const typed = (schema: S.Schema<unknown, unknown>, type: S.BorshType) => schema.with(S.borshType, type) as S.Schema<unknown, unknown>;
 
 // linked: every enum S.borsh refuses for a variant read into another's output
-// is linked through the variants that write, as the refusal advises.
+// is linked through the variants that write, as the refusal advises. Not one
+// whose variant reads into one no variant is, which the refusal never advises
+// linking, and which no link reaches.
 export const sury = (shape: Shape, linked = false): S.Schema<unknown, unknown> => {
   switch (shape.t) {
     case "int": {
@@ -331,7 +337,7 @@ export const sury = (shape: Shape, linked = false): S.Schema<unknown, unknown> =
         if (shape.described) union = S.meta(union, { description: "enum" });
         if (shape.tags) union = typed(union, "u8");
       }
-      if (linked && (shape.out || shape.dflt) && shape.variants.some((variant) => variant.into)) {
+      if (linked && (shape.out || shape.dflt) && shape.variants.some((variant) => variant.into && !variant.into.other)) {
         const writers = shape.variants.flatMap((variant, idx) => (variant.into ? [] : [plain[idx] ?? struct(idx)]));
         union = union.with(S.to, writers.length === 1 ? writers[0]! : S.union(writers)) as S.Schema<unknown, unknown>;
       }
