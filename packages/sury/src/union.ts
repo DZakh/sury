@@ -1644,7 +1644,16 @@ const unionEmit = (
   // A case whose children collected still hands its value on: nothing after
   // the union may read it (builder.ts `B_merge`).
   if (g.kj !== collected) out.k = true;
-  const outputAnyOf = outputBySource.filter(Boolean) as Internal[];
+  // A case producing a union of the others' outputs (Option.getOr's default arm
+  // over the union its siblings were flattened from) adds nothing to the type,
+  // and kept, the output reads as a union nested in itself.
+  const outputAnyOf = outputBySource.filter(
+    (output) =>
+      output !== U &&
+      !output.anyOf?.every((member) =>
+        outputBySource.some((other) => other !== U && other.anyOf === U && unionPassesThrough(other, unionOutput(member)))
+      )
+  ) as Internal[];
   out.s = outputAnyOf.length ? unionFactory(outputAnyOf) : never_;
   if (toPerCase !== U) {
     out.e = unionOutput(toPerCase);

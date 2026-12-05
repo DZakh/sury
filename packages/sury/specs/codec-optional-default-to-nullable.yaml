@@ -7,10 +7,10 @@ ts:
 jsonSchema:
   input: '{ anyOf: [{ type: "number" }, { type: "null" }] }'
   fromInputType: number | null
-  output: '{ anyOf: [{ type: "number" }, { anyOf: [{ type: "number" }, { type: "null" }] }, { type: "null" }] }'
+  output: '{ anyOf: [{ type: "number" }, { type: "null" }] }'
   openapi-3.0:
     input: '{ type: "number", nullable: true }'
-    output: '{ anyOf: [{ type: "number" }, { type: "number", nullable: true }, { enum: [null] }] }'
+    output: '{ type: "number", nullable: true }'
 isEqual: strictEqual
 compare:
   input: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
