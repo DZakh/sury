@@ -26,6 +26,7 @@
 //   advises linking the enum through the variants that write, that spelling
 //   compiles and reads each value back as its bytes' reading, unless an enum
 //   reading into a struct no variant is sits beside it, which still refuses
+//   as it does alone. Both kinds are drawn on purpose every 20 schemas
 // - borsh-js writes the same bytes, and reads them back as the same value,
 //   for the shapes it spells (`js` in model.ts)
 
@@ -47,6 +48,7 @@ import {
   writesInto,
   writesOther,
   jsValue,
+  legacyEnum,
   random,
   refuse,
   shape,
@@ -59,6 +61,14 @@ const VALUES = 12;
 
 const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
 
+const refusal = (s: Shape): string | undefined => {
+  try {
+    S.encodeOrThrow(sury(s), S.borsh);
+  } catch (error) {
+    return String(error).replace(/^SuryError: /, "");
+  }
+};
+
 const advised = (r: Random, s: Shape, fail: (what: string) => void): void => {
   let encode: (value: unknown) => Uint8Array, decode: (bytes: Uint8Array) => unknown;
   try {
@@ -67,8 +77,12 @@ const advised = (r: Random, s: Shape, fail: (what: string) => void): void => {
     decode = S.decodeOrThrow(S.borsh, schema);
   } catch (error) {
     const message = String(error);
-    // Refused by an enum the advice never named, which no link reaches.
-    if (writesOther(s) && message.includes("can't be told apart") && !message.includes("converts into member")) return;
+    // Refused by an enum the advice never named, which no link reaches: its
+    // own refusal.
+    if (writesOther(s).some((other) => {
+      const own = refusal(other);
+      return own !== undefined && message.endsWith(own);
+    })) return;
     fail(`linked as the refusal advises, compile threw ${message}`);
     return;
   }
@@ -94,10 +108,12 @@ export const fuzz = (seed: number): number => {
   // drawn, and linked, the one the advice never named still refuses.
   let other: Shape | undefined;
   for (let n = 0; n < SCHEMAS && failures.length < 20; n++) {
-    let s = shape(r);
+    // Every 20 schemas each, one the refusal advises linking, and one beside
+    // it the advice never names.
+    let s = n % 20 === 0 ? legacyEnum(r, true) : n % 20 === 10 ? legacyEnum(r, false) : shape(r);
     if (bareBytes(s)) s = { t: "tuple", items: [s] };
     const name = describe(s);
-    if (writesOther(s)) other = s;
+    if (writesOther(s).length) other = s;
     let encode: (value: unknown) => Uint8Array,
       checkedEncode: (value: unknown) => Uint8Array,
       decode: (bytes: Uint8Array) => unknown,

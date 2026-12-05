@@ -129,9 +129,13 @@ export const readBack = (shape: Shape, v: unknown): unknown => {
 // two variants of one value S.borsh can't tell apart, so it refuses them.
 export const writesInto = (shape: Shape): boolean => holds(shape, (s) => s.t === "enum" && (!!s.out || !!s.dflt) && s.variants.some((variant) => variant.into));
 
-// The same for a variant read into a struct no variant is, which S.borsh
-// refuses with no link to advise.
-export const writesOther = (shape: Shape): boolean => holds(shape, (s) => s.t === "enum" && (!!s.out || !!s.dflt) && s.variants.some((variant) => variant.into?.other));
+// The enums held that write a variant read into a struct no variant is,
+// which S.borsh refuses with no link to advise.
+export const writesOther = (shape: Shape): Shape[] => {
+  const found: Shape[] = [];
+  holds(shape, (s) => s.t === "enum" && (!!s.out || !!s.dflt) && s.variants.some((variant) => variant.into?.other) && !found.push(s));
+  return found;
+};
 
 // Holds a never variant whose bytes are what it reads, not what it outputs,
 // as they are in an enum written from its output, reversed or under a default.
@@ -167,6 +171,21 @@ export const zeroSized = (shape: Shape): boolean =>
   (shape.t === "vec" && shape.n !== undefined && (shape.n === 0 || zeroSized(shape.item))) ||
   (shape.t === "tuple" && shape.items.every(zeroSized)) ||
   (shape.t === "struct" && shape.fields.every(([, field]) => zeroSized(field)));
+
+// An enum written from its output whose never variant reads into another,
+// drawn on purpose, as by chance the generator rarely draws one. other: into
+// a struct no variant is.
+export const legacyEnum = (r: Random, other: boolean): Shape => {
+  for (;;) {
+    const fields = Array.from({ length: 1 + r.int(2) }, (_, f) => [`g${f}`, shape(r, 3)] as Field);
+    const plain: Shape = { t: "enum", variants: [{ name: "V0", fields }, { name: "V1", fields: r.chance(0.5) ? [] : undefined }, { name: "V2", fields }] };
+    if (converts(plain)) continue;
+    const s: Shape = { t: "enum", variants: [...plain.variants.slice(0, 2), { name: "V2", fields, never: true, into: { idx: 0, shared: r.chance(0.5), other } }] };
+    if (r.chance(0.5)) s.out = true;
+    else s.dflt = { value: value(r, s), lazy: r.chance(0.5) };
+    return s;
+  }
+};
 
 export const shape = (r: Random, depth = 0): Shape => {
   const leaf = depth > 2 || r.chance(0.45);
