@@ -2061,7 +2061,9 @@ const unionResolve = (
   input: Val,
   source: Internal,
   variants: Internal[],
-  target: Internal
+  target: Internal,
+  // Whether the caller runs a refinement `unionRefinesOnce` leaves to it.
+  tail = true
 ): (Internal | undefined)[] => {
   if (source.flags & 64) {
     return variants.map(() => target);
@@ -2075,7 +2077,7 @@ const unionResolve = (
     // union carries, and a nested meeting would take it whole again.
     delete bare.refiner;
     delete bare.inputRefiner;
-    return unionResolveToUnion(input, source, variants, bare, unionRefinesOnce(source, target) ? U : target);
+    return unionResolveToUnion(input, source, variants, bare, tail && unionRefinesOnce(source, target) ? U : target);
   }
   // Rule 3 - every source variant gets its own built-in decoder to the target.
   // Two targets are never ambiguous: `unknown`, the top type, which decodes
@@ -2120,7 +2122,7 @@ const unionResolveToUnion = (
   // Per target member, `U` where its value passes through.
   let onward: (Internal | undefined)[] | undefined;
   if (target.parser === U && target.to !== U && !whole && !(target.flags & 64) && target.to.type === anyOfTag && !unionTargetOwns(target.to)) {
-    onward = unionResolve(input, unionFactory(targets.map(unionOutput)), targets, target.to);
+    onward = unionResolve(input, unionFactory(targets.map(unionOutput)), targets, target.to, false);
   }
   // The source is one of the target's own members, kept whole (a refined union
   // the target holds rather than flattens): every value it produces is that
