@@ -1984,11 +1984,13 @@ export const unionEncoder: Encoder = (input: Val, target: Internal) => {
 // A refined union pairs with a source union as its unrefined self (rule 4),
 // its refinement running once. Converting each source member into the refined
 // union whole instead (rule 3) let a member's built-in decoder win over the
-// nullish bridge: `null` became the string "null". Not ahead of a link taking
-// a union whole, which knows a value of a refined member it holds as already
-// refined only while it is typed as that member, not as one of its members.
+// nullish bridge: `null` became the string "null". A link taking a union whole
+// right past it is handed the refined union whole, past the member each source
+// member pairs with. Not one further on, which knows a value of a refined
+// member it holds as already refined only while it is typed as that member,
+// not as one of its members.
 const unionPairsRefined = (source: Internal, target: Internal): boolean => {
-  for (let link = target.to; link !== U; link = link.to) if (link.flags & 65536) return false;
+  for (let link = target.to?.to; link !== U; link = link.to) if (link.flags & 65536) return false;
   return (
     !(source.flags & 64) &&
     (target.refiner !== U || target.inputRefiner !== U) &&
@@ -2212,10 +2214,9 @@ const unionResolveToUnion = (
   const again = whole && variants.every((variant) => target.anyOf!.includes(variant));
   return matches.map((matched, idx) => {
     if (matched === U) return matched;
-    if (matched === target) return refined || target;
-    if (again || (whole && matched.to !== U)) return target;
+    if (matched === target || again || (whole && matched.to !== U)) return refined || target;
     if (whole) return updateOutput<Internal>(matched, (mut) => {
-      mut.to = target;
+      mut.to = refined || target;
       // The member's own output: its refinement ran on the way in.
       if (matched === unionOutput(variants[idx]!)) mut.refiner = mut.inputRefiner = U;
     });
