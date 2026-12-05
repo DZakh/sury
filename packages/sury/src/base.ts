@@ -486,7 +486,7 @@ export type Internal = {
   //     shape: a member written with `encode: "never"` into another member's
   //     output is the user's own variant.
   // Reads 0 off the prototype when a schema claims nothing. Never write 0 on
-  // a schema a union could hold: `unionIsTransparent` counts own fields, and
+  // a schema a union could hold: `B_unionIsTransparent` counts own fields, and
   // the key alone would stop every union from flattening. The two container
   // vals the compiler builds as object literals are the exception - they
   // never reach the prototype, and no union holds them.
@@ -968,7 +968,7 @@ Object.defineProperty(schemaPrototype, "with", {
 });
 // Every schema reads `flags` as a number without carrying a key for it: the
 // default lives here, writable so a schema that sets a bit still creates an
-// own property, and non-enumerable so `unionIsTransparent`'s field count and
+// own property, and non-enumerable so `B_unionIsTransparent`'s field count and
 // a consumer's `console.log` see only what a schema actually claims.
 Object.defineProperty(schemaPrototype, "flags", { value: 0, writable: true });
 // Also has ~standard below

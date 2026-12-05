@@ -96,7 +96,7 @@ export const beforeTo = (schema: Internal): Internal => {
     return schema;
   }
   const mut = copySchema(schema);
-  // `delete`, not `= U`: `unionIsTransparent` counts a schema's keys, and a
+  // `delete`, not `= U`: `B_unionIsTransparent` counts a schema's keys, and a
   // key left present with an undefined value stops every union flattening.
   delete mut.to;
   return mut;

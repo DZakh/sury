@@ -44,6 +44,7 @@ import {
   B_contentDiffers,
   B_contentNode,
   B_isText,
+  B_unionDescribed,
   B_conversion,
   B_invalidOperation,
   B_neverSlot
@@ -70,7 +71,6 @@ import {
  unit
 } from "./primitives";
 import {
- unionDescribed,
  unionFactory,
  unionWrap
 } from "./union";
@@ -361,7 +361,7 @@ const link = (
     const source = getOutputSchema(schema);
     const from = B_contentNode(source);
     const into = B_contentNode(target);
-    const openable = from.flags & 3 ? !(from.flags & 16) && into === target : B_isText(from) || from.anyOf?.flatMap(unionDescribed).some(B_isText);
+    const openable = from.flags & 3 ? !(from.flags & 16) && into === target : B_isText(from) || from.anyOf?.flatMap(B_unionDescribed).some(B_isText);
     const stores = into.flags & 3 && !(into.flags & 16);
     if (!openable || (stores ? from.flags & 3 && !B_contentDiffers(from, into) : into.flags & 16 || decode === false)) {
       return panic(`Can't pick a reading for this link. Use {decode, encode} coders instead`);
@@ -373,7 +373,7 @@ const link = (
     // storing `undefined` as `null`: a claim the slot made silently broken.
     const stuck =
       decode &&
-      source.anyOf?.flatMap(unionDescribed).find(
+      source.anyOf?.flatMap(B_unionDescribed).find(
         (arm) => !(arm.flags & 3) && !B_isText(arm) && !(target.has ? target.has[arm.type] : target.type === arm.type),
       );
     if (stuck) {

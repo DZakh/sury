@@ -1,4 +1,5 @@
 import {
+  anyOfTag,
   arrayTag,
   type BGlobal,
   type Check,
@@ -1295,3 +1296,46 @@ export const B_slot = (owner: Val, i: string, s: Internal, e: Internal, location
   g: owner.g,
   o: U,
 });
+
+// A nested union spreads into its parent only when it carries nothing of its
+// own; otherwise it stays one opaque variant that matches by reference.
+//
+// "Nothing of its own" is a field count, not a list of interesting fields, so an
+// unknown field reads as "carries something" and keeps the union whole - the
+// conservative direction. The 6 are exactly what `unionFactory` sets: `type` and
+// `seq` from `baseSchema`, then `anyOf`, `decoder`, `encoder`, `has`. Changing
+// `unionFactory`'s field set without changing this count stops every union from
+// flattening, which the nested-union goldens catch. Nothing may write an
+// enumerable field onto a live schema - which is why a compiled operation's
+// `isAsync`/`hasTransform` live on its cache node instead of on its target.
+//
+// The count cannot be replaced by a marker `unionFactory` stamps. This asks
+// whether a union carries anything of its OWN, which has to stay true of a
+// copy: a reversed union is `copySchema`d node by node and still carries
+// exactly these 6, so it is transparent and must remain so. A marker answers
+// provenance instead - and a non-enumerable one (the only kind that would not
+// itself change the count) is dropped by `copySchema`, which would make every
+// reversed union opaque.
+//
+// `converts` asks instead whether a conversion target matches member to member,
+// which nothing in `B_unionDescribing` changes. Flattening keeps such a union
+// whole all the same, as its members alone would lose what it carries.
+export const B_unionIsTransparent = (schema: Internal, converts?: boolean, refined?: boolean): boolean => {
+  if (schema.type !== anyOfTag) return false;
+  let fields = 0;
+  for (const key in schema) if (!converts || !(key in B_unionDescribing || (refined && (key === "refiner" || key === "inputRefiner")))) fields++;
+  // Built as a union (s.fieldOr's own has none), so what it carries past its
+  // members is a reshape or a link over them.
+  return fields === 6 && (!converts || schema.encoder !== U);
+};
+
+const B_unionDescribing = { default: 1, name: 1, title: 1, description: 1, deprecated: 1, examples: 1, protobufField: 1, protobufTypeName: 1, borshType: 1, parser: 1, to: 1 };
+
+// A union kept nested in another only for what describes it (`S.meta`), as
+// the members it holds. Not one carrying a default: no union built apart
+// from it spells that, and read flat, `S.union([S.optional(S.string, "e"),
+// S.boolean])` met a string source as ambiguous.
+export const B_unionDescribed = (member: Internal): Internal[] =>
+  member.type === anyOfTag && member.to === U && member.parser === U && !("default" in member) && B_unionIsTransparent(member, true)
+    ? member.anyOf!.flatMap(B_unionDescribed)
+    : [member];

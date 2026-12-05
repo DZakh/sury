@@ -143,7 +143,7 @@ const noneOf = (schema: Internal): Internal => {
   const root = copySchema(schema);
   let mut = root;
   while (mut.to!.to) mut = mut.to = copySchema(mut.to!);
-  // `delete`, not `= U`: unionIsTransparent counts a schema's keys.
+  // `delete`, not `= U`: B_unionIsTransparent counts a schema's keys.
   delete mut.to;
   delete mut.parser;
   return root;

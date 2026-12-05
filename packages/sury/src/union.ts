@@ -75,6 +75,8 @@ import {
   failInvalidType,
   type HoistCond,
   operationArgVar,
+ B_unionDescribed,
+ B_unionIsTransparent,
 } from "./builder";
 import { nestedLoc, never_, parse, typeCheckCond } from "./parse";
 
@@ -164,40 +166,6 @@ const unionNeverLink = (schema: Internal): boolean => {
   }
   return false;
 };
-
-// A nested union spreads into its parent only when it carries nothing of its
-// own; otherwise it stays one opaque variant that matches by reference.
-//
-// "Nothing of its own" is a field count, not a list of interesting fields, so an
-// unknown field reads as "carries something" and keeps the union whole - the
-// conservative direction. The 6 are exactly what `unionFactory` sets: `type` and
-// `seq` from `baseSchema`, then `anyOf`, `decoder`, `encoder`, `has`. Changing
-// `unionFactory`'s field set without changing this count stops every union from
-// flattening, which the nested-union goldens catch. Nothing may write an
-// enumerable field onto a live schema - which is why a compiled operation's
-// `isAsync`/`hasTransform` live on its cache node instead of on its target.
-//
-// The count cannot be replaced by a marker `unionFactory` stamps. This asks
-// whether a union carries anything of its OWN, which has to stay true of a
-// copy: a reversed union is `copySchema`d node by node and still carries
-// exactly these 6, so it is transparent and must remain so. A marker answers
-// provenance instead - and a non-enumerable one (the only kind that would not
-// itself change the count) is dropped by `copySchema`, which would make every
-// reversed union opaque.
-//
-// `converts` asks instead whether a conversion target matches member to member,
-// which nothing in `unionDescribing` changes. Flattening keeps such a union
-// whole all the same, as its members alone would lose what it carries.
-const unionIsTransparent = (schema: Internal, converts?: boolean, refined?: boolean): boolean => {
-  if (schema.type !== anyOfTag) return false;
-  let fields = 0;
-  for (const key in schema) if (!converts || !(key in unionDescribing || (refined && (key === "refiner" || key === "inputRefiner")))) fields++;
-  // Built as a union (s.fieldOr's own has none), so what it carries past its
-  // members is a reshape or a link over them.
-  return fields === 6 && (!converts || schema.encoder !== U);
-};
-
-const unionDescribing = { default: 1, name: 1, title: 1, description: 1, deprecated: 1, examples: 1, protobufField: 1, protobufTypeName: 1, borshType: 1, parser: 1, to: 1 };
 
 // One bounded structural walk supplies every recursive effect fact used by
 // analysis. Refs, nested unions, functions, and custom parsers stop the walk,
@@ -571,7 +539,7 @@ const unionDropNullish = (
   }
   const kept = variants.filter(
     (variant) =>
-      !unionDescribed(variant).every((member) => tagFlags[(outputSide ? unionOutput(member) : member).type]! & (16 | 32))
+      !B_unionDescribed(variant).every((member) => tagFlags[(outputSide ? unionOutput(member) : member).type]! & (16 | 32))
   );
   return kept.length ? kept : variants;
 };
@@ -641,7 +609,7 @@ const unionCheckPartial = (
 // sentinel, any being as good a spelling as another. A described member is read
 // as the members it holds, so the advice names one of them.
 const unionPeer = (schema: Internal): Internal =>
-  schema.anyOf?.flatMap(unionDescribed).find((variant) => !(tagFlags[variant.type]! & (16 | 32 | 32768))) || schema;
+  schema.anyOf?.flatMap(B_unionDescribed).find((variant) => !(tagFlags[variant.type]! & (16 | 32 | 32768))) || schema;
 
 // The pair, the member the pair leaves open, and the two ways to close it:
 // convert it from (or to) the other side, or declare it never there.
@@ -1392,7 +1360,7 @@ const unionEmit = (
     caseInput.t = source.t;
     // Only a described member is read flat with its siblings, so only it
     // reads the const exactly as the union did.
-    if (isLiteral(member.s) || member.s.type === anyOfTag) caseInput.w = unionDescribed(member.s)[0] !== member.s ? 1 | exact : 1;
+    if (isLiteral(member.s) || member.s.type === anyOfTag) caseInput.w = B_unionDescribed(member.s)[0] !== member.s ? 1 | exact : 1;
     caseInput.io = false;
     caseInput.e = member.s;
     // A value proven to be the group's runtime tag is re-labelled with this
@@ -1691,7 +1659,7 @@ export const unionDecoder: Builder = (input: Val) => {
   // built apart from it holds flat. A union carrying its own `.to` dispatches
   // on them flat too, so a nullish one is dropped or a const counted as
   // meta-free would.
-  const flat = self.anyOf!.flatMap(unionDescribed);
+  const flat = self.anyOf!.flatMap(B_unionDescribed);
   let variants = toPerCase !== U ? flat : self.anyOf!;
   const whole = !!(input.g.o & 16) || (self.to !== U && !!(self.to.flags & 65536));
 
@@ -1701,7 +1669,7 @@ export const unionDecoder: Builder = (input: Val) => {
     (input.s === self && toPerCase === U && variants.every((variant) => unionIsNoop(variant, whole))) ||
     (input.s.type === anyOfTag &&
       toPerCase === U &&
-      input.s.anyOf!.flatMap(unionDescribed).every((inS, idx) => {
+      input.s.anyOf!.flatMap(B_unionDescribed).every((inS, idx) => {
         const s = flat[idx];
         return (
           s !== U &&
@@ -1795,7 +1763,7 @@ export const unionDecoder: Builder = (input: Val) => {
       const own = unionOwn(variants, source);
       if (own.length) variants = own;
     }
-    const read = unionDropNullish(variants.flatMap(unionDescribed), source, false);
+    const read = unionDropNullish(variants.flatMap(B_unionDescribed), source, false);
     unionCheckPartial(input, source, self, read, false);
     // A const of a kind none of the target's consts are would be replaced by
     // whichever comes first, as well by any other: two of them leave it
@@ -1815,7 +1783,7 @@ export const unionDecoder: Builder = (input: Val) => {
   // other consts of the source's kind can't take the value, so it isn't
   // dispatched to, as none of those consts is when held flat.
   if (sourceLiteral) {
-    const fit = variants.filter((variant) => variant.type !== anyOfTag || !unionDropNullish(unionDescribed(variant), source, false).every((member) => unionSameType(member, source) && unionConstMismatch(member, source)));
+    const fit = variants.filter((variant) => variant.type !== anyOfTag || !unionDropNullish(B_unionDescribed(variant), source, false).every((member) => unionSameType(member, source) && unionConstMismatch(member, source)));
     if (fit.length) variants = fit;
   }
 
@@ -1990,7 +1958,7 @@ export const unionEncoder: Encoder = (input: Val, target: Internal) => {
   const variants = input.s.anyOf!;
   // A described member's own, read flat as the target's are, before any of
   // them is dropped or checked.
-  const flat = unionDropNullish(variants.flatMap(unionDescribed), target, true);
+  const flat = unionDropNullish(variants.flatMap(B_unionDescribed), target, true);
   // Consts meeting a const inside a union member are checked,
   // as one const is (literalDecoder), not each replaced by it.
   if (input.u && isLiteral(target) && flat.every((variant) => isLiteral(variant) && !(tagFlags[variant.type]! & (16 | 32)))) {
@@ -2046,7 +2014,7 @@ const unionPairsRefined = (source: Internal, target: Internal): boolean => {
   return (
     !(source.flags & 64) &&
     (target.refiner !== U || target.inputRefiner !== U) &&
-    unionIsTransparent(target, true, true)
+    B_unionIsTransparent(target, true, true)
   );
 };
 
@@ -2099,7 +2067,7 @@ const unionResolve = (
   if (source.flags & 64) {
     return variants.map(() => target);
   }
-  if (unionIsTransparent(target, true)) {
+  if (B_unionIsTransparent(target, true)) {
     return unionResolveToUnion(input, source, variants, target);
   }
   if (unionPairsRefined(source, target)) {
@@ -2120,15 +2088,6 @@ const unionResolve = (
     unionOutput(variant).type === neverTag ? U : target
   );
 };
-
-// A union kept nested in another only for what describes it (`S.meta`), as
-// the members it holds. Not one carrying a default: no union built apart
-// from it spells that, and read flat, `S.union([S.optional(S.string, "e"),
-// S.boolean])` met a string source as ambiguous.
-export const unionDescribed = (member: Internal): Internal[] =>
-  member.type === anyOfTag && member.to === U && member.parser === U && !("default" in member) && unionIsTransparent(member, true)
-    ? member.anyOf!.flatMap(unionDescribed)
-    : [member];
 
 // Rule 4 - no coercion: values pass through to the same-type target variant. The
 // two unions must cover each other, with `null`/`undefined` allowed to bridge to
@@ -2155,7 +2114,7 @@ const unionResolveToUnion = (
       : U;
   const members = target.anyOf!;
   // Read as the members a described member holds, as the source's are.
-  const targets = members.flatMap(unionDescribed);
+  const targets = members.flatMap(B_unionDescribed);
   const whole = target.to !== U && target.to.flags & 65536;
   // A union carried on to another union meets it member to member, as what its
   // members produce, the way it would on its own. Handed a member alone, the
@@ -2218,7 +2177,7 @@ const unionResolveToUnion = (
     // members, it already produces the target.
     if (!sameTyped.length && sourceOut.type === anyOfTag) {
       let through = true;
-      for (const member of sourceOut.anyOf!.flatMap(unionDescribed)) {
+      for (const member of sourceOut.anyOf!.flatMap(B_unionDescribed)) {
         const out = unionOutput(member);
         sourceNullish |= tagFlags[out.type]! & (32 | 16);
         let pairs = 0;
@@ -2387,7 +2346,7 @@ const unionChanges = (s: Internal, tag: Tag, refs?: Internal[]): boolean => {
 // first-member-wins between the parent's own members is untouched.
 export const unionWrap = (inner: Internal, empties: Internal[]): Internal => {
   if (!(unionMask(inner, 1, 0) & (16 | 32))) return unionFactory([inner, ...empties]);
-  const arms = unionIsTransparent(inner) ? [...inner.anyOf!] : [inner];
+  const arms = B_unionIsTransparent(inner) ? [...inner.anyOf!] : [inner];
   for (const empty of empties) {
     const at = arms.findIndex((arm) => unionChanges(arm, empty.type));
     at < 0 ? arms.push(empty) : arms.splice(at, 0, empty);
@@ -2402,7 +2361,7 @@ const unionOf = (schemas: Internal[]): Internal => {
   const anyOf: Internal[] = [];
   for (let idx = 0; idx < schemas.length; idx++) {
     const schema = schemas[idx]!;
-    const nested = unionIsTransparent(schema) ? schema.anyOf! : [schema];
+    const nested = B_unionIsTransparent(schema) ? schema.anyOf! : [schema];
     for (let j = 0; j < nested.length; j++) {
       const member = nested[j]!;
       anyOf.push(member);

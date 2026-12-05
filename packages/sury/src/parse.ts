@@ -433,7 +433,7 @@ export const getOutputSchema = (schema: Internal): Internal => {
 }
 // The two sides of a schema trade places: what parsed now serializes, what
 // refined the input now refines the output. `delete` rather than `= U` because
-// `unionIsTransparent` (union.ts) counts a schema's keys, and a key left
+// `B_unionIsTransparent` (builder.ts) counts a schema's keys, and a key left
 // present with an undefined value would stop every union from flattening.
 const reverseSwap = (mut: Record<string, unknown>, a: string, b: string): void => {
   const previous = mut[a];
@@ -519,7 +519,7 @@ Object.defineProperty(schemaPrototype, reversedKey, {
 
     // defineProperty (slower, once per schema) keeps the cache non-enumerable:
     // enumerability is load-bearing, not cosmetic - copySchema's Object.assign
-    // and unionIsTransparent's field count walk enumerable fields and must not
+    // and B_unionIsTransparent's field count walk enumerable fields and must not
     // see it.
     const r = reversedHead!;
     valueOptions[valKey] = r;
