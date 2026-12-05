@@ -186,7 +186,7 @@ const unionIsTransparent = (schema: Internal, converts?: boolean, refined?: bool
   return fields === 6 && (!converts || schema.encoder !== U);
 };
 
-const unionDescribing = { name: 1, title: 1, description: 1, deprecated: 1, examples: 1, protobufField: 1, protobufTypeName: 1, borshType: 1, parser: 1, to: 1 };
+const unionDescribing = { default: 1, name: 1, title: 1, description: 1, deprecated: 1, examples: 1, protobufField: 1, protobufTypeName: 1, borshType: 1, parser: 1, to: 1 };
 
 // One bounded structural walk supplies every recursive effect fact used by
 // analysis. Refs, nested unions, functions, and custom parsers stop the walk,
@@ -2250,6 +2250,16 @@ const unionResolveToUnion = (
   const again = whole && variants.every((variant) => target.anyOf!.includes(variant));
   return matches.map((matched, idx) => {
     if (matched === U) return matched;
+    // A nullish value crossing the bridge into a member that converts (a
+    // default arm) crosses first, and the target taking it whole then meets
+    // its own empty value. Handed the source's value, a member's built-in
+    // decoder won over the bridge: `null` became the string "null".
+    if (whole && !again && matched.to !== U && matched.type === unionOpposite(unionOutput(variants[idx]!))) {
+      const crossed = copySchema(matched);
+      delete crossed.parser;
+      crossed.to = refined || target;
+      return crossed;
+    }
     if (matched === target || again || (whole && matched.to !== U)) return refined || target;
     if (whole) return updateOutput<Internal>(matched, (mut) => {
       mut.to = refined || target;
