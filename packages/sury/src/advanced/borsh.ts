@@ -409,20 +409,23 @@ const toldBy = (shape: Shape, other: Shape): string[] =>
 // without it is the one to write. Into any other type it is a member of its
 // own, which linking through the rest would leave nowhere to go. Which way is
 // the user's encode depends on which side S.borsh is on, so the advice names
-// neither.
-const legacy = (members: Internal[], shapes: Shape[], low: number, high: number): string | undefined => {
+// neither. It names the first such member and the one it converts into, not
+// the first pair the tests met, which may be two such members and would make
+// the advice depend on member order.
+const legacy = (members: Internal[], shapes: Shape[]): [number, number, string] | undefined => {
   const alike = (a: number, b: number): boolean => a !== b && overlaps(shapes[a]!, shapes[b]!) && !toldBy(shapes[a]!, shapes[b]!).length;
-  const sameType = (a: number, b: number): boolean => inputExpression(members[a]!) === inputExpression(members[b]!);
   // A plan's member runs from the bytes outward.
   const readBack = (idx: number): boolean => {
     for (let node: Internal | undefined = members[idx]; node !== U; node = node.to) if (node.parser === B_neverSlot) return false;
     return true;
   };
-  const oneWay = members.map((_, idx) => !readBack(idx) && members.some((_, other) => readBack(other) && alike(idx, other) && sameType(idx, other)));
-  const kept = members.map((_, idx) => idx).filter((idx) => !oneWay[idx]);
-  if (oneWay[low] === oneWay[high] || !sameType(low, high) || kept.some((idx) => kept.some((other) => alike(idx, other)))) return U;
-  const [linked, into] = oneWay[low] ? [low, high] : [high, low];
-  return `Member ${linked} converts into member ${into}'s type one way only, so link the union and S.borsh through ${kept.map((idx) => inputExpression(members[idx]!)).join(" | ")}`;
+  const partners = members.map((member, idx) =>
+    readBack(idx) ? -1 : members.findIndex((other, otherIdx) => readBack(otherIdx) && alike(idx, otherIdx) && inputExpression(member) === inputExpression(other)),
+  );
+  const kept = members.map((_, idx) => idx).filter((idx) => partners[idx]! < 0);
+  const linked = partners.findIndex((partner) => partner > -1);
+  if (linked < 0 || kept.some((idx) => kept.some((other) => alike(idx, other)))) return U;
+  return [linked, partners[linked]!, `Member ${linked} converts into member ${partners[linked]}'s type one way only, so link the union and S.borsh through ${kept.map((idx) => inputExpression(members[idx]!)).join(" | ")}`];
 };
 
 // A member is tested by its kind, then the literals that tell it from the
@@ -440,9 +443,9 @@ const testsOf = (members: Internal[], fail: (why: string) => never): MemberCondi
       if (!told.length) {
         // The union's name prints a type once however many members spell it.
         // Two literals are spelled by `apart` itself.
-        const each = inputExpression(members[idx]!);
-        const [low, high] = [Math.min(idx, otherIdx), Math.max(idx, otherIdx)];
-        fail(`. Members ${low} and ${high}${shape.kind !== "literal" && each === inputExpression(members[otherIdx]!) ? `, each ${each},` : ""} can't be told apart. ${legacy(members, shapes, low, high) ?? apart(shape, other)}`);
+        const [a, b, advice = apart(shape, other)] = legacy(members, shapes) ?? [idx, otherIdx];
+        const each = inputExpression(members[a]!);
+        fail(`. Members ${Math.min(a, b)} and ${Math.max(a, b)}${shapes[a]!.kind !== "literal" && each === inputExpression(members[b]!) ? `, each ${each},` : ""} can't be told apart. ${advice}`);
       }
       keys.add(told[0]!);
     });

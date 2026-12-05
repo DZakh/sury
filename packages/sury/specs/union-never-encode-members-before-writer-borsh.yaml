@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: '(() => { const V2 = S.schema({ v: 2, name: S.string }); return S.union([S.schema({ v: 1, n: S.string }).with(S.to, V2, { decode: (o) => ({ v: 2 as const, name: o.n }), encode: "never" }), S.schema({ v: 0, m: S.string }).with(S.to, V2, { decode: (o) => ({ v: 2 as const, name: o.m }), encode: "never" }), V2, S.boolean]).with(S.to, S.borsh) })()'
+  input: "boolean | { v: 1; n: string; } | { v: 2; name: string; } | { v: 0; m: string; }"
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 9994
+jsonSchema:
+  input: '{ anyOf: [{ type: "object", properties: { v: { type: "number", const: 1 }, n: { type: "string" } }, required: ["v", "n"] }, { type: "object", properties: { v: { type: "number", const: 0 }, m: { type: "string" } }, required: ["v", "m"] }, { type: "object", properties: { v: { type: "number", const: 2 }, name: { type: "string" } }, required: ["v", "name"] }, { type: "boolean" }] }'
+  output: Expected JSON, received Uint8Array
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "object", properties: { v: { type: "number", enum: [1] }, n: { type: "string" } }, required: ["v", "n"] }, { type: "object", properties: { v: { type: "number", enum: [0] }, m: { type: "string" } }, required: ["v", "m"] }, { type: "object", properties: { v: { type: "number", enum: [2] }, name: { type: "string" } }, required: ["v", "name"] }, { type: "boolean" }] }'
+isEqual:
+  input: (a,b)=>a===b||(a.v===1?b.v===1&&a.n===b.n:a.v===0?b.v===0&&a.m===b.m:a.v===2?b.v===2&&a.name===b.name:typeof b==="boolean"&&a===b)
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare { v: 1; n: string; } | { v: 0; m: string; } | { v: 2; name: string; } | boolean. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: S.borsh can't encode { v: 2; name: string; } | boolean. Members 0 and 2, each { v: 2; name: string; }, can't be told apart. Member 0 converts into member 2's type one way only, so link the union and S.borsh through { v: 2; name: string; } | boolean"
+  decode: eq-to-parse
+  encode: eq-to-parse
