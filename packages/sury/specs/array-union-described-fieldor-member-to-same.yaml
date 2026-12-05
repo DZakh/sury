@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: '((x) => S.array(S.union([S.boolean, S.meta(x, { description: "d" })])).with(S.to, S.array(S.union([S.meta(x, { description: "d" }), S.boolean]))))(S.nullish(S.object((s) => ({ f: s.fieldOr("f", S.nullable(S.string), null) }))))'
+  input: (boolean | Record<string, unknown> | null | undefined)[]
+  output: "(boolean | { f: string | null; } | null | undefined)[]"
+  instantiations: 7099
+jsonSchema:
+  input: "Failed at []: Expected JSON, received { f: string | null | undefined; } | null | undefined"
+  output: "Failed at []: Expected JSON, received { f: string | null; } | null | undefined"
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(!!(typeof a[i]==="boolean"?typeof b[i]==="boolean"&&a[i]===b[i]:typeof a[i]==="object"&&a[i]&&!Array.isArray(a[i])?typeof b[i]==="object"&&b[i]&&!Array.isArray(b[i])&&a[i].f===b[i].f:a[i]===void 0?b[i]===void 0:b[i]===null)))return false;return true}
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(!!(typeof a[i]==="object"&&a[i]&&!Array.isArray(a[i])?typeof b[i]==="object"&&b[i]&&!Array.isArray(b[i])&&a[i].f===b[i].f:a[i]===void 0?b[i]===void 0:a[i]===null?b[i]===null:typeof b[i]==="boolean"&&a[i]===b[i])))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare (boolean | { f: string | null | undefined; } | null | undefined)[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare ({ f: string | null; } | boolean | null | undefined)[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{Array.isArray(i)||e[5](i);let v5=new Array(i.length);for(let v0=0;v0<i.length;++v0){let v1=i[v0];let v3;for(;;){if(typeof v1==="boolean")break;l4:{for(;;){if(typeof v1==="object"&&v1&&!Array.isArray(v1)){let v2=v1.f;if(v2===void 0){v2=null}else{(typeof v2==="string"||v2===null)||e[0](v2,[v0,"f"]);}v1={f:v2};break}if(v1===void 0)break;if(v1===null)break;v3=[v3,e[1](v1,void 0,[v0])];break l4}break}throw e[2](v1,v3,[v0])}v5[v0]=v1}let v9=new Array(v5.length);for(let v6=0;v6<v5.length;++v6){let v7=v5[v6];for(;;){if(typeof v7==="boolean")break;if(typeof v7==="object"&&v7&&!Array.isArray(v7)){let v8=v7.f;for(;;){if(typeof v8==="string"){if(v8===void 0)v8=null;break}if(v8===null){if(v8===void 0)v8=null;break}throw e[3](v8,void 0,[v6,"f"])}v7={f:v8};break}if(v7===void 0)break;if(v7===null)break;throw e[4](v7,void 0,[v6])}v9[v6]=v7}return v9}catch(v10){e[6](v10)}}
+    examples:
+      boolean:
+        input: "[true]"
+        output: "[true]"
+      object:
+        input: '[{ f: "a" }]'
+        output: '[{ f: "a" }]'
+      none:
+        input: "[null]"
+        output: "[null]"
+  decode:
+    expression: i=>{try{let v5=new Array(i.length);for(let v0=0;v0<i.length;++v0){let v1=i[v0];let v3;for(;;){if(typeof v1==="boolean")break;l4:{for(;;){if(typeof v1==="object"&&v1&&!Array.isArray(v1)){let v2=v1.f;if(v2===void 0){v2=null}else{(typeof v2==="string"||v2===null)||e[0](v2,[v0,"f"]);}v1={f:v2};break}if(v1===void 0)break;if(v1===null)break;v3=[v3,e[1](v1,void 0,[v0])];break l4}break}throw e[2](v1,v3,[v0])}v5[v0]=v1}let v9=new Array(v5.length);for(let v6=0;v6<v5.length;++v6){let v7=v5[v6];for(;;){if(typeof v7==="boolean")break;if(typeof v7==="object"&&v7&&!Array.isArray(v7)){let v8=v7.f;for(;;){if(typeof v8==="string"){if(v8===void 0)v8=null;break}if(v8===null){if(v8===void 0)v8=null;break}throw e[3](v8,void 0,[v6,"f"])}v7={f:v8};break}if(v7===void 0)break;if(v7===null)break;throw e[4](v7,void 0,[v6])}v9[v6]=v7}return v9}catch(v10){e[5](v10)}}
+    examples:
+      boolean:
+        input: "[true]"
+        output: "[true]"
+      object:
+        input: '[{ f: "a" }]'
+        output: '[{ f: "a" }]'
+      none:
+        input: "[null]"
+        output: "[null]"
+  encode:
+    creationError: "SuryError: Failed at []: Missing input for string | null at f"
+    # FIXME: known bug union-described-object-field-missing-input. Without
+    # the meta, encode compiles and writes [{ f: "a" }] back as it is.

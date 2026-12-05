@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.literal(1).with(S.to, S.union([S.meta(S.union([S.string, S.json]), { description: "d" }), S.uint8Array]))'
+  input: "1"
+  output: JSON | Uint8Array<ArrayBufferLike>
+  instantiations: 6131
+jsonSchema:
+  input: '{ type: "number", const: 1 }'
+  output: Expected JSON, received string | JSON | Uint8Array
+  openapi-3.0:
+    input: '{ type: "number", enum: [1] }'
+isEqual:
+  input: alwaysEqual
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: alwaysCompare
+  output: "throws: [Sury] Can't compare string | JSON | Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Can't decode 1 -> Uint8Array. Define custom codec with S.to"
+    # FIXME: known bug union-described-member-holding-any. The `S.json` the
+    # described member holds takes 1 as it is, yet doesn't settle the source,
+    # which meets the bytes. Without the meta parse writes 1 as "1".
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Can't decode Uint8Array -> 1. Define custom codec with S.to"

@@ -50,6 +50,11 @@ export type Known = {
 const intoJsonString = (shape: Shape): boolean =>
   shape.name === "with" && shape.raw === "to" && (shape.args[0]?.args.length ?? 0) > 0;
 
+// The members the drawn union holds as the dispatch reads them flat: through
+// the nested unions and nullish wrappers it spreads, and nothing else.
+const describedHolds = (shape: Shape): Shape[] =>
+  ["union", "optional", "nullable", "nullish"].includes(shape.name) ? shape.args.flatMap(describedHolds) : [shape];
+
 export const KNOWN_BUGS: Known[] = [
   {
     id: "union-field-link-skips-refusal",
@@ -70,35 +75,32 @@ export const KNOWN_BUGS: Known[] = [
     id: "union-described-member-holding-any",
     kind: "bug",
     summary:
-      "The dispatch keeps a described member whole, so `any` or `unknown` inside it doesn't settle " +
-      "the source: `S.number` into `S.union([S.meta(S.union([S.string, S.any])), S.boolean])` meets " +
-      "boolean and is refused, where meta-free it writes 1 as \"1\". Or as ambiguous, where a " +
-      "member beside it or a peer meets the source the described member left unsettled.",
+      "The dispatch keeps a described member whole, so a member it holds taking the source as it " +
+      "is (`any`, `unknown`, `S.json`) doesn't settle the source: `S.number` into " +
+      "`S.union([S.meta(S.union([S.string, S.any])), S.boolean])` meets boolean and is refused, where " +
+      "meta-free it writes 1 as \"1\". Or as ambiguous, where a member beside it or a peer meets the " +
+      "source the described member left unsettled.",
     spec: "number-to-union-described-member-holding-any",
     fuzzers: ["meta"],
     matches: (f) =>
       f.fuzzer === "meta" &&
       f.detail.includes("but is refused with S.meta - ") &&
-      some(
-        f.shape,
-        (node) =>
-          ["union", "optional", "nullable", "nullish"].includes(node.name) &&
-          node.args.some((arg) => arg.name === "any" || arg.name === "unknown"),
-      ),
+      describedHolds(f.shape).some((node) => ["any", "unknown", "json"].includes(node.name)),
   },
   {
     id: "union-described-object-field-missing-input",
     kind: "bug",
     summary:
       "A described union holding an `S.object` whose field may be absent or null (`s.fieldOr`, or " +
-      "`s.field` of an optional or nullable schema), under a field linked into the same union, is " +
+      "`s.field` of an optional or nullable schema), under a field or as a list item linked into " +
+      "the same union, is " +
       "refused on encode as missing the inner field's input, or as decoding it, where meta-free it " +
       "compiles.",
     spec: "object-union-described-fieldor-member-to-same",
     fuzzers: ["meta"],
     matches: (f) =>
       f.fuzzer === "meta" &&
-      f.property.startsWith("same:field") &&
+      (f.property.startsWith("same:field") || f.property.startsWith("same:array-into")) &&
       f.detail.includes("encodeOrThrow compiles meta-free, but is refused with S.meta") &&
       some(
         f.shape,

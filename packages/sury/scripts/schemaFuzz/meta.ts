@@ -35,14 +35,16 @@ type Op = (value: unknown) => unknown;
 type S = Record<string, any>;
 
 // Beside the drawn union. A const of another kind than the literal sides
-// keeps a const source from being spelled exactly, and a union carrying its
-// own `.to` is a nested member nothing flattens.
+// keeps a const source from being spelled exactly, a union carrying its own
+// `.to` is a nested member nothing flattens, and bytes put a payload arm
+// beside one the drawn union may hold.
 const PEERS: [string, (S: S) => unknown][] = [
   ["boolean", (S) => S.boolean],
   ["string", (S) => S.string],
   ["number", (S) => S.number],
   ["literal(2)", (S) => S.literal(2)],
   ["union([number, boolean]).with(to, string)", (S) => S.union([S.number, S.boolean]).with(S.to, S.string)],
+  ["uint8Array", (S) => S.uint8Array],
 ];
 // The other side of the link, as printed and built. `union` holds the peer
 // and the drawn union again, so a described member meets its own copy.
@@ -94,11 +96,9 @@ const U = undefined;
 // A Blob or File built twice is two objects the walk can't equate.
 const agree = (x: Settled, y: Settled): boolean => x.ok === y.ok && (!x.ok || structural(x.value, y.value) || x.show === y.show);
 
-const check = (ctx: Ctx): void => {
+const checkTurn = (ctx: Ctx, at: number): void => {
   const { S, schema, inputs, outputs, report, count } = ctx;
-  const members = (schema as { anyOf?: unknown[] }).anyOf;
-  if ((schema as { type?: string }).type !== "anyOf" || !members) return;
-  const at = turn++;
+  const members = (schema as { anyOf: unknown[] }).anyOf;
   const [label, compose, key, bare] = COMPOSITIONS[at % COMPOSITIONS.length]!;
   const [peerName, makePeer] = PEERS[Math.floor(at / COMPOSITIONS.length) % PEERS.length]!;
   const [targetName, other] = TARGETS[Math.floor(at / (COMPOSITIONS.length * PEERS.length)) % TARGETS.length]!;
@@ -174,6 +174,15 @@ const check = (ctx: Ctx): void => {
       }
     }
   }
+};
+
+// Two turns a drawn union, so a shape only some draws reach meets each
+// composition twice as often.
+const check = (ctx: Ctx): void => {
+  const { schema } = ctx as { schema: { type?: string; anyOf?: unknown[] } };
+  if (schema.type !== "anyOf" || !schema.anyOf) return;
+  checkTurn(ctx, turn++);
+  checkTurn(ctx, turn++);
 };
 
 export const meta: Family = { check };
