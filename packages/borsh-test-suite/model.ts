@@ -165,12 +165,24 @@ export const withoutNever = (shape: Shape): Shape => {
 
 const refines = (shape: Shape): boolean => holds(shape, (s) => (s.t === "string" || s.t === "enum") && !!s.refined);
 
-export const zeroSized = (shape: Shape): boolean =>
-  shape.t === "unit" ||
-  (shape.t === "bytes" && shape.n === 0) ||
-  (shape.t === "vec" && shape.n !== undefined && (shape.n === 0 || zeroSized(shape.item))) ||
-  (shape.t === "tuple" && shape.items.every(zeroSized)) ||
-  (shape.t === "struct" && shape.fields.every(([, field]) => zeroSized(field)));
+// linked: as `sury(shape, true)` spells it, where an enum linked through the
+// one variant that writes is that variant alone.
+export const zeroSized = (shape: Shape, linked?: boolean): boolean => {
+  const inner = (s: Shape) => zeroSized(s, linked);
+  const writers = shape.t === "enum" && linked && shape.out && shape.variants.some((variant) => variant.into && !variant.into.other) ? shape.variants.filter((variant) => !variant.into) : [];
+  return (
+    shape.t === "unit" ||
+    (shape.t === "bytes" && shape.n === 0) ||
+    (shape.t === "vec" && shape.n !== undefined && (shape.n === 0 || inner(shape.item))) ||
+    (shape.t === "tuple" && shape.items.every(inner)) ||
+    (shape.t === "struct" && shape.fields.every(([, field]) => inner(field))) ||
+    (writers.length === 1 && (writers[0]!.fields ?? []).every(([, field]) => inner(field)))
+  );
+};
+
+// A list whose items the advised link leaves encoding to no bytes, which
+// S.borsh refuses as it would one drawn so.
+export const linkedEmptyItems = (shape: Shape): boolean => holds(shape, (s) => s.t === "vec" && s.n === undefined && zeroSized(s.item, true));
 
 // An enum written from its output whose never variant reads into another,
 // drawn on purpose, as by chance the generator rarely draws one. other: into

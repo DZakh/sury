@@ -49,6 +49,7 @@ import {
   writesOther,
   jsValue,
   legacyEnum,
+  linkedEmptyItems,
   random,
   refuse,
   shape,
@@ -83,6 +84,7 @@ const advised = (r: Random, s: Shape, fail: (what: string) => void): void => {
       const own = refusal(other);
       return own !== undefined && message.endsWith(own);
     })) return;
+    if (linkedEmptyItems(s) && message.includes("encode to no bytes")) return;
     fail(`linked as the refusal advises, compile threw ${message}`);
     return;
   }
