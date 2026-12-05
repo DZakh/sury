@@ -33,7 +33,7 @@ operations:
         error: Expected Date, received "not a date"
   decode: eq-to-parse
   encode:
-    expression: i=>{try{let v1;for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)){l2:{let v0=i.a;if(!(typeof v0==="string")){v1=[v1,e[0],v0];break l2}i={a:v0};break}}l4:{if(i instanceof e[2]){let v3;try{v3=i.toISOString()}catch(_){v1=[v1,e[1],i];break l4}i=v3;}else{v1=[v1,e[3](i)];break l4}break}if(typeof i==="object"&&i&&!Array.isArray(i)){l6:{let v5=i.b;if(!(typeof v5==="string")){v1=[v1,e[4],v5];break l6}i={b:v5};break}}throw e[5](i,v1)}return i}catch(v7){e[6](v7)}}
+    expression: i=>{try{let v1;for(;;){if(i instanceof e[1]){l2:{let v0;try{v0=i.toISOString()}catch(_){v1=[v1,e[0],i];break l2}i=v0;break}}if(typeof i==="object"&&i&&!Array.isArray(i)){l4:{let v3=i.a;if(!(typeof v3==="string")){v1=[v1,e[2],v3];break l4}i={a:v3};break}l6:{let v5=i.b;if(!(typeof v5==="string")){v1=[v1,e[3],v5];break l6}i={b:v5};break}}throw e[4](i,v1)}return i}catch(v7){e[5](v7)}}
     examples:
       second-object:
         input: '{ b: "x" }'

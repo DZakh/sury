@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.meta(S.union([S.number, null]), { description: "d" }), S.string]).with(S.to, S.union([S.meta(S.union([S.string, S.boolean]), { description: "d" }), S.meta(S.union([S.number, null]), { description: "d" })]))'
+  input: string | number | null
+  output: string | number | boolean | null
+  instantiations: 6819
+jsonSchema:
+  input: '{ anyOf: [{ anyOf: [{ type: "number" }, { type: "null" }], description: "d" }, { type: "string" }] }'
+  output: '{ anyOf: [{ anyOf: [{ type: "string" }, { type: "boolean" }], description: "d" }, { anyOf: [{ type: "number" }, { type: "null" }], description: "d" }] }'
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "number", nullable: true, description: "d" }, { type: "string" }] }'
+    output: '{ anyOf: [{ anyOf: [{ type: "string" }, { type: "boolean" }], description: "d" }, { type: "number", nullable: true, description: "d" }] }'
+isEqual: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare number | string | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare string | boolean | number | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Ambiguous number | string | null -> string | boolean | number | null. Should boolean be decoded or ignored? Choose with S.to for number | null -> boolean, or S.never -> boolean"
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Ambiguous string | boolean | number | null -> number | string | null. Should boolean be decoded or ignored? Choose with S.to for boolean -> number | null, or S.never -> boolean"

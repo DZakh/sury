@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union([S.string, S.number, null]).with(S.to, S.union([S.string, S.union([S.number, null])]).with(S.to, S.union([S.string, S.number, undefined])))
+  input: string | number | null
+  output: string | number | undefined
+  instantiations: 6462
+jsonSchema:
+  input: '{ anyOf: [{ type: "string" }, { type: "number" }, { type: "null" }] }'
+  output: Expected JSON, received string | number | undefined
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "string" }, { type: "number" }, { enum: [null] }] }'
+isEqual: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare string | number | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare string | number | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="string")break;if(typeof i==="number"&&i==i)break;if(i===null){i=void 0;break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      string:
+        input: '"a"'
+        output: '"a"'
+      number:
+        input: "1"
+        output: "1"
+      none:
+        input: "null"
+        output: undefined
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{for(;;){if(typeof i==="string")break;if(typeof i==="number"&&i==i)break;if(i===void 0){i=null;break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      string:
+        input: '"a"'
+        output: '"a"'
+      number:
+        input: "1"
+        output: "1"
+      none:
+        input: undefined
+        output: "null"

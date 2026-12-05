@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.tuple([S.string]), S.number, null]).with(S.to, S.union([S.number, S.meta(S.union([S.tuple([S.string]), null]), { description: "d" })]))'
+  input: number | [string] | null
+  output: number | [string] | null
+  instantiations: 7453
+jsonSchema:
+  input: '{ anyOf: [{ type: "number" }, { type: "array", minItems: 1, maxItems: 1, items: [{ type: "string" }] }, { type: "null" }] }'
+  output: '{ anyOf: [{ type: "array", minItems: 1, maxItems: 1, items: [{ type: "string" }] }, { type: "number" }, { type: "null" }] }'
+  draft-2020-12:
+    input: '{ anyOf: [{ type: "number" }, { type: "array", minItems: 1, maxItems: 1, prefixItems: [{ type: "string" }] }, { type: "null" }], $schema: "https://json-schema.org/draft/2020-12/schema" }'
+    output: '{ anyOf: [{ type: "array", minItems: 1, maxItems: 1, prefixItems: [{ type: "string" }] }, { type: "number" }, { type: "null" }], $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "number" }, { type: "array", minItems: 1, maxItems: 1, items: { anyOf: [{ type: "string" }] } }, { enum: [null] }] }'
+    output: '{ anyOf: [{ type: "array", minItems: 1, maxItems: 1, items: { anyOf: [{ type: "string" }] } }, { type: "number" }, { enum: [null] }] }'
+isEqual:
+  input: (a,b)=>a===b||(Array.isArray(a)?Array.isArray(b)&&a[0]===b[0]:typeof a==="number"&&a==a?typeof b==="number"&&b==b&&a===b:b===null)
+  output: (a,b)=>a===b||(typeof a==="number"&&a==a?typeof b==="number"&&b==b&&a===b:Array.isArray(a)?Array.isArray(b)&&a[0]===b[0]:b===null)
+compare:
+  input: "throws: [Sury] Can't compare [string] | number | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare number | [string] | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(Array.isArray(i)&&i.length===1){let v0=i[0];typeof v0==="string"||e[0](v0);break}if(typeof i==="number"&&i==i)break;if(i===null)break;throw e[1](i)}return i}catch(v1){e[2](v1)}}
+    examples:
+      tuple:
+        input: '["a"]'
+        output: '["a"]'
+      number:
+        input: "1"
+        output: "1"
+      none:
+        input: "null"
+        output: "null"
+      wrong item:
+        input: "[1]"
+        error: "Failed at [0]: Expected string, received 1"
+  decode:
+    expression: i=>{try{(Array.isArray(i)||typeof i==="number"&&i==i||i===null)||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      tuple:
+        input: '["a"]'
+        output: '["a"]'
+      number:
+        input: "1"
+        output: "1"
+      none:
+        input: "null"
+        output: "null"
+      wrong item:
+        input: "[1]"
+        output: "[1]"
+  encode:
+    expression: i=>{try{(typeof i==="number"&&i==i||Array.isArray(i)||i===null)||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      tuple:
+        input: '["a"]'
+        output: '["a"]'
+      number:
+        input: "1"
+        output: "1"
+      none:
+        input: "null"
+        output: "null"
+      wrong item:
+        input: "[1]"
+        output: "[1]"

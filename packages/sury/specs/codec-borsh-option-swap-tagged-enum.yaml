@@ -20,7 +20,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{let v6;for(;;){if(i===null){let v0=void 0;let v1;try{v1=e[0](v0)}catch(x){e[1](x)}i=v1;break}l7:{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)&&i.kind===0){let v2={kind:i.kind};let v3;try{v3=e[2](v2)}catch(x){e[3](x)}i=v3;break}if(typeof i==="number"&&i==i&&i===1){let v5=i;let v4;try{v4=e[4](v5)}catch(x){e[5](x)}i=v4;break}v6=[v6,e[6](i)];break l7}break}throw e[7](i,v6)}return i}catch(v8){e[8](v8)}}
+    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)&&i.kind===0){let v0={kind:i.kind};let v1;try{v1=e[0](v0)}catch(x){e[1](x)}i=v1;break}if(typeof i==="number"&&i==i&&i===1){let v3=i;let v2;try{v2=e[2](v3)}catch(x){e[3](x)}i=v2;break}if(i===null){let v4=void 0;let v5;try{v5=e[4](v4)}catch(x){e[5](x)}i=v5;break}throw e[6](i)}return i}catch(v6){e[7](v6)}}
     examples:
       none:
         input: "null"
@@ -33,12 +33,24 @@ operations:
         output: new Uint8Array([1, 1])
       other:
         input: "2"
-        error: |-
-          Expected { kind: 0; } | 1 | null, received 2
-          - Expected { kind: 0; } | 1, received 2
-  decode: eq-to-parse
+        error: "Expected { kind: 0; } | 1 | null, received 2"
+  decode:
+    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)&&i.kind===0){let v1=i;let v0;try{v0=e[0](v1)}catch(x){e[1](x)}i=v0;break}if(typeof i==="number"&&i==i&&i===1){let v3=i;let v2;try{v2=e[2](v3)}catch(x){e[3](x)}i=v2;break}if(i===null){let v4=void 0;let v5;try{v5=e[4](v4)}catch(x){e[5](x)}i=v5;break}throw e[6](i)}return i}catch(v6){e[7](v6)}}
+    examples:
+      none:
+        input: "null"
+        output: new Uint8Array([0])
+      struct:
+        input: "{ kind: 0 }"
+        output: new Uint8Array([1, 0])
+      unit:
+        input: "1"
+        output: new Uint8Array([1, 1])
+      other:
+        input: "2"
+        error: "Expected { kind: 0; } | 1 | null, received 2"
   encode:
-    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1;for(;;){if(v0===void 0){v0=null;break}l2:{for(;;){if(typeof v0==="object"&&v0&&!Array.isArray(v0)&&v0.kind===0){v0={kind:v0.kind};break}if(typeof v0==="number"&&v0==v0&&v0===1)break;v1=[v1,e[2](v0)];break l2}break}throw e[3](v0,v1)}return v0}catch(v3){e[4](v3)}}
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}for(;;){if(typeof v0==="object"&&v0&&!Array.isArray(v0)&&v0.kind===0){v0={kind:v0.kind};break}if(typeof v0==="number"&&v0==v0&&v0===1)break;if(v0===void 0){v0=null;break}throw e[2](v0)}return v0}catch(v1){e[3](v1)}}
     examples:
       none:
         input: new Uint8Array([0])

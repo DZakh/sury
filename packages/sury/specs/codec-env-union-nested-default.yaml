@@ -38,7 +38,7 @@ operations:
         input: '"1"'
         output: "1"
   encode:
-    expression: i=>{try{let v0;for(;;){if(typeof i==="boolean"){i=""+i;break}l1:{if(typeof i==="number"&&i==i){i=""+i;}else{v0=[v0,e[0](i)];break l1}break}throw e[1](i,v0)}return i}catch(v2){e[2](v2)}}
+    expression: i=>{try{for(;;){if(typeof i==="number"&&i==i){i=""+i;break}if(typeof i==="boolean"){i=""+i;break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
     examples:
       number:
         input: "1"

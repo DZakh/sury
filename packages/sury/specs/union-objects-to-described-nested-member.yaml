@@ -46,7 +46,7 @@ operations:
         input: '{ k: "c" }'
         error: 'Expected { k: "a"; } | { k: "b"; } | null, received { k: "c"; }'
   encode:
-    expression: i=>{try{let v0;for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)&&i.k==="a"){i={k:i.k};break}l1:{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)&&i.k==="b"){i={k:i.k};break}if(i===null)break;v0=[v0,e[0](i)];break l1}break}throw e[1](i,v0)}return i}catch(v2){e[2](v2)}}
+    expression: i=>{try{(typeof i==="object"&&i&&!Array.isArray(i)&&(i.k==="a"||i.k==="b")||i===null)||e[0](i);return i}catch(v0){e[1](v0)}}
     examples:
       a:
         input: '{ k: "a" }'
@@ -59,6 +59,4 @@ operations:
         output: "null"
       other:
         input: '{ k: "c" }'
-        error: |-
-          Expected { k: "a"; } | { k: "b"; } | null, received { k: "c"; }
-          - Expected { k: "b"; } | null, received { k: "c"; }
+        error: 'Expected { k: "a"; } | { k: "b"; } | null, received { k: "c"; }'

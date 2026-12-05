@@ -32,7 +32,7 @@ operations:
         output: '"x"'
   decode: eq-to-parse
   encode:
-    expression: i=>{try{let v2;for(;;){if(typeof i==="string")break;if(i===void 0)break;l3:{let v0;for(;;){if(typeof i==="boolean"){i=""+i;break}l1:{if(typeof i==="number"&&i==i){i=""+i;}else{v0=[v0,e[0](i)];break l1}break}v2=[v2,e[1](i,v0)];break l3}break}throw e[2](i,v2)}return i}catch(v4){e[3](v4)}}
+    expression: i=>{try{let v0;for(;;){if(typeof i==="string")break;if(i===void 0)break;l1:{for(;;){if(typeof i==="boolean"){i=""+i;break}if(typeof i==="number"&&i==i){i=""+i;break}v0=[v0,e[0](i)];break l1}break}throw e[1](i,v0)}return i}catch(v2){e[2](v2)}}
     examples:
       number:
         input: "1"

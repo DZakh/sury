@@ -21,7 +21,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{let v2;for(;;){if(i===void 0){i=null;break}l3:{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.kind==="a"){let v0=i.x;typeof v0==="string"||e[0](v0);i={kind:i.kind,x:v0};break}if(i.kind==="b"){let v1=i.n;typeof v1==="number"&&v1==v1||e[1](v1);i={kind:i.kind,n:v1};break}v2=[v2,e[2](i)];break l3}}else{v2=[v2,e[2](i)];break l3}break}throw e[3](i,v2)}return i}catch(v4){e[4](v4)}}
+    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.kind==="a"){let v0=i.x;typeof v0==="string"||e[0](v0);i={kind:i.kind,x:v0};break}if(i.kind==="b"){let v1=i.n;typeof v1==="number"&&v1==v1||e[1](v1);i={kind:i.kind,n:v1};break}throw e[2](i)}break}if(i===void 0){i=null;break}throw e[2](i)}return i}catch(v2){e[3](v2)}}
     examples:
       a:
         input: '{ kind: "a", x: "y" }'
@@ -34,19 +34,22 @@ operations:
         output: "null"
       other:
         input: '{ kind: "z" }'
-        error: |-
-          Expected { kind: "a"; x: string; } | { kind: "b"; n: number; } | undefined, received { kind: "z"; }
-          - Expected { kind: "a"; x: string; } | { kind: "b"; n: number; }, received { kind: "z"; }
-  # FIXME: decode trusts its input's type, yet compiles to parse. The union
-  # kept whole by its meta has no narrow to guard its case, so union.ts runs
-  # it after the groups it shares no type with and dispatches it by its own
-  # checks: it checks every field and rebuilds every object member. Without
-  # the meta it flattens into the outer union, whose narrows dispatch it, and
-  # decode checks only the discriminants. The fix lands where union.ts picks a
-  # case's input (`sole`, `trustedD`): a kept-whole union's case condition
-  # built from its members' narrows would let it parse from them as a
-  # flattened member does.
-  decode: eq-to-parse
+        error: 'Expected { kind: "a"; x: string; } | { kind: "b"; n: number; } | undefined, received { kind: "z"; }'
+  decode:
+    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)&&(i.kind==="a"||i.kind==="b"))break;if(i===void 0){i=null;break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      a:
+        input: '{ kind: "a", x: "y" }'
+        output: '{ kind: "a", x: "y" }'
+      b:
+        input: '{ kind: "b", n: 1 }'
+        output: '{ kind: "b", n: 1 }'
+      other:
+        input: '{ kind: "z" }'
+        error: 'Expected { kind: "a"; x: string; } | { kind: "b"; n: number; } | undefined, received { kind: "z"; }'
+      none:
+        input: undefined
+        output: "null"
   encode:
     expression: i=>{try{let v2;for(;;){if(i===null){i=void 0;break}l3:{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.kind==="a"){let v0=i.x;typeof v0==="string"||e[0](v0);i={kind:i.kind,x:v0};break}if(i.kind==="b"){let v1=i.n;typeof v1==="number"&&v1==v1||e[1](v1);i={kind:i.kind,n:v1};break}v2=[v2,e[2](i)];break l3}}else{v2=[v2,e[2](i)];break l3}break}throw e[3](i,v2)}return i}catch(v4){e[4](v4)}}
     examples:

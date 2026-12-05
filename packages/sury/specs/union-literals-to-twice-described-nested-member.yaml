@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union(["a", "b", "c", null]).with(S.to, S.union(["a", S.meta(S.union(["b", S.meta(S.union(["c", null]), { description: "d" })]), { description: "d" })]))'
+  input: '"a" | "b" | "c" | null'
+  output: '"a" | "b" | "c" | null'
+  instantiations: 6007
+jsonSchema:
+  input: '{ enum: ["a", "b", "c", null] }'
+  output: '{ enum: ["a", "b", "c", null] }'
+isEqual: strictEqual
+compare: "throws: [Sury] Can't compare \"a\" | \"b\" | \"c\" | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{(typeof i==="string"&&(i==="a"||i==="b"||i==="c")||i===null)||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      a:
+        input: '"a"'
+        output: '"a"'
+      b:
+        input: '"b"'
+        output: '"b"'
+      c:
+        input: '"c"'
+        output: '"c"'
+      none:
+        input: "null"
+        output: "null"
+      other:
+        input: '"d"'
+        error: Expected "a" | "b" | "c" | null, received "d"
+  decode: eq-to-parse
+  encode: eq-to-parse

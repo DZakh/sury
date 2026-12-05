@@ -27,7 +27,7 @@ operations:
         output: '{ a: "y" }'
   decode: eq-to-parse
   encode:
-    expression: i=>{try{let v1;for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)){l2:{let v0=i.a;if(!(typeof v0==="string")){v1=[v1,e[0],v0];break l2}i={a:v0};break}}l4:{if(typeof i==="object"&&i&&!Array.isArray(i)){let v3=i.b;if(!(typeof v3==="string")){v1=[v1,e[1],v3];break l4}i={b:v3};}else{v1=[v1,e[2](i)];break l4}break}if(typeof i==="object"&&i&&!Array.isArray(i)){l6:{let v5=i.b,v7=i.c;if(!(typeof v5==="string")){v1=[v1,e[3],v5];break l6}if(!(typeof v7==="number"&&v7==v7)){v1=[v1,e[4],v7];break l6}i={b:v5,c:v7};break}}throw e[5](i,v1)}return i}catch(v8){e[6](v8)}}
+    expression: i=>{try{let v1;for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)){l2:{let v0=i.a;if(!(typeof v0==="string")){v1=[v1,e[0],v0];break l2}i={a:v0};break}l4:{let v3=i.b;if(!(typeof v3==="string")){v1=[v1,e[1],v3];break l4}i={b:v3};break}l6:{let v5=i.b,v7=i.c;if(!(typeof v5==="string")){v1=[v1,e[2],v5];break l6}if(!(typeof v7==="number"&&v7==v7)){v1=[v1,e[3],v7];break l6}i={b:v5,c:v7};break}}throw e[4](i,v1)}return i}catch(v8){e[5](v8)}}
     examples:
       second-member:
         input: '{ b: "x" }'

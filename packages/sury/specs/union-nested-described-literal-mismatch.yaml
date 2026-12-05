@@ -21,7 +21,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{let v0;for(;;){if(typeof i==="boolean")break;l1:{if(typeof i==="string"){for(;;){if(i==="a")break;if(i==="b"){for(;;){throw e[0](i)}break}v0=[v0,e[1](i)];break l1}}else{v0=[v0,e[1](i)];break l1}break}throw e[2](i,v0)}return i}catch(v2){e[3](v2)}}
+    expression: i=>{try{for(;;){if(typeof i==="string"){for(;;){if(i==="a")break;if(i==="b"){for(;;){throw e[0](i)}break}throw e[1](i)}break}if(typeof i==="boolean")break;throw e[1](i)}return i}catch(v0){e[2](v0)}}
     examples:
       kept:
         input: '"a"'
@@ -34,17 +34,13 @@ operations:
         error: Expected "a" | "c", received "b"
       not-a-member:
         input: '"c"'
-        error: |-
-          Expected "a" | "b" | boolean, received "c"
-          - Expected "a" | "b", received "c"
+        error: Expected "a" | "b" | boolean, received "c"
       other-type:
         input: "1"
-        error: |-
-          Expected "a" | "b" | boolean, received 1
-          - Expected "a" | "b", received 1
+        error: Expected "a" | "b" | boolean, received 1
   decode: eq-to-parse
   encode:
-    expression: i=>{try{let v0;for(;;){if(typeof i==="boolean")break;l1:{if(typeof i==="string"){for(;;){if(i==="a")break;if(i==="c"){for(;;){throw e[0](i)}break}v0=[v0,e[1](i)];break l1}}else{v0=[v0,e[1](i)];break l1}break}throw e[2](i,v0)}return i}catch(v2){e[3](v2)}}
+    expression: i=>{try{for(;;){if(typeof i==="string"){for(;;){if(i==="a")break;if(i==="c"){for(;;){throw e[0](i)}break}throw e[1](i)}break}if(typeof i==="boolean")break;throw e[1](i)}return i}catch(v0){e[2](v0)}}
     examples:
       kept:
         input: '"a"'
@@ -54,6 +50,4 @@ operations:
         error: Expected "a" | "b", received "c"
       other-type:
         input: "1"
-        error: |-
-          Expected "a" | "c" | boolean, received 1
-          - Expected "a" | "c", received 1
+        error: Expected "a" | "c" | boolean, received 1

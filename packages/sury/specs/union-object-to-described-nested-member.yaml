@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.schema({ a: S.string }), S.number, null]).with(S.to, S.union([S.number, S.meta(S.union([S.schema({ a: S.string }), null]), { description: "d" })]))'
+  input: "number | { a: string; } | null"
+  output: "number | { a: string; } | null"
+  instantiations: 9409
+jsonSchema:
+  input: '{ anyOf: [{ type: "number" }, { type: "object", properties: { a: { type: "string" } }, required: ["a"] }, { type: "null" }] }'
+  output: '{ anyOf: [{ type: "object", properties: { a: { type: "string" } }, required: ["a"] }, { type: "number" }, { type: "null" }] }'
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "number" }, { type: "object", properties: { a: { type: "string" } }, required: ["a"] }, { enum: [null] }] }'
+    output: '{ anyOf: [{ type: "object", properties: { a: { type: "string" } }, required: ["a"] }, { type: "number" }, { enum: [null] }] }'
+isEqual:
+  input: (a,b)=>a===b||!!(typeof a==="object"&&a&&!Array.isArray(a)?typeof b==="object"&&b&&!Array.isArray(b)&&a.a===b.a:typeof a==="number"&&a==a?typeof b==="number"&&b==b&&a===b:b===null)
+  output: (a,b)=>a===b||!!(typeof a==="number"&&a==a?typeof b==="number"&&b==b&&a===b:typeof a==="object"&&a&&!Array.isArray(a)?typeof b==="object"&&b&&!Array.isArray(b)&&a.a===b.a:b===null)
+compare:
+  input: "throws: [Sury] Can't compare { a: string; } | number | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare number | { a: string; } | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)){let v0=i.a;typeof v0==="string"||e[0](v0);i={a:v0};break}if(typeof i==="number"&&i==i)break;if(i===null)break;throw e[1](i)}return i}catch(v1){e[2](v1)}}
+    examples:
+      object:
+        input: '{ a: "x" }'
+        output: '{ a: "x" }'
+      number:
+        input: "1"
+        output: "1"
+      none:
+        input: "null"
+        output: "null"
+      wrong field:
+        input: "{ a: 1 }"
+        error: "Failed at a: Expected string, received 1"
+  decode:
+    expression: i=>{try{(typeof i==="object"&&i&&!Array.isArray(i)||typeof i==="number"&&i==i||i===null)||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      object:
+        input: '{ a: "x" }'
+        output: '{ a: "x" }'
+      number:
+        input: "1"
+        output: "1"
+      none:
+        input: "null"
+        output: "null"
+      wrong field:
+        input: "{ a: 1 }"
+        output: "{ a: 1 }"
+  encode:
+    expression: i=>{try{(typeof i==="number"&&i==i||typeof i==="object"&&i&&!Array.isArray(i)||i===null)||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      object:
+        input: '{ a: "x" }'
+        output: '{ a: "x" }'
+      number:
+        input: "1"
+        output: "1"
+      none:
+        input: "null"
+        output: "null"
+      wrong field:
+        input: "{ a: 1 }"
+        output: "{ a: 1 }"

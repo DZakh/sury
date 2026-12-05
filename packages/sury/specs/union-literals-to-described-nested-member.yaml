@@ -28,18 +28,4 @@ operations:
         input: '"c"'
         error: Expected "a" | "b" | null, received "c"
   decode: eq-to-parse
-  encode:
-    expression: i=>{try{(typeof i==="string"&&i==="a"||(typeof i==="string"&&i==="b"||i===null))||e[0](i);return i}catch(v0){e[1](v0)}}
-    examples:
-      a:
-        input: '"a"'
-        output: '"a"'
-      b:
-        input: '"b"'
-        output: '"b"'
-      none:
-        input: "null"
-        output: "null"
-      other:
-        input: '"c"'
-        error: Expected "a" | "b" | null, received "c"
+  encode: eq-to-parse

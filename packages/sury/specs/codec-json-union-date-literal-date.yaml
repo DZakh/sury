@@ -29,7 +29,7 @@ operations:
         output: new Date("2020-01-01T00:00:00.000Z")
   decode: eq-to-parse
   encode:
-    expression: i=>{try{let v1;for(;;){if(i instanceof e[1]){l2:{let v0;try{v0=i.toISOString()}catch(_){v1=[v1,e[0],i];break l2}i=v0;break}}if(typeof i==="string"&&i==="x")break;l4:{if(i instanceof e[3]){let v3;try{v3=i.toISOString()}catch(_){v1=[v1,e[2],i];break l4}i=v3;}else{v1=[v1,e[4](i)];break l4}break}throw e[5](i,v1)}return i}catch(v5){e[6](v5)}}
+    expression: i=>{try{let v1;for(;;){if(i instanceof e[1]){l2:{let v0;try{v0=i.toISOString()}catch(_){v1=[v1,e[0],i];break l2}i=v0;break}}if(typeof i==="string"&&i==="x")break;if(i instanceof e[3]){l4:{let v3;try{v3=i.toISOString()}catch(_){v1=[v1,e[2],i];break l4}i=v3;break}}throw e[4](i,v1)}return i}catch(v5){e[5](v5)}}
     examples:
       literal:
         input: '"x"'

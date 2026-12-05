@@ -20,7 +20,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{for(;;){if(i===void 0){i="a";break}if(typeof i==="string"&&(i==="a"||i==="b"))break;throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    expression: i=>{try{for(;;){if(typeof i==="string"&&(i==="a"||i==="b"))break;if(i===void 0){i="a";break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
     examples:
       missing:
         input: undefined

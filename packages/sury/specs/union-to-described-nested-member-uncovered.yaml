@@ -22,4 +22,4 @@ operations:
     creationError: "SuryError: Ambiguous string | null -> string.length >= 3 | number | null. Should number be decoded or ignored? Choose with S.to for string -> number, or S.never -> number"
   decode: eq-to-parse
   encode:
-    creationError: "SuryError: Ambiguous string.length >= 3 | number -> string | null. Should number be decoded or ignored? Choose with S.to for number -> string, or S.never -> number"
+    creationError: "SuryError: Ambiguous string.length >= 3 | number | null -> string | null. Should number be decoded or ignored? Choose with S.to for number -> string, or S.never -> number"

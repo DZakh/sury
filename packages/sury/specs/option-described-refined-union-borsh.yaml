@@ -45,8 +45,8 @@ operations:
   # are the dispatch, and it checks every field and rebuilds every object
   # member. Without the meta it flattens into the Option, and decode runs only
   # the refinement on x. The cause is in union.ts, not Borsh or the Option:
-  # specs/codec-json-optional-described-object-union.yaml records it with no
-  # refinement and no Borsh, beside the place the fix lands. The Borsh
+  # see specs/borsh-to-option-described-never-union.yaml for where the fix
+  # lands. The Borsh
   # fuzzer's `converts` skips the foreign-value property for this shape until
   # it is fixed.
   decode: eq-to-parse
