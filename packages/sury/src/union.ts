@@ -547,13 +547,14 @@ const unionDiscriminator = (schema: Internal): UnionDiscriminator | undefined =>
 
 // Rules 2 and 3, exception - nullish arm. Opposite a schema with no place for
 // the value, a bare `null`/`undefined` variant, or a union described of only
-// those, is dropped: it neither makes the pair ambiguous nor converts (never `"undefined"` text), and the value is
-// rejected - `S.optional(X)` meets a single T as X -> T. A place for it:
-// `unknown`, a nullish type, a union, a recursive ref (`S.json` among them),
-// an env var (unset, or `""`) or a JSON document string - the same test
-// composites.ts makes for an optional field encoded into a dict. Compared on
-// the side the other schema meets: output under rule 3, input under rule 2. A
-// list that would empty is kept whole: two literals, not a wrapper.
+// those, is dropped: it neither makes the pair ambiguous nor converts (never
+// `"undefined"` text), and the value is rejected - `S.optional(X)` meets a
+// single T as X -> T. A place for it: `unknown`, a nullish type, a union, a
+// recursive ref (`S.json` among them), an env var (unset, or `""`) or a JSON
+// document string - the same test composites.ts makes for an optional field
+// encoded into a dict. Compared on the side the other schema meets: output
+// under rule 3, input under rule 2. A list that would empty is kept whole:
+// two literals, not a wrapper.
 const unionDropNullish = (
   variants: Internal[],
   other: Internal | undefined,
@@ -568,7 +569,8 @@ const unionDropNullish = (
     return variants;
   }
   const kept = variants.filter(
-    (variant) => !unionDescribed(variant).every((member) => tagFlags[(outputSide ? unionOutput(member) : member).type]! & (16 | 32))
+    (variant) =>
+      !unionDescribed(variant).every((member) => tagFlags[(outputSide ? unionOutput(member) : member).type]! & (16 | 32))
   );
   return kept.length ? kept : variants;
 };
@@ -1765,12 +1767,6 @@ export const unionDecoder: Builder = (input: Val) => {
   }
   const nan = input.g.o & 2 ? 2048 : 0;
   const sourceLiteral = isLiteral(source);
-  // A described member holding only other consts of the source's kind takes
-  // it no more than each of them does alone.
-  if (sourceLiteral) {
-    const fit = variants.filter((variant) => variant.type !== anyOfTag || !unionDropNullish(unionDescribed(variant), source, false).every((member) => unionSameType(member, source) && unionConstMismatch(member, source)));
-    if (fit.length) variants = fit;
-  }
   // A const a described member holds is spelled out as exactly as its own,
   // and so is one an outer union met that way and handed to this member.
   let flags = sourceLiteral && (input.w! & 2 || flat.some((member) => isLiteral(member) && unionLiteralEqual(member.const, source.const))) ? 1 : 0;
@@ -1811,6 +1807,13 @@ export const unionDecoder: Builder = (input: Val) => {
     if (live.length && own.length === live.length && !(input.g.o & 32)) {
       B_invalidOperation(input, `Can't decode ${inputExpression(source)} -> ${inputExpression(self)}: it is none of them. ${unionChoose(source, own)}`);
     }
+  }
+  // Past the rules, which read it flat: a described member holding only
+  // other consts of the source's kind can't take the value, so it isn't
+  // dispatched to, as none of those consts is when held flat.
+  if (sourceLiteral) {
+    const fit = variants.filter((variant) => variant.type !== anyOfTag || !unionDropNullish(unionDescribed(variant), source, false).every((member) => unionSameType(member, source) && unionConstMismatch(member, source)));
+    if (fit.length) variants = fit;
   }
 
   // A union carrying its own `.to` converts per variant, so rules 3 and 4 have

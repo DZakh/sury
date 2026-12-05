@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.literal("1").with(S.to, S.union([S.meta(S.union([S.literal("a"), S.literal("b")]), { description: "d" }), S.literal(1)]))'
+  input: '"1"'
+  output: '"a" | "b" | 1'
+  instantiations: 6437
+jsonSchema:
+  input: '{ type: "string", const: "1" }'
+  output: '{ anyOf: [{ enum: ["a", "b"], description: "d" }, { type: "number", const: 1 }] }'
+  openapi-3.0:
+    input: '{ type: "string", enum: ["1"] }'
+    output: '{ anyOf: [{ enum: ["a", "b"], description: "d" }, { type: "number", enum: [1] }] }'
+isEqual:
+  input: alwaysEqual
+  output: strictEqual
+compare:
+  input: alwaysCompare
+  output: "throws: [Sury] Can't compare \"a\" | \"b\" | 1. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: 'SuryError: Ambiguous "1" -> "a" | "b" | 1. Should 1 be decoded or ignored? Choose with S.to for "1" -> 1, or S.never -> 1'
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{for(;;){if(typeof i==="string"){for(;;){if(i==="a"){i="1";break}if(i==="b"){i="1";break}throw e[0](i)}break}if(typeof i==="number"&&i==i&&i===1){i="1";break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      a:
+        input: '"a"'
+        output: '"1"'
+      one:
+        input: "1"
+        output: '"1"'
+      other:
+        input: '"c"'
+        error: Expected "a" | "b" | 1, received "c"
