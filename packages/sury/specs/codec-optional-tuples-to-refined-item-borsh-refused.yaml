@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.union([S.tuple([S.string]), S.tuple([S.number])])).with(S.to, S.optional(S.union([S.tuple([S.string.with(S.refine, (v) => v !== "x")]), S.tuple([S.number])])).with(S.to, S.borsh))
+  input: "[string] | [number] | undefined"
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 8368
+jsonSchema:
+  input: Expected JSON, received [string] | [number] | undefined
+  output: Expected JSON, received Uint8Array
+isEqual:
+  input: (a,b)=>a===b||e[0](a,b)
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare [string] | [number] | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: S.borsh can't encode [string] | [number]. Members 0 and 1 can't be told apart. Give each a literal at one position, such as \"a\" at 0"
+  decode: eq-to-parse
+  encode: eq-to-parse
