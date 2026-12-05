@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.nullable(S.boolean.with(S.to, S.string)).with(S.to, S.nullable(S.string, "d"))
+  input: boolean | null
+  output: string
+  instantiations: 5047
+jsonSchema:
+  input: '{ anyOf: [{ type: "boolean" }, { type: "null" }] }'
+  output: '{ type: "string" }'
+  openapi-3.0:
+    input: '{ type: "boolean", nullable: true }'
+isEqual: strictEqual
+compare:
+  input: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a<b?-1:a>b?1:0)
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="boolean"){i=""+i;break}if(i===null){i="d";break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      "null":
+        input: "null"
+        output: '"d"'
+      "true":
+        input: "true"
+        output: '"true"'
+      "false":
+        input: "false"
+        output: '"false"'
+      string:
+        input: '"x"'
+        error: Expected boolean | null, received "x"
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Ambiguous string -> string | null. Should null be decoded or ignored? Choose with S.to for string -> null, or S.never -> null"

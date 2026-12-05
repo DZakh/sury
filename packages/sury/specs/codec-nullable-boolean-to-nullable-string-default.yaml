@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.nullable(S.boolean).with(S.to, S.nullable(S.string, "d"))
+  input: boolean | null
+  output: string
+  instantiations: 4746
+jsonSchema:
+  input: '{ anyOf: [{ type: "boolean" }, { type: "null" }] }'
+  output: '{ type: "string" }'
+  openapi-3.0:
+    input: '{ type: "boolean", nullable: true }'
+isEqual: strictEqual
+compare:
+  input: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a<b?-1:a>b?1:0)
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Ambiguous boolean | null -> string | null. Should boolean be decoded or ignored? Choose with S.to for boolean -> string, or S.never -> boolean"
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Ambiguous string -> boolean | null. Should string be decoded or ignored? Choose with S.to for string -> boolean, or S.never -> string"
