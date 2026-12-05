@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.borsh.with(S.to, S.union([S.schema({ v: 2, name: S.string, extra: S.optional(S.number) }), S.schema({ v: 2, name: S.string }).with(S.to, S.schema({ v: 1, n: S.string }), { decode: "never", encode: (o) => ({ v: 2 as const, name: o.n }) }), S.boolean]))'
+  input: Uint8Array<ArrayBufferLike>
+  output: "boolean | { v: 2; name: string; extra?: number | undefined; } | { v: 1; n: string; }"
+  instantiations: 10856
+jsonSchema:
+  input: Expected JSON, received Uint8Array
+  output: '{ anyOf: [{ type: "object", properties: { v: { type: "number", const: 2 }, name: { type: "string" }, extra: { type: "number" } }, required: ["v", "name"] }, { type: "object", properties: { v: { type: "number", const: 1 }, n: { type: "string" } }, required: ["v", "n"] }, { type: "boolean" }] }'
+  openapi-3.0:
+    output: '{ anyOf: [{ type: "object", properties: { v: { type: "number", enum: [2] }, name: { type: "string" }, extra: { type: "number" } }, required: ["v", "name"] }, { type: "object", properties: { v: { type: "number", enum: [1] }, n: { type: "string" } }, required: ["v", "n"] }, { type: "boolean" }] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||(a.v===2?b.v===2&&a.name===b.name&&a.extra===b.extra:a.v===1?b.v===1&&a.n===b.n:typeof b==="boolean"&&a===b)
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { v: 2; name: string; extra: number | undefined; } | { v: 1; n: string; } | boolean. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: S.borsh can't encode { v: 2; name: string; extra: number | undefined; } | { v: 2; name: string; } | boolean. Members 0 and 1 can't be told apart. Both hold v: 2, so give each its own value"
+  decode: eq-to-parse
+  encode: eq-to-parse

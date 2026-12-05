@@ -404,20 +404,23 @@ const apart = (a: Shape, b: Shape): string => {
 const toldBy = (shape: Shape, other: Shape): string[] =>
   Object.keys(shape.literals).filter((key) => key in other.literals && !same(other.literals[key], shape.literals[key]));
 
-// A member linked into another's type with "never" one way is that type's
-// bytes, never read back as its own, so the union without it is the one to
-// write. Which way is the user's encode depends on which side S.borsh is on,
-// so the advice names neither.
+// A member linked with "never" one way into the very type of a member that
+// reads back is that member's bytes, never read back as its own, so the union
+// without it is the one to write. Into any other type it is a member of its
+// own, which linking through the rest would leave nowhere to go. Which way is
+// the user's encode depends on which side S.borsh is on, so the advice names
+// neither.
 const legacy = (members: Internal[], shapes: Shape[], low: number, high: number): string | undefined => {
   const alike = (a: number, b: number): boolean => a !== b && overlaps(shapes[a]!, shapes[b]!) && !toldBy(shapes[a]!, shapes[b]!).length;
+  const sameType = (a: number, b: number): boolean => inputExpression(members[a]!) === inputExpression(members[b]!);
   // A plan's member runs from the bytes outward.
   const readBack = (idx: number): boolean => {
     for (let node: Internal | undefined = members[idx]; node !== U; node = node.to) if (node.parser === B_neverSlot) return false;
     return true;
   };
-  const oneWay = members.map((_, idx) => !readBack(idx) && members.some((_, other) => readBack(other) && alike(idx, other)));
+  const oneWay = members.map((_, idx) => !readBack(idx) && members.some((_, other) => readBack(other) && alike(idx, other) && sameType(idx, other)));
   const kept = members.map((_, idx) => idx).filter((idx) => !oneWay[idx]);
-  if (oneWay[low] === oneWay[high] || kept.some((idx) => kept.some((other) => alike(idx, other)))) return U;
+  if (oneWay[low] === oneWay[high] || !sameType(low, high) || kept.some((idx) => kept.some((other) => alike(idx, other)))) return U;
   const [linked, into] = oneWay[low] ? [low, high] : [high, low];
   return `Member ${linked} converts into member ${into}'s type one way only, so link the union and S.borsh through ${kept.map((idx) => inputExpression(members[idx]!)).join(" | ")}`;
 };
