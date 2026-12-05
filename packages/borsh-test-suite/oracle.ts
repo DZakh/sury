@@ -8,7 +8,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as S from "sury";
-import { bareBytes, describe, holdsLiterals, mutations, type Field, random, type Shape, shape, sury, value } from "./model.ts";
+import { bareBytes, describe, holdsLiterals, holdsNever, mutations, type Field, random, type Shape, shape, sury, value } from "./model.ts";
 
 const SHAPES = 150;
 const VALUES = 8;
@@ -98,7 +98,7 @@ export const oracle = async (seed: number): Promise<number> => {
   const ops: { encode: (value: unknown) => Uint8Array; decode: (bytes: Uint8Array) => unknown }[] = [];
   while (shapes.length < SHAPES) {
     let s = shape(r);
-    if (holdsLiterals(s)) continue;
+    if (holdsLiterals(s) || holdsNever(s)) continue;
     if (bareBytes(s)) s = { t: "tuple", items: [s] };
     const schema = sury(s);
     ops.push({ encode: S.encodeOrThrow(schema, S.borsh) as (value: unknown) => Uint8Array, decode: S.decodeOrThrow(S.borsh, schema) });

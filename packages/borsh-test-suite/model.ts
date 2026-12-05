@@ -2,11 +2,14 @@
 // Sury schema, the borsh-js schema and the Rust type. Values are drawn as the
 // Sury schema reads them.
 
+import { inspect } from "node:util";
 import * as S from "sury";
 
 export type Int = "u8" | "u16" | "u32" | "u64" | "u128" | "i8" | "i16" | "i32" | "i64" | "i128";
 export type Field = [name: string, shape: Shape];
-export type Variant = { name: string; fields?: Field[] };
+// never: read from a struct of its own shape and never written back, so no
+// value is drawn as it, yet it is a variant like the others.
+export type Variant = { name: string; fields?: Field[]; never?: boolean };
 export type Shape =
   | { t: "int"; w: Int; big: boolean; link?: boolean } // link: converted with S.to after the wire type
   | { t: "float"; w: 32 | 64 }
@@ -19,7 +22,9 @@ export type Shape =
   | { t: "tuple"; items: Shape[] }
   | { t: "struct"; fields: Field[] }
   | { t: "option"; some: Shape; swap?: boolean } // swap: null on the wire side, undefined after S.to
-  | { t: "enum"; variants: Variant[]; tags?: number[]; refined?: boolean }
+  // described: kept whole by its meta. dflt: S.optional over it with a default,
+  // a value or a callback, reversed: the default's output, which is the enum.
+  | { t: "enum"; variants: Variant[]; tags?: number[]; refined?: boolean; described?: boolean; dflt?: { value: unknown; lazy: boolean } }
   | { t: "map"; value: Shape }
   | { t: "rec"; value: Shape }; // S.recursive: { value, next?: itself }
 
@@ -52,6 +57,15 @@ export const holdsLiterals = (shape: Shape): boolean =>
   (shape.t === "struct" && shape.fields.some(([, field]) => holdsLiterals(field))) ||
   (shape.t === "option" && holdsLiterals(shape.some)) ||
   (shape.t === "enum" && shape.variants.some((variant) => variant.fields?.some(([, field]) => holdsLiterals(field))));
+
+// Bytes of a never variant are a value Sury reads and can't write back, so
+// Rust, which spells it as any other, accepts what Sury refuses.
+export const holdsNever = (shape: Shape): boolean =>
+  ((shape.t === "vec" || shape.t === "map" || shape.t === "rec") && holdsNever(shape.t === "vec" ? shape.item : shape.value)) ||
+  (shape.t === "tuple" && shape.items.some(holdsNever)) ||
+  (shape.t === "struct" && shape.fields.some(([, field]) => holdsNever(field))) ||
+  (shape.t === "option" && holdsNever(shape.some)) ||
+  (shape.t === "enum" && shape.variants.some((variant) => variant.never || variant.fields?.some(([, field]) => holdsNever(field))));
 
 export const zeroSized = (shape: Shape): boolean =>
   shape.t === "unit" ||
@@ -105,9 +119,10 @@ export const shape = (r: Random, depth = 0): Shape => {
       return { t: "struct", fields: Array.from({ length: r.int(4) }, (_, idx) => [`f${idx}`, shape(r, depth + 1)] as Field) };
     case 3: {
       // Option directly inside Option is S.optional of S.optional, one union,
-      // so the inner one is drawn as an S.nullable kept whole (`sury`).
+      // so the inner one is drawn as an S.nullable kept whole (`sury`). An
+      // enum with a default, reversed, outputs `undefined` too.
       let some = shape(r, depth + 1);
-      while (some.t === "option" && (some.swap || some.some.t === "option" || some.some.t === "unit")) some = shape(r, depth + 1);
+      while ((some.t === "option" && (some.swap || some.some.t === "option" || some.some.t === "unit")) || (some.t === "enum" && some.dflt)) some = shape(r, depth + 1);
       // S.nullable(T).with(S.to, S.optional(T)) is refused by the core where T
       // converts or is recursive, whatever the target.
       return { t: "option", some, swap: some.t !== "unit" && some.t !== "rec" && !converts(some) && r.chance(0.25) };
@@ -126,7 +141,17 @@ export const shape = (r: Random, depth = 0): Shape => {
       // A variant's discriminant is its one number literal, so no field holds
       // another.
       if (tags) for (const variant of variants) variant.fields = variant.fields?.filter(([, field]) => !(field.t === "lits" && typeof field.values[0] === "number"));
-      return tags && tags.length === count ? { t: "enum", variants, tags, refined } : { t: "enum", variants, refined };
+      const s: Shape = tags && tags.length === count ? { t: "enum", variants, tags, refined } : { t: "enum", variants, refined };
+      // Reversed, the default reads a value as the enum's input, so only an
+      // enum whose input is its output takes one.
+      const plain = !converts(s);
+      if (!s.tags && count > 1 && r.chance(0.2)) {
+        const variant = r.pick(variants);
+        if (variant.fields) variant.never = true;
+      }
+      s.described = r.chance(0.15);
+      if (plain && r.chance(0.2)) s.dflt = { value: value(r, s), lazy: r.chance(0.5) };
+      return s;
     }
     case 5:
       return { t: "map", value: shape(r, depth + 1) };
@@ -178,12 +203,20 @@ export const sury = (shape: Shape): S.Schema<unknown, unknown> => {
       const members = shape.variants.map((variant, idx) => {
         const kind = shape.tags ? shape.tags[idx] : variant.name;
         if (!variant.fields) return S.schema(kind);
-        return S.schema({ kind, ...Object.fromEntries(variant.fields.map(([name, field]) => [name, sury(field)])) });
+        const struct = () => S.schema({ kind, ...Object.fromEntries(variant.fields!.map(([name, field]) => [name, sury(field)])) }) as S.Schema<unknown, unknown>;
+        return variant.never ? struct().with(S.to, struct(), { decode: (v: unknown) => v, encode: "never" }) : struct();
       });
-      if (members.length === 1) return typed(members[0] as S.Schema<unknown, unknown>, "u8");
-      let union = S.union(members) as S.Schema<unknown, unknown>;
-      if (shape.refined) union = union.with(S.refine, () => true) as S.Schema<unknown, unknown>;
-      return shape.tags ? typed(union, "u8") : union;
+      let union = (members.length === 1 ? typed(members[0] as S.Schema<unknown, unknown>, "u8") : S.union(members)) as S.Schema<unknown, unknown>;
+      if (members.length > 1) {
+        if (shape.refined) union = union.with(S.refine, () => true) as S.Schema<unknown, unknown>;
+        if (shape.described) union = S.meta(union, { description: "enum" });
+        if (shape.tags) union = typed(union, "u8");
+      }
+      if (!shape.dflt) return union;
+      // Reversed, so the bytes are the default's output side, the side
+      // `.with(S.to, S.borsh)` writes: the enum alone.
+      const { value: d, lazy } = shape.dflt;
+      return S.reverse(S.optional(union, lazy ? () => d : d)) as S.Schema<unknown, unknown>;
     }
     case "map":
       return S.record(sury(shape.value)) as S.Schema<unknown, unknown>;
@@ -215,6 +248,7 @@ const randomBig = (r: Random, bits: number, signed: boolean): bigint => {
 // rebuilds an object member as a conversion does.
 export const converts = (shape: Shape): boolean =>
   (shape.t === "int" && !!shape.link) ||
+  (shape.t === "enum" && (!!shape.dflt || shape.variants.some((variant) => variant.never))) ||
   (shape.t === "enum" && !!shape.refined && shape.variants.some((variant) => variant.fields)) ||
   (shape.t === "vec" && converts(shape.item)) ||
   (shape.t === "tuple" && shape.items.some(converts)) ||
@@ -256,7 +290,8 @@ export const value = (r: Random, shape: Shape): unknown => {
       if (shape.some.t === "option" && !shape.some.swap) return r.chance(0.3) ? null : value(r, shape.some.some);
       return value(r, shape.some);
     case "enum": {
-      const idx = r.int(shape.variants.length);
+      let idx = r.int(shape.variants.length);
+      while (shape.variants[idx]!.never) idx = r.int(shape.variants.length);
       const variant = shape.variants[idx]!;
       const kind = shape.tags ? shape.tags[idx] : variant.name;
       if (!variant.fields) return kind;
@@ -443,7 +478,7 @@ export const describe = (shape: Shape): string => {
     case "option":
       return `Option${shape.swap ? "~" : ""}<${describe(shape.some)}>`;
     case "enum":
-      return `enum${shape.tags ? `[${shape.tags.join(",")}]` : ""}${shape.refined ? "!" : ""} { ${shape.variants.map((variant) => (variant.fields ? `${variant.name} { ${variant.fields.map(([name, field]) => `${name}: ${describe(field)}`).join(", ")} }` : variant.name)).join(", ")} }`;
+      return `enum${shape.tags ? `[${shape.tags.join(",")}]` : ""}${shape.refined ? "!" : ""}${shape.described ? "#" : ""} { ${shape.variants.map((variant) => (variant.fields ? `${variant.name}${variant.never ? "~" : ""} { ${variant.fields.map(([name, field]) => `${name}: ${describe(field)}`).join(", ")} }` : variant.name)).join(", ")} }${shape.dflt ? ` = ${shape.dflt.lazy ? "() => " : ""}${inspect(shape.dflt.value, { depth: 6 })}` : ""}`;
     case "map":
       return `HashMap<String, ${describe(shape.value)}>`;
     case "rec":
