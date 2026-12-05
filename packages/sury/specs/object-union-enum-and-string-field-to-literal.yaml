@@ -39,8 +39,8 @@ operations:
         input: '{ f: "e0" }'
         output: "{ f: 1 }"
   encode:
-    expression: i=>{let v1=1;for(;;){l2:{let v0="undefined";if(v0==="e0"){v1=v0;}else{break l2}break}v1="1";break}return {f:v1}}
+    expression: i=>{let v0=1;for(;;){v0="e0";break}return {f:v0}}
     examples:
       one:
         input: "{ f: 1 }"
-        output: '{ f: "1" }'
+        output: '{ f: "e0" }'

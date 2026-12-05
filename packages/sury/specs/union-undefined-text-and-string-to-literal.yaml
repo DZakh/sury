@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union(["undefined", S.string]).with(S.to, S.literal(1))
+  input: string
+  output: "1"
+  instantiations: 5254
+jsonSchema:
+  input: '{ enum: ["undefined", "1"] }'
+  fromInputType: '"undefined" | "1"'
+  output: '{ type: "number", const: 1 }'
+  openapi-3.0:
+    output: '{ type: "number", enum: [1] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: strictCompare
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="undefined"){i=1;break}if(typeof i==="string"&&i==="1"){i=1;break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      undefined-text:
+        input: '"undefined"'
+        output: "1"
+      one:
+        input: '"1"'
+        output: "1"
+      other:
+        input: '"2"'
+        error: Expected "undefined" | string, received "2"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{i===1||e[0](i);for(;;){i="undefined";break}return i}catch(v0){e[1](v0)}}
+    examples:
+      one:
+        input: "1"
+        output: '"undefined"'

@@ -339,8 +339,9 @@ const unionNarrowSchema = (schema: Internal): Internal => {
     // source dispatches on `"1"` exactly as it does for the literal alone.
     // The expected is handed over for that call only: the case compiles from
     // what this produced, and would re-check the const against a narrow it
-    // took for the source.
-    if (isLiteral(schema) && tagFlag & (4 | 8 | 1024)) {
+    // took for the source. A string literal too: met by a number const, it
+    // read the narrow's missing const as the text "undefined".
+    if (isLiteral(schema) && tagFlag & (2 | 4 | 8 | 1024)) {
       input.e = schema;
       const output = schema.decoder(input);
       input.e = narrow;
