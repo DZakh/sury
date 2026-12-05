@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.union([S.string, S.number]), 1)
+  input: string | number | undefined
+  output: string | number
+  instantiations: 1399
+jsonSchema:
+  input: Expected JSON, received string | number | undefined
+  output: '{ anyOf: [{ type: "string" }, { type: "number" }] }'
+isEqual: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare string | number | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare string | number. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="string")break;if(typeof i==="number"&&i==i)break;if(i===void 0){i=1;break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      absent:
+        input: undefined
+        output: "1"
+      string:
+        input: '"a"'
+        output: '"a"'
+      number:
+        input: "2"
+        output: "2"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{(typeof i==="string"||typeof i==="number"&&i==i)||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      string:
+        input: '"a"'
+        output: '"a"'
+      number:
+        input: "2"
+        output: "2"

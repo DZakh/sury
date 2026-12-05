@@ -8,7 +8,7 @@ jsonSchema:
   input: '{ type: "object", properties: { f: { default: null, anyOf: [{ type: "string" }, { type: "null" }] } } }'
   output: '{ type: "string", contentMediaType: "application/json" }'
   draft-2020-12:
-    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", properties: { f: { anyOf: [{ type: "string" }, { anyOf: [{ type: "string" }, { type: "null" }] }, { type: "null" }] } }, required: ["f"] }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", properties: { f: { anyOf: [{ type: "string" }, { type: "null" }] } }, required: ["f"] }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
   openapi-3.0:
     input: '{ type: "object", properties: { f: { default: null, type: "string", nullable: true } } }'
     output: '{ type: "string" }'

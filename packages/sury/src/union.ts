@@ -1644,16 +1644,7 @@ const unionEmit = (
   // A case whose children collected still hands its value on: nothing after
   // the union may read it (builder.ts `B_merge`).
   if (g.kj !== collected) out.k = true;
-  // A case producing a union of the others' outputs (Option.getOr's default arm
-  // over the union its siblings were flattened from) adds nothing to the type,
-  // and kept, the output reads as a union nested in itself.
-  const outputAnyOf = outputBySource.filter(
-    (output) =>
-      output !== U &&
-      !output.anyOf?.every((member) =>
-        outputBySource.some((other) => other !== U && other.anyOf === U && unionPassesThrough(other, unionOutput(member)))
-      )
-  ) as Internal[];
+  const outputAnyOf = outputBySource.filter((output) => output !== U && !unionCovered(output, output.serializer, self.anyOf!, unionOutput)) as Internal[];
   out.s = outputAnyOf.length ? unionFactory(outputAnyOf) : never_;
   if (toPerCase !== U) {
     out.e = unionOutput(toPerCase);
@@ -2283,6 +2274,18 @@ const unionResolveToUnion = (
     return unionPassesThrough(matched, sourceOut) ? U : matched;
   });
 };
+
+// Option.getOr's default arm reads the absent value as a union of the arms
+// beside it, and never takes a value back. Its output adds nothing to the
+// union's, and kept, the output reads as a union nested in itself: both the
+// compiled output and the JSON Schema of a reversed union leave it out. `slot`
+// is the arm's encode, on the output `link` it converts into.
+export const unionCovered = (
+  link: Internal,
+  slot: Builder | undefined,
+  arms: Internal[],
+  read = (arm: Internal) => arm
+): boolean => slot === B_neverSlot && !!link.anyOf?.every((member) => arms.some((arm) => read(arm) === member));
 
 const unionPassesThrough = (matched: Internal, sourceOut: Internal): boolean =>
   matched === sourceOut ||

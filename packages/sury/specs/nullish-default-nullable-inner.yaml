@@ -6,10 +6,9 @@ ts:
   instantiations: 625
 jsonSchema:
   input: Expected JSON, received string | null | undefined
-  # FIXME: the defaulted output repeats the inner string | null arm (optional and nullable do too), should be { anyOf: [{ type: "string" }, { type: "null" }] }
-  output: '{ anyOf: [{ type: "string" }, { anyOf: [{ type: "string" }, { type: "null" }] }, { type: "null" }] }'
+  output: '{ anyOf: [{ type: "string" }, { type: "null" }] }'
   openapi-3.0:
-    output: '{ anyOf: [{ type: "string" }, { type: "string", nullable: true }, { enum: [null] }] }'
+    output: '{ type: "string", nullable: true }'
 isEqual: strictEqual
 compare:
   input: "throws: [Sury] Can't compare string | null | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"

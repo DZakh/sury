@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.object({ a: S.optional(S.nullable(S.number), 1) })"
+  input: "{ a?: number | null | undefined; }"
+  output: "{ a: number | null; }"
+  instantiations: 2027
+jsonSchema:
+  input: '{ type: "object", properties: { a: { default: 1, anyOf: [{ type: "number" }, { type: "null" }] } } }'
+  output: '{ type: "object", properties: { a: { anyOf: [{ type: "number" }, { type: "null" }] } }, required: ["a"] }'
+  openapi-3.0:
+    input: '{ type: "object", properties: { a: { default: 1, type: "number", nullable: true } } }'
+    output: '{ type: "object", properties: { a: { type: "number", nullable: true } }, required: ["a"] }'
+isEqual: (a,b)=>a===b||a.a===b.a
+compare:
+  input: "throws: [Sury] Can't compare { a: number | null | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { a: number | null; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[1](i);let v0=i.a;for(;;){if(typeof v0==="number"&&v0==v0)break;if(v0===null)break;if(v0===void 0){v0=1;break}throw e[0](v0)}return {a:v0}}catch(v1){e[2](v1)}}
+    examples:
+      absent:
+        input: "{}"
+        output: "{ a: 1 }"
+      "null":
+        input: "{ a: null }"
+        output: "{ a: null }"
+      number:
+        input: "{ a: 2 }"
+        output: "{ a: 2 }"
+  decode:
+    expression: i=>{try{let v0=i.a;for(;;){if(typeof v0==="number"&&v0==v0)break;if(v0===null)break;if(v0===void 0){v0=1;break}throw e[0](v0)}return {a:v0}}catch(v1){e[1](v1)}}
+    examples:
+      absent:
+        input: "{}"
+        output: "{ a: 1 }"
+      number:
+        input: "{ a: 2 }"
+        output: "{ a: 2 }"
+  encode:
+    expression: i=>{try{let v0=i.a;(typeof v0==="number"&&v0==v0||v0===null)||e[0](v0);return i}catch(v1){e[1](v1)}}
+    examples:
+      "null":
+        input: "{ a: null }"
+        output: "{ a: null }"
+      number:
+        input: "{ a: 2 }"
+        output: "{ a: 2 }"

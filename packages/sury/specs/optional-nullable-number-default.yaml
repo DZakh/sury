@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.nullable(S.number), 1)
+  input: number | null | undefined
+  output: number | null
+  instantiations: 625
+jsonSchema:
+  input: Expected JSON, received number | null | undefined
+  output: '{ anyOf: [{ type: "number" }, { type: "null" }] }'
+  openapi-3.0:
+    output: '{ type: "number", nullable: true }'
+isEqual: strictEqual
+compare:
+  input: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
+  output: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a<b?-1:a>b?1:0)
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="number"&&i==i)break;if(i===null)break;if(i===void 0){i=1;break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      absent:
+        input: undefined
+        output: "1"
+      "null":
+        input: "null"
+        output: "null"
+      number:
+        input: "2"
+        output: "2"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{(typeof i==="number"&&i==i||i===null)||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      "null":
+        input: "null"
+        output: "null"
+      number:
+        input: "2"
+        output: "2"
+      absent-is-no-output:
+        input: undefined
+        error: Expected number | null, received undefined
