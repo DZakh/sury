@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.nullable(S.number), 1).with(S.to, S.borsh)
+  input: number | null | undefined
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 4790
+jsonSchema:
+  input: '{ anyOf: [{ type: "number" }, { type: "null" }] }'
+  fromInputType: number | null
+  output: Expected JSON, received Uint8Array
+  openapi-3.0:
+    input: '{ type: "number", nullable: true }'
+isEqual:
+  input: strictEqual
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="number"&&i==i)break;if(i===null)break;if(i===void 0){i=1;break}throw e[0](i)}let v0;try{v0=e[1](i)}catch(x){e[2](x)}return v0}catch(v1){e[3](v1)}}
+    examples:
+      missing:
+        input: undefined
+        output: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 240, 63])
+      nil:
+        input: "null"
+        output: new Uint8Array([0])
+      number:
+        input: "2"
+        output: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 64])
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}(typeof v0==="number"&&v0==v0||v0===null)||e[2](v0);return v0}catch(v1){e[3](v1)}}
+    examples:
+      some:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 64])
+        output: "2"
+      none:
+        input: new Uint8Array([0])
+        output: "null"
+      bad-tag:
+        input: new Uint8Array([2])
+        error: "Invalid Option representation: 2. The first byte must be 0 or 1"

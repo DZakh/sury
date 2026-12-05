@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.union([S.string.with(S.to, S.number), S.boolean]), 1).with(S.to, S.borsh)
+  input: string | boolean | undefined
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 5890
+jsonSchema:
+  input: '{ anyOf: [{ type: "string" }, { type: "boolean" }] }'
+  fromInputType: string | boolean
+  output: Expected JSON, received Uint8Array
+isEqual:
+  input: strictEqual
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare string | boolean | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="string"){let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);i=v0;break}if(typeof i==="boolean")break;if(i===void 0){i=1;break}throw e[1](i)}let v1;try{v1=e[2](i)}catch(x){e[3](x)}return v1}catch(v2){e[4](v2)}}
+    examples:
+      missing:
+        input: undefined
+        output: new Uint8Array([0, 0, 0, 0, 0, 0, 0, 240, 63])
+      string:
+        input: '"3"'
+        output: new Uint8Array([0, 0, 0, 0, 0, 0, 0, 8, 64])
+      boolean:
+        input: "true"
+        output: new Uint8Array([1, 1])
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}for(;;){if(typeof v0==="number"&&v0==v0){v0=""+v0;break}if(typeof v0==="boolean")break;throw e[2](v0)}return v0}catch(v1){e[3](v1)}}
+    examples:
+      number:
+        input: new Uint8Array([0, 0, 0, 0, 0, 0, 0, 8, 64])
+        output: '"3"'
+      boolean:
+        input: new Uint8Array([1, 1])
+        output: "true"
