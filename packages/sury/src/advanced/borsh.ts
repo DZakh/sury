@@ -43,6 +43,7 @@ import {
   B_fail,
   B_invalidOperation,
   B_let,
+  B_neverSlot,
   B_throw,
   B_next,
   B_refine,
@@ -400,6 +401,27 @@ const apart = (a: Shape, b: Shape): string => {
   return a.kind === "object" ? `Give each a literal, such as kind: "a", beside the value it holds` : `Give each a literal at one position, such as "a" at 0`;
 };
 
+const toldBy = (shape: Shape, other: Shape): string[] =>
+  Object.keys(shape.literals).filter((key) => key in other.literals && !same(other.literals[key], shape.literals[key]));
+
+// A member linked into another's type with "never" one way is that type's
+// bytes, never read back as its own, so the union without it is the one to
+// write. Which way is the user's encode depends on which side S.borsh is on,
+// so the advice names neither.
+const legacy = (members: Internal[], shapes: Shape[], low: number, high: number): string | undefined => {
+  const alike = (a: number, b: number): boolean => a !== b && overlaps(shapes[a]!, shapes[b]!) && !toldBy(shapes[a]!, shapes[b]!).length;
+  // A plan's member runs from the bytes outward.
+  const readBack = (idx: number): boolean => {
+    for (let node: Internal | undefined = members[idx]; node !== U; node = node.to) if (node.parser === B_neverSlot) return false;
+    return true;
+  };
+  const oneWay = members.map((_, idx) => !readBack(idx) && members.some((_, other) => readBack(other) && alike(idx, other)));
+  const kept = members.map((_, idx) => idx).filter((idx) => !oneWay[idx]);
+  if (oneWay[low] === oneWay[high] || kept.some((idx) => kept.some((other) => alike(idx, other)))) return U;
+  const [linked, into] = oneWay[low] ? [low, high] : [high, low];
+  return `Member ${linked} converts into member ${into}'s type one way only, so link the union and S.borsh through ${kept.map((idx) => inputExpression(members[idx]!)).join(" | ")}`;
+};
+
 // A member is tested by its kind, then the literals that tell it from the
 // members it overlaps. Two members nothing tells apart would write as
 // whichever comes first, and the bytes of the other would read back as a
@@ -411,12 +433,13 @@ const testsOf = (members: Internal[], fail: (why: string) => never): MemberCondi
     const keys = new Set<string>();
     shapes.forEach((other, otherIdx) => {
       if (otherIdx === idx || !overlaps(shape, other)) return;
-      const told = Object.keys(shape.literals).filter((key) => key in other.literals && !same(other.literals[key], shape.literals[key]));
+      const told = toldBy(shape, other);
       if (!told.length) {
         // The union's name prints a type once however many members spell it.
         // Two literals are spelled by `apart` itself.
         const each = inputExpression(members[idx]!);
-        fail(`. Members ${Math.min(idx, otherIdx)} and ${Math.max(idx, otherIdx)}${shape.kind !== "literal" && each === inputExpression(members[otherIdx]!) ? `, each ${each},` : ""} can't be told apart. ${apart(shape, other)}`);
+        const [low, high] = [Math.min(idx, otherIdx), Math.max(idx, otherIdx)];
+        fail(`. Members ${low} and ${high}${shape.kind !== "literal" && each === inputExpression(members[otherIdx]!) ? `, each ${each},` : ""} can't be told apart. ${legacy(members, shapes, low, high) ?? apart(shape, other)}`);
       }
       keys.add(told[0]!);
     });

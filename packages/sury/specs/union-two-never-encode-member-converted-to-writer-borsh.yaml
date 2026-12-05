@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.schema({ v: 2, name: S.string }), S.schema({ v: 1, n: S.string }).with(S.to, S.schema({ v: 2, name: S.string }), { decode: (o) => ({ v: 2 as const, name: o.n }), encode: "never" })]).with(S.to, S.schema({ v: 2, name: S.string })).with(S.to, S.borsh)'
+  input: "{ v: 2; name: string; } | { v: 1; n: string; }"
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 8868
+jsonSchema:
+  input: '{ type: "object", properties: { v: { type: "number", const: 2 }, name: { type: "string" } }, required: ["v", "name"] }'
+  fromInputType: "{ v: 2; name: string; }"
+  output: Expected JSON, received Uint8Array
+  openapi-3.0:
+    input: '{ type: "object", properties: { v: { type: "number", enum: [2] }, name: { type: "string" } }, required: ["v", "name"] }'
+isEqual:
+  input: (a,b)=>a===b||(a.v===2?b.v===2&&a.name===b.name:b.v===1&&a.n===b.n)
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare { v: 2; name: string; } | { v: 1; n: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.v===2){let v0=i.name;typeof v0==="string"||e[0](v0);let v2={v:i.v,name:v0};let v1;try{v1=e[1](v2)}catch(x){e[2](x)}i=v1;break}if(i.v===1){let v3=i.n;typeof v3==="string"||e[3](v3);let v4;try{v4=e[4]({v:i.v,n:v3})}catch(x){e[5](x)}typeof v4==="object"&&v4&&!Array.isArray(v4)||e[10](v4);let v5=v4.v,v6=v4.name;v5===2||e[6](v5);typeof v6==="string"||e[7](v6);let v8={v:v5,name:v6};let v7;try{v7=e[8](v8)}catch(x){e[9](x)}i=v7;break}throw e[11](i)}}else{throw e[11](i)}return i}catch(v9){e[12](v9)}}
+    examples:
+      current:
+        input: '{ v: 2, name: "x" }'
+        output: new Uint8Array([1, 0, 0, 0, 120])
+      legacy:
+        input: '{ v: 1, n: "x" }'
+        output: new Uint8Array([1, 0, 0, 0, 120])
+        divergence:
+          reason: the input document is rendered from the encode side, which never takes a value back through a member marked encode "never"
+          ajv: "input: data must have required property 'name'"
+      neither:
+        input: "true"
+        error: "Expected { v: 2; name: string; } | { v: 1; n: string; }, received true"
+  decode:
+    expression: i=>{try{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.v===2){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}if(i.v===1){let v1;try{v1=e[2](i)}catch(x){e[3](x)}typeof v1==="object"&&v1&&!Array.isArray(v1)||e[8](v1);let v2=v1.v,v3=v1.name;v2===2||e[4](v2);typeof v3==="string"||e[5](v3);let v5={v:v2,name:v3};let v4;try{v4=e[6](v5)}catch(x){e[7](x)}i=v4;break}throw e[9](i)}}else{throw e[9](i)}return i}catch(v6){e[10](v6)}}
+    examples:
+      current:
+        input: '{ v: 2, name: "x" }'
+        output: new Uint8Array([1, 0, 0, 0, 120])
+      legacy:
+        input: '{ v: 1, n: "x" }'
+        output: new Uint8Array([1, 0, 0, 0, 120])
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[2](v1)}}
+    examples:
+      current:
+        input: new Uint8Array([1, 0, 0, 0, 120])
+        output: '{ v: 2, name: "x" }'
+      trailing:
+        input: new Uint8Array([1, 0, 0, 0, 120, 0])
+        error: Not all bytes read
