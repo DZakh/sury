@@ -76,7 +76,7 @@ import {
   type HoistCond,
   operationArgVar,
 } from "./builder";
-import { nestedLoc, never_, parse, typeCheckCond } from "./parse";
+import { getOutputSchema, nestedLoc, never_, parse, reverse, typeCheckCond } from "./parse";
 
 // ── Type identity ────────────────────────────────────────────────────────────
 
@@ -2287,15 +2287,22 @@ const unionResolveToUnion = (
 
 // Option.getOr's default arm reads the absent value as a union of the arms
 // beside it, and never takes a value back. Its output adds nothing to the
-// union's, and kept, the output reads as a union nested in itself: both the
-// compiled output and the JSON Schema of a reversed union leave it out. `slot`
-// is the arm's encode, on the output `link` it converts into.
-export const unionCovered = (
+// union's, and kept, the output reads as a union nested in itself: the compiled
+// output leaves it out, and so does whatever reads a reversed union, through
+// `unionCoveredReversed`. `slot` is the arm's encode, on the output `link` it
+// converts into, and `read` what each arm produces.
+const unionCovered = (
   link: Internal,
   slot: Builder | undefined,
   arms: Internal[],
-  read = (arm: Internal) => arm
+  read: (arm: Internal) => Internal
 ): boolean => slot === B_neverSlot && !!link.anyOf?.every((member) => arms.some((arm) => read(arm) === member));
+
+// A reversed arm is a copy, so a converting member's no longer is the output
+// the default arm's union holds: the two meet on the forward side. Every arm
+// counts there, a never-decoding one included, as each is read on this side.
+export const unionCoveredReversed = (arm: Internal, arms: Internal[]): boolean =>
+  arm.parser === B_neverSlot && unionCovered(getOutputSchema(arm.r!), B_neverSlot, arms.map(reverse), getOutputSchema);
 
 const unionPassesThrough = (matched: Internal, sourceOut: Internal): boolean =>
   matched === sourceOut ||

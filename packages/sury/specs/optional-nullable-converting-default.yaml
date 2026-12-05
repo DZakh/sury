@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.nullable(S.number.with(S.to, S.string)), "1")
+  input: number | null | undefined
+  output: string | null
+  instantiations: 4958
+jsonSchema:
+  input: Expected JSON, received number | null | undefined
+  output: '{ anyOf: [{ type: "string" }, { type: "null" }] }'
+  openapi-3.0:
+    output: '{ type: "string", nullable: true }'
+isEqual: strictEqual
+compare:
+  input: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
+  output: "throws: [Sury] Can't compare string | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="number"&&i==i){i=""+i;break}if(i===null)break;if(i===void 0){i="1";break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      number:
+        input: "2"
+        output: '"2"'
+      "":
+        input: "null"
+        output: "null"
+      missing:
+        input: undefined
+        output: '"1"'
+      string:
+        input: '"2"'
+        error: Expected number | null | undefined, received "2"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{for(;;){if(typeof i==="string"){let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);i=v0;break}if(i===null)break;throw e[1](i)}return i}catch(v1){e[2](v1)}}
+    examples:
+      string:
+        input: '"2"'
+        output: "2"
+      "":
+        input: "null"
+        output: "null"
+      missing:
+        input: undefined
+        error: Expected string | null, received undefined
