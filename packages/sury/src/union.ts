@@ -109,12 +109,15 @@ const unionConstMismatch = (a: Internal, b: Internal): boolean =>
 // depth: a source whose own const at a field or item differs would be
 // replaced by it.
 // `held` leaves out a list's or dict's items, which an empty one holds none of.
-const unionShapeMismatch = (target: Internal, source: Internal, held?: boolean): boolean => {
-  if (unionConstMismatch(target, source)) return true;
+// `typed` also counts a field or item of another type than the target's, which
+// a value of it would be converted into. A union, ref or `unknown` on either
+// side counts as none.
+const unionShapeMismatch = (target: Internal, source: Internal, held?: boolean, typed?: boolean): boolean => {
+  if (unionConstMismatch(target, source) || (typed && !((tagFlags[target.type]! | tagFlags[source.type]!) & (1 | 256 | 512)) && !unionSameType(target, source))) return true;
   const fields = (target.properties || target.items) as Record<string, Internal> | undefined;
   const others = (source.properties || source.items) as Record<string, Internal> | undefined;
-  if (fields && others) for (const key in fields) if (others[key] !== U && unionShapeMismatch(fields[key]!, unionOutput(others[key]!), held)) return true;
-  return !held && typeof target.additionalItems === objectTag && typeof source.additionalItems === objectTag && unionShapeMismatch(target.additionalItems as Internal, unionOutput(source.additionalItems as Internal));
+  if (fields && others) for (const key in fields) if (others[key] !== U && unionShapeMismatch(fields[key]!, unionOutput(others[key]!), held, typed)) return true;
+  return !held && typeof target.additionalItems === objectTag && typeof source.additionalItems === objectTag && unionShapeMismatch(target.additionalItems as Internal, unionOutput(source.additionalItems as Internal), held, typed);
 };
 
 const unionShaped = (schema: Internal): boolean =>
@@ -2193,7 +2196,11 @@ const unionResolveToUnion = (
         matches[s] = unionOf(sameTyped);
         continue;
       }
-      sameTyped = identical;
+      // Of several, the ones whose fields and items take the source's as they
+      // are: handed all of them, the first would convert a value meant for a
+      // later one, `[1]` becoming `["1"]` in front of `[number]`.
+      const fitting = identical.filter((targetVariant) => !unionShapeMismatch(targetVariant, sourceOut, false, true));
+      sameTyped = fitting.length ? fitting : identical;
     }
     if (sameTyped.length === 1) {
       matches[s] = sameTyped[0]!;

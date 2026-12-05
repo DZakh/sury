@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.union([S.schema({ a: S.string }), S.schema({ a: S.number })]).with(S.to, S.union([S.schema({ a: S.string }), S.schema({ a: S.number })]))"
+  input: "{ a: string; } | { a: number; }"
+  output: "{ a: string; } | { a: number; }"
+  instantiations: 10465
+jsonSchema:
+  input: '{ anyOf: [{ type: "object", properties: { a: { type: "string" } }, required: ["a"] }, { type: "object", properties: { a: { type: "number" } }, required: ["a"] }] }'
+  output: '{ anyOf: [{ type: "object", properties: { a: { type: "string" } }, required: ["a"] }, { type: "object", properties: { a: { type: "number" } }, required: ["a"] }] }'
+isEqual: (a,b)=>a===b||e[0](a,b)
+compare: "throws: [Sury] Can't compare { a: string; } | { a: number; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod: "z.union([z.object({ a: z.string() }), z.object({ a: z.number() })])"
+operations:
+  parse:
+    expression: i=>{try{let v1;for(;;){l5:{if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){l2:{let v0=i.a;if(!(typeof v0==="string")){v1=[v1,e[0],v0];break l2}i={a:v0};break}l4:{let v3=i.a;if(!(typeof v3==="number"&&v3==v3)){v1=[v1,e[1],v3];break l4}i={a:v3};break}break l5}break}}throw e[2](i,v1)}return i}catch(v6){e[3](v6)}}
+    examples:
+      string:
+        input: '{ a: "a" }'
+        output: '{ a: "a" }'
+      number:
+        input: "{ a: 1 }"
+        output: "{ a: 1 }"
+      other:
+        input: "{ a: true }"
+        error: |-
+          Expected { a: string; } | { a: number; }, received { a: true; }
+          - At a: Expected string, received true
+          - At a: Expected number, received true
+  decode: eq-to-parse
+  encode: eq-to-parse
