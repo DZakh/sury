@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.schema({ f: S.number.with(S.to, S.string) }).with(S.to, S.schema({ f: S.union([S.literal(1), S.number, S.literal(false)]) }))"
+  input: "{ f: number; }"
+  output: "{ f: number | false; }"
+  instantiations: 7536
+jsonSchema:
+  input: '{ type: "object", properties: { f: { type: "number" } }, required: ["f"] }'
+  output: '{ type: "object", properties: { f: { anyOf: [{ type: "number", const: 1 }, { type: "number" }, { type: "boolean", const: false }] } }, required: ["f"] }'
+  openapi-3.0:
+    output: '{ type: "object", properties: { f: { anyOf: [{ type: "number", enum: [1] }, { type: "number" }, { type: "boolean", enum: [false] }] } }, required: ["f"] }'
+isEqual: (a,b)=>a===b||a.f===b.f
+compare:
+  input: "throws: [Sury] Can't compare { f: number; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { f: 1 | number | false; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[3](i);let v0=i.f;typeof v0==="number"&&v0==v0||e[0](v0);let v1=(""+i.f);let v3;for(;;){if(v1==="1"){v1=1;break}l4:{let v2=+v1;if(!(v2==v2&&(v2||v1.trim()))){v3=[v3,e[1],v1];break l4}v1=v2;break}if(v1==="false"){v1=false;break}throw e[2](v1,v3)}return {f:v1}}catch(v5){e[4](v5)}}
+    examples:
+      literal:
+        input: "{ f: 1 }"
+        output: "{ f: 1 }"
+      number:
+        input: "{ f: 2.5 }"
+        output: "{ f: 2.5 }"
+      not-number:
+        input: '{ f: "1" }'
+        error: 'Failed at f: Expected number, received "1"'
+  decode:
+    expression: i=>{try{let v0=(""+i.f);let v2;for(;;){if(v0==="1"){v0=1;break}l3:{let v1=+v0;if(!(v1==v1&&(v1||v0.trim()))){v2=[v2,e[0],v0];break l3}v0=v1;break}if(v0==="false"){v0=false;break}throw e[1](v0,v2)}return {f:v0}}catch(v4){e[2](v4)}}
+    examples:
+      number:
+        input: "{ f: 2 }"
+        output: "{ f: 2 }"
+  encode:
+    expression: i=>{try{let v4=i.f;let v2;for(;;){if(typeof v4==="number"&&v4==v4&&v4===1){l3:{let v1="1";let v0=+v1;if(!(v0==v0&&(v0||v1.trim()))){v2=[v2,e[0],v1];break l3}v4=v0;break}}if(typeof v4==="number"&&v4==v4){l7:{let v6=""+v4;let v5=+v6;if(!(v5==v5&&(v5||v6.trim()))){v2=[v2,e[1],v6];break l7}v4=v5;break}}if(typeof v4==="boolean"&&v4===false){l10:{let v9="false";let v8=+v9;if(!(v8==v8&&(v8||v9.trim()))){v2=[v2,e[2],v9];break l10}v4=v8;break}}throw e[3](v4,v2)}return {f:v4}}catch(v11){e[4](v11)}}
+    examples:
+      literal:
+        input: "{ f: 1 }"
+        output: "{ f: 1 }"
+      number:
+        input: "{ f: 3 }"
+        output: "{ f: 3 }"
+      "false":
+        input: "{ f: false }"
+        error: |-
+          Failed at f: Expected 1 | number | false, received false
+          - At f: Expected number, received "false"

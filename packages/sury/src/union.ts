@@ -1841,14 +1841,17 @@ export const unionDecoder: Builder = (input: Val) => {
   }
 
   // A value S.shape places more than once is read by each placement, and a
-  // case writes its result back into the var it dispatched on.
-  for (let read: Val | undefined = input; read; read = read.b || read.prev) {
-    if (read.sp! > 1) {
-      const own = B_next(input, input.v(), input.s, input.e);
-      own.v();
-      input = own;
-      break;
-    }
+  // case writes its result back into the var it dispatched on. So does a
+  // scope over a converted value whose code was already emitted, such as a
+  // field's `.to` read past the object's check: that re-reads as an
+  // expression, which a case can't assign to.
+  let scoped = input;
+  while (scoped.b) scoped = scoped.b;
+  let reread = scoped.fz && scoped.prev && scoped.i !== scoped.prev.i;
+  for (let read: Val | undefined = input; read && !reread; read = read.b || read.prev) reread = read.sp! > 1;
+  if (reread) {
+    input = B_next(input, input.v(), input.s, input.e);
+    input.v();
   }
   // A converted value is held in a var before any case reads it. A case that
   // converts nothing more carries the inline it was handed, and once a later
