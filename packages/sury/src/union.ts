@@ -110,15 +110,22 @@ const unionConstMismatch = (a: Internal, b: Internal): boolean =>
 // replaced by it.
 // `held` leaves out a list's or dict's items, which an empty one holds none of.
 // `typed` also counts a field or item of another type than the target's, which
-// a value of it would be converted into. A union, ref or `unknown` on either
-// side counts as none.
+// a value of it would be converted into: a source member of a type no target
+// member has. A ref, `unknown` or union kept whole as a member counts as none.
 const unionShapeMismatch = (target: Internal, source: Internal, held?: boolean, typed?: boolean): boolean => {
-  if (unionConstMismatch(target, source) || (typed && !((tagFlags[target.type]! | tagFlags[source.type]!) & (1 | 256 | 512)) && !unionSameType(target, source))) return true;
+  if (unionConstMismatch(target, source) || (typed && unionTypeMismatch(target, source))) return true;
   const fields = (target.properties || target.items) as Record<string, Internal> | undefined;
   const others = (source.properties || source.items) as Record<string, Internal> | undefined;
   if (fields && others) for (const key in fields) if (others[key] !== U && unionShapeMismatch(fields[key]!, unionOutput(others[key]!), held, typed)) return true;
   return !held && typeof target.additionalItems === objectTag && typeof source.additionalItems === objectTag && unionShapeMismatch(target.additionalItems as Internal, unionOutput(source.additionalItems as Internal), held, typed);
 };
+
+const unionTypeMismatch = (target: Internal, source: Internal): boolean =>
+  !(source.anyOf || [source]).every((other) =>
+    (target.anyOf || [target]).some(
+      (member) => (tagFlags[member.type]! | tagFlags[unionOutput(other).type]!) & (1 | 256 | 512) || unionSameType(member, unionOutput(other))
+    )
+  );
 
 const unionShaped = (schema: Internal): boolean =>
   !!(schema.properties || schema.items) || typeof schema.additionalItems === objectTag;

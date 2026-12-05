@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.union([S.schema({ a: S.union([S.string, S.boolean]) }), S.schema({ a: S.number })]).with(S.to, S.union([S.schema({ a: S.union([S.string, S.boolean]) }), S.schema({ a: S.number })]))"
+  input: "{ a: string | boolean; } | { a: number; }"
+  output: "{ a: string | boolean; } | { a: number; }"
+  instantiations: 11184
+jsonSchema:
+  input: '{ anyOf: [{ type: "object", properties: { a: { anyOf: [{ type: "string" }, { type: "boolean" }] } }, required: ["a"] }, { type: "object", properties: { a: { type: "number" } }, required: ["a"] }] }'
+  output: '{ anyOf: [{ type: "object", properties: { a: { anyOf: [{ type: "string" }, { type: "boolean" }] } }, required: ["a"] }, { type: "object", properties: { a: { type: "number" } }, required: ["a"] }] }'
+isEqual: (a,b)=>a===b||e[0](a,b)
+compare: "throws: [Sury] Can't compare { a: string | boolean; } | { a: number; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v1;for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)){l2:{let v0=i.a;if(!((typeof v0==="string"||typeof v0==="boolean"))){v1=[v1,e[0],v0];break l2}i={a:v0};break}l4:{let v3=i.a;if(!(typeof v3==="number"&&v3==v3)){v1=[v1,e[1],v3];break l4}i={a:v3};break}}throw e[2](i,v1)}return i}catch(v5){e[3](v5)}}
+    examples:
+      number:
+        input: "{ a: 1 }"
+        output: "{ a: 1 }"
+      string:
+        input: '{ a: "s" }'
+        output: '{ a: "s" }'
+      boolean:
+        input: "{ a: true }"
+        output: "{ a: true }"
+      neither:
+        input: "{ a: null }"
+        error: |-
+          Expected { a: string | boolean; } | { a: number; }, received { a: null; }
+          - At a: Expected string | boolean, received null
+          - At a: Expected number, received null
+  decode: eq-to-parse
+  encode: eq-to-parse
