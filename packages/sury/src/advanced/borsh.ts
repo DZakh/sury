@@ -408,8 +408,9 @@ const toldBy = (shape: Shape, other: Shape): string[] =>
 // reads back is that member's bytes, never read back as its own, so the union
 // without it is the one to write. Into any other type it is a member of its
 // own, which linking through the rest would leave nowhere to go. Which way is
-// the user's encode depends on which side S.borsh is on, so the advice names
-// neither. It names the first such member and the one it converts into, not
+// the user's encode depends on which side S.borsh is on, and the union may sit
+// in a field, linked there and not to S.borsh, so the advice names only the
+// union. It names the first such member and the one it converts into, not
 // the first pair the tests met, which may be two such members and would make
 // the advice depend on member order.
 const legacy = (members: Internal[], shapes: Shape[]): [number, number, string] | undefined => {
@@ -425,7 +426,7 @@ const legacy = (members: Internal[], shapes: Shape[]): [number, number, string] 
   const kept = members.map((_, idx) => idx).filter((idx) => partners[idx]! < 0);
   const linked = partners.findIndex((partner) => partner > -1);
   if (linked < 0 || kept.some((idx) => kept.some((other) => alike(idx, other)))) return U;
-  return [linked, partners[linked]!, `Member ${linked} converts into member ${partners[linked]}'s type one way only, so link the union and S.borsh through ${kept.map((idx) => inputExpression(members[idx]!)).join(" | ")}`];
+  return [linked, partners[linked]!, `Member ${linked} converts into member ${partners[linked]}'s type one way only, so link the union through ${kept.map((idx) => inputExpression(members[idx]!)).join(" | ")}`];
 };
 
 // A member is tested by its kind, then the literals that tell it from the

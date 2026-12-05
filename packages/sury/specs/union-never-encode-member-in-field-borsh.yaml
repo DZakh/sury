@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ x: S.union([S.schema({ v: 2, name: S.string }), S.schema({ v: 1, n: S.string }).with(S.to, S.schema({ v: 2, name: S.string }), { decode: (o) => ({ v: 2 as const, name: o.n }), encode: "never" }), S.boolean]) }).with(S.to, S.borsh)'
+  input: "{ x: boolean | { v: 2; name: string; } | { v: 1; n: string; }; }"
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 9979
+jsonSchema:
+  input: '{ type: "object", properties: { x: { anyOf: [{ type: "object", properties: { v: { type: "number", const: 2 }, name: { type: "string" } }, required: ["v", "name"] }, { type: "object", properties: { v: { type: "number", const: 1 }, n: { type: "string" } }, required: ["v", "n"] }, { type: "boolean" }] } }, required: ["x"] }'
+  output: Expected JSON, received Uint8Array
+  openapi-3.0:
+    input: '{ type: "object", properties: { x: { anyOf: [{ type: "object", properties: { v: { type: "number", enum: [2] }, name: { type: "string" } }, required: ["v", "name"] }, { type: "object", properties: { v: { type: "number", enum: [1] }, n: { type: "string" } }, required: ["v", "n"] }, { type: "boolean" }] } }, required: ["x"] }'
+isEqual:
+  input: (a,b)=>a===b||(a.x.v===2?b.x.v===2&&a.x.name===b.x.name:a.x.v===1?b.x.v===1&&a.x.n===b.x.n:typeof b.x==="boolean"&&a.x===b.x)
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare { x: { v: 2; name: string; } | { v: 1; n: string; } | boolean; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Failed at x: S.borsh can't encode { v: 2; name: string; } | boolean. Members 0 and 1, each { v: 2; name: string; }, can't be told apart. Member 1 converts into member 0's type one way only, so link the union through { v: 2; name: string; } | boolean"
+  decode: eq-to-parse
+  encode: eq-to-parse
