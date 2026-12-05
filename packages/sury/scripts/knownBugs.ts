@@ -58,14 +58,15 @@ export const KNOWN_BUGS: Known[] = [
       "A union target holding a recursive member takes each source member whole, so " +
       "`S.union([S.boolean, R])` into `S.union([R, S.boolean])` meets `boolean -> R | boolean` and is " +
       "refused as ambiguous, where as a list item or under a field the pair compiles. A described " +
-      "union holding R answers as the bare pair does there.",
+      "union holding R answers as the bare pair does there. Ahead of union-field-link-skips-refusal, " +
+      "which a field's pair would otherwise also match.",
     spec: "union-boolean-recursive-to-reordered",
     fuzzers: ["meta"],
     matches: (f) =>
       f.fuzzer === "meta" &&
       f.property.endsWith("-as-bare") &&
-      f.detail.includes("Ambiguous") &&
-      some(f.shape, (node) => node.name === "recursive"),
+      f.detail.includes("but is refused with S.meta - ") &&
+      some(f.shape, (node) => node.name === "union" && node.args.some((arg) => arg.name === "recursive")),
   },
   {
     id: "union-field-link-skips-refusal",
@@ -80,7 +81,7 @@ export const KNOWN_BUGS: Known[] = [
       "described copy answers as the bare union does.",
     spec: "object-union-field-int-to-number",
     fuzzers: ["meta"],
-    matches: (f) => f.fuzzer === "meta" && f.property === "same:field-as-bare",
+    matches: (f) => f.fuzzer === "meta" && f.property === "same:field-as-bare" && f.detail.includes(" parseOrThrow "),
   },
   {
     id: "union-described-member-holding-any",
@@ -88,13 +89,13 @@ export const KNOWN_BUGS: Known[] = [
     summary:
       "The dispatch keeps a described member whole, so `any` or `unknown` inside it doesn't settle " +
       "the source: `S.number` into `S.union([S.meta(S.union([S.string, S.any])), S.boolean])` meets " +
-      "boolean and is refused, where meta-free it writes 1 as \"1\".",
+      "boolean and is refused, where meta-free it writes 1 as \"1\". Or as ambiguous, where a " +
+      "member beside it or a peer meets the source the described member left unsettled.",
     spec: "number-to-union-described-member-holding-any",
     fuzzers: ["meta"],
     matches: (f) =>
       f.fuzzer === "meta" &&
       f.detail.includes("but is refused with S.meta - ") &&
-      f.detail.includes("Can't decode") &&
       some(
         f.shape,
         (node) =>

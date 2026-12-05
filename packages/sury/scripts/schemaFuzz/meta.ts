@@ -5,19 +5,22 @@
 //          `S.meta(schema)`: parse, decode and encode give the same result or
 //          the same rejection for every value, and an operation the
 //          meta-free copy compiles is not refused once the union is
-//          described. Reported per composition: `same:from` linked from the
-//          union, `same:into` linked into it, `same:field` and
-//          `same:field-into` the same under a field, `same:array-into` as
-//          a list's item. Where the described copy answers as the meta-free
-//          union does outside the field or list, `-as-bare` follows the
-//          composition: there the meta-free copy is the one that departs.
+//          described, nor compiled where the meta-free copy is refused while
+//          the drawn union sits on one side of the link only. Reported per
+//          composition: `same:from` linked from the union, `same:into`
+//          linked into it, `same:field` and `same:field-into` the same under
+//          a field, `same:array-into` as a list's item. Where the described
+//          copy answers as the meta-free union does outside the field or
+//          list, `-as-bare` follows the composition: there the meta-free copy
+//          is the one that departs.
 //
 //   compiles   every build and compile either succeeds or is a Sury
 //          refusal: anything else thrown is invalid generated code.
 //
 // Not held: a refusal the meta-free copy makes and the described one does
-// not. A described member met by the same described member on the other side
-// of a link passes through whole, where the flat members could pair two ways.
+// not, where the drawn union sits on both sides. A described member met by
+// the same described member on the other side of a link passes through
+// whole, where the flat members could pair two ways.
 // Nor the wording of a refusal both make. And a union `S.union` reshapes
 // when it holds it flat, ending with other than its members and the peer,
 // has no meta-free copy with the same members, so it is skipped.
@@ -31,7 +34,16 @@ import { type Ctx, type Family, reason } from "./context";
 type Op = (value: unknown) => unknown;
 type S = Record<string, any>;
 
-const PEERS = ["boolean", "string", "number"] as const;
+// Beside the drawn union. A const of another kind than the literal sides
+// keeps a const source from being spelled exactly, and a union carrying its
+// own `.to` is a nested member nothing flattens.
+const PEERS: [string, (S: S) => unknown][] = [
+  ["boolean", (S) => S.boolean],
+  ["string", (S) => S.string],
+  ["number", (S) => S.number],
+  ["literal(2)", (S) => S.literal(2)],
+  ["union([number, boolean]).with(to, string)", (S) => S.union([S.number, S.boolean]).with(S.to, S.string)],
+];
 // The other side of the link, as printed and built. `union` holds the peer
 // and the drawn union again, so a described member meets its own copy.
 const TARGETS: [string, (S: S, held: unknown, peer: unknown) => any][] = [
@@ -88,9 +100,9 @@ const check = (ctx: Ctx): void => {
   if ((schema as { type?: string }).type !== "anyOf" || !members) return;
   const at = turn++;
   const [label, compose, key, bare] = COMPOSITIONS[at % COMPOSITIONS.length]!;
-  const peerName = PEERS[Math.floor(at / COMPOSITIONS.length) % PEERS.length]!;
+  const [peerName, makePeer] = PEERS[Math.floor(at / COMPOSITIONS.length) % PEERS.length]!;
   const [targetName, other] = TARGETS[Math.floor(at / (COMPOSITIONS.length * PEERS.length)) % TARGETS.length]!;
-  const peer = S[peerName];
+  const peer = makePeer(S);
   const id = label.replace(/\b[xpt]\b/g, (name) =>
     name === "x" ? ctx.id : name === "p" ? peerName : targetName === "union" ? `union([${peerName}, ${ctx.id}])` : targetName,
   );
@@ -128,6 +140,12 @@ const check = (ctx: Ctx): void => {
     const twin = bare ? build(() => S[op](bareOf(bare)(S, schema, peer, target)), `${op} bare`) : U;
     if (a.ok && !b.ok) {
       report(`same:${key}${twin && !twin.ok ? "-as-bare" : ""}`, `${id} ${op} compiles meta-free, but is refused with S.meta - ${b.why}`);
+      continue;
+    }
+    // The other way only where the drawn union sits on one side of the link,
+    // and the meta-free union outside a field or list refuses too.
+    if (!a.ok && b.ok && targetName !== "union" && !twin?.ok) {
+      report(`same:${key}`, `${id} ${op} is refused meta-free, but compiles with S.meta - ${a.why}`);
       continue;
     }
     if (!a.ok || !b.ok) continue;
