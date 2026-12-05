@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union(["a", "b", null]).with(S.to, S.union(["a", S.meta(S.union(["b", null]), { description: "d" })]))'
+  input: '"a" | "b" | null'
+  output: '"a" | "b" | null'
+  instantiations: 5511
+jsonSchema:
+  input: '{ enum: ["a", "b", null] }'
+  output: '{ enum: ["a", "b", null] }'
+isEqual: strictEqual
+compare: "throws: [Sury] Can't compare \"a\" | \"b\" | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod: z.union([z.literal("a"), z.union([z.literal("b"), z.null()]).describe("d")])
+operations:
+  parse:
+    expression: i=>{try{(typeof i==="string"&&(i==="a"||i==="b")||i===null)||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      a:
+        input: '"a"'
+        output: '"a"'
+      b:
+        input: '"b"'
+        output: '"b"'
+      none:
+        input: "null"
+        output: "null"
+      other:
+        input: '"c"'
+        error: Expected "a" | "b" | null, received "c"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{(typeof i==="string"&&i==="a"||(typeof i==="string"&&i==="b"||i===null))||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      a:
+        input: '"a"'
+        output: '"a"'
+      b:
+        input: '"b"'
+        output: '"b"'
+      none:
+        input: "null"
+        output: "null"
+      other:
+        input: '"c"'
+        error: Expected "a" | "b" | null, received "c"

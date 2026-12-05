@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.string, null]).with(S.to, S.union([S.meta(S.union([S.string.with(S.minLength, 3), S.number]), { description: "d" }), null]))'
+  input: string | null
+  output: string | number | null
+  instantiations: 6600
+jsonSchema:
+  input: '{ anyOf: [{ type: "string" }, { type: "null" }] }'
+  output: '{ anyOf: [{ anyOf: [{ type: "string", minLength: 3 }, { type: "number" }], description: "d" }, { type: "null" }] }'
+  openapi-3.0:
+    input: '{ type: "string", nullable: true }'
+    output: '{ anyOf: [{ type: "string", minLength: 3 }, { type: "number" }], description: "d", nullable: true }'
+isEqual: strictEqual
+compare:
+  input: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a<b?-1:a>b?1:0)
+  output: "throws: [Sury] Can't compare string.length >= 3 | number | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Ambiguous string | null -> string.length >= 3 | number | null. Should number be decoded or ignored? Choose with S.to for string -> number, or S.never -> number"
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Ambiguous string.length >= 3 | number -> string | null. Should number be decoded or ignored? Choose with S.to for number -> string, or S.never -> number"

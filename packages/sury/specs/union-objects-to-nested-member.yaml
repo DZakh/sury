@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.schema({ k: "a" }), S.schema({ k: "b" }), null]).with(S.to, S.union([S.schema({ k: "a" }), S.union([S.schema({ k: "b" }), null])]))'
+  input: '{ k: "a"; } | { k: "b"; } | null'
+  output: '{ k: "a"; } | { k: "b"; } | null'
+  instantiations: 11198
+jsonSchema:
+  input: '{ anyOf: [{ type: "object", properties: { k: { type: "string", const: "a" } }, required: ["k"] }, { type: "object", properties: { k: { type: "string", const: "b" } }, required: ["k"] }, { type: "null" }] }'
+  output: '{ anyOf: [{ type: "object", properties: { k: { type: "string", const: "a" } }, required: ["k"] }, { type: "object", properties: { k: { type: "string", const: "b" } }, required: ["k"] }, { type: "null" }] }'
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "object", properties: { k: { type: "string", enum: ["a"] } }, required: ["k"] }, { type: "object", properties: { k: { type: "string", enum: ["b"] } }, required: ["k"] }, { enum: [null] }] }'
+    output: '{ anyOf: [{ type: "object", properties: { k: { type: "string", enum: ["a"] } }, required: ["k"] }, { type: "object", properties: { k: { type: "string", enum: ["b"] } }, required: ["k"] }, { enum: [null] }] }'
+isEqual: (a,b)=>a===b||(a?.k==="a"?b?.k==="a":a?.k==="b"?b?.k==="b":b===null)
+compare: "throws: [Sury] Can't compare { k: \"a\"; } | { k: \"b\"; } | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod: 'z.union([z.object({ k: z.literal("a") }), z.union([z.object({ k: z.literal("b") }), z.null()])])'
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)){for(;;){if(i.k==="a"){i={k:i.k};break}if(i.k==="b"){i={k:i.k};break}throw e[0](i)}break}if(i===null)break;throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      a:
+        input: '{ k: "a" }'
+        output: '{ k: "a" }'
+      b:
+        input: '{ k: "b" }'
+        output: '{ k: "b" }'
+      none:
+        input: "null"
+        output: "null"
+      other:
+        input: '{ k: "c" }'
+        error: 'Expected { k: "a"; } | { k: "b"; } | null, received { k: "c"; }'
+  decode:
+    expression: i=>{try{(typeof i==="object"&&i&&!Array.isArray(i)&&(i.k==="a"||i.k==="b")||i===null)||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      a:
+        input: '{ k: "a" }'
+        output: '{ k: "a" }'
+      b:
+        input: '{ k: "b" }'
+        output: '{ k: "b" }'
+      none:
+        input: "null"
+        output: "null"
+      other:
+        input: '{ k: "c" }'
+        error: 'Expected { k: "a"; } | { k: "b"; } | null, received { k: "c"; }'
+  encode:
+    expression: i=>{try{(typeof i==="object"&&i&&!Array.isArray(i)&&(i.k==="a"||i.k==="b")||i===null)||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      a:
+        input: '{ k: "a" }'
+        output: '{ k: "a" }'
+      b:
+        input: '{ k: "b" }'
+        output: '{ k: "b" }'
+      none:
+        input: "null"
+        output: "null"
+      other:
+        input: '{ k: "c" }'
+        error: 'Expected { k: "a"; } | { k: "b"; } | null, received { k: "c"; }'

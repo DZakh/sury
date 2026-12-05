@@ -2124,7 +2124,12 @@ const unionResolveToUnion = (
           if (target.to !== U) mut.to = t > -1 ? onward![t] : target.to;
         }
       : U;
-  const targets = target.anyOf!;
+  const members = target.anyOf!;
+  // The members a described member holds, which a source built apart from it
+  // holds flat, each beside the member it is read from.
+  const targets: Internal[] = [];
+  const owners: Internal[] = [];
+  for (const member of members) for (const flat of unionDescribed(member)) targets.push(flat), owners.push(member);
   const whole = target.to !== U && target.to.flags & 65536;
   // A union carried on to another union meets it member to member, as what its
   // members produce, the way it would on its own. Handed a member alone, the
@@ -2135,8 +2140,8 @@ const unionResolveToUnion = (
   // paired member to member, its other members read as values this one never
   // produces.
   let onward: (Internal | undefined)[] | undefined;
-  if (target.parser === U && target.to !== U && !whole && !(target.flags & 64) && target.to.type === anyOfTag && !unionTargetOwns(target.to) && !target.to.anyOf!.some((member) => member.anyOf === targets)) {
-    onward = unionResolve(input, unionFactory(targets.map(unionOutput)), targets, target.to, false);
+  if (target.parser === U && target.to !== U && !whole && !(target.flags & 64) && target.to.type === anyOfTag && !unionTargetOwns(target.to) && !target.to.anyOf!.some((member) => member.anyOf === members)) {
+    onward = unionResolve(input, unionFactory(members.map(unionOutput)), members, target.to, false);
   }
   // The source is one of the target's own members, kept whole (a refined union
   // the target holds rather than flattens): every value it produces is that
@@ -2144,16 +2149,15 @@ const unionResolveToUnion = (
   // member out itself. Pairing the source's members with the member instead
   // would convert each into it again, and that one into the target, forever.
   // The member's refinement is the source's own and ran there already.
-  const held = whole ? targets.findIndex((variant) => variant.anyOf !== U && variant.anyOf === source.anyOf) : -1;
+  const held = whole ? members.findIndex((variant) => variant.anyOf !== U && variant.anyOf === source.anyOf) : -1;
   if (held > -1) {
     const to = copySchema(target);
-    const member = (to.anyOf = [...targets])[held] = copySchema(targets[held]!);
+    const member = (to.anyOf = [...members])[held] = copySchema(members[held]!);
     member.refiner = member.inputRefiner = U;
     return variants.map((variant) => (unionOutput(variant).type === neverTag ? U : to));
   }
   const matches: (Internal | undefined)[] = [];
   const covered: boolean[] = [];
-  const owners = new Map<Internal, Internal>();
   let sourceNullish = 0;
 
   for (let s = 0; s < variants.length; s++) {
@@ -2174,26 +2178,15 @@ const unionResolveToUnion = (
       }
       continue;
     }
-    let sameTyped = targets.filter(
-      (targetVariant, t) =>
-        targetVariant.type !== neverTag &&
-        !unionNeverLink(targetVariant) &&
-        unionPairs(sourceOut, targetVariant) &&
-        (covered[t] = true)
+    // A source member that is a union meets a described one whole, covering
+    // what it holds.
+    let sameTyped = (sourceOut.type === anyOfTag ? members : targets).filter(
+      (targetVariant) => {
+        if (targetVariant.type === neverTag || unionNeverLink(targetVariant) || !unionPairs(sourceOut, targetVariant)) return false;
+        targets.forEach((flat, t) => (flat === targetVariant || owners[t] === targetVariant) && (covered[t] = true));
+        return true;
+      }
     );
-    // A target member kept nested only for what describes it takes what its
-    // members take, which a source built apart from it holds flat.
-    if (!sameTyped.length && sourceOut.type !== anyOfTag) {
-      targets.forEach((targetVariant, t) => {
-        for (const member of unionDescribed(targetVariant)) {
-          if (member !== targetVariant && member.type !== neverTag && !unionNeverLink(member) && unionPairs(sourceOut, member)) {
-            sameTyped.push(member);
-            owners.set(member, targetVariant);
-            covered[t] = true;
-          }
-        }
-      });
-    }
     // A member producing a union of its own (Option.getOr's default arm over
     // a union the target doesn't share) meets the target as a union: what its
     // members cover, they cover, and the conversion it is handed to pairs
@@ -2206,8 +2199,8 @@ const unionResolveToUnion = (
         sourceNullish |= tagFlags[out.type]! & (32 | 16);
         let pairs = 0;
         for (let t = 0; t < targets.length; t++) {
-          if (unionPairs(out, targets[t]!)) {
-            covered[t] = true;
+          // A const, or a shape holding one, meets the identical one only.
+          if (unionPairs(out, targets[t]!) && (covered[t] = true) && !unionShapeMismatch(targets[t]!, out)) {
             pairs++;
             if (!unionPassesThrough(targets[t]!, out)) through = false;
           }
@@ -2289,7 +2282,7 @@ const unionResolveToUnion = (
   // The target itself takes a source of its own members, a hand-off met
   // again that wrapping once more would never end, and a member it converts,
   // whose output it would otherwise meet as its input.
-  const again = whole && variants.every((variant) => targets.includes(variant));
+  const again = whole && variants.every((variant) => members.includes(variant) || targets.includes(variant));
   return matches.map((matched, idx) => {
     if (matched === U) return matched;
     // A nullish value crossing the bridge into a member that converts (a
@@ -2307,7 +2300,7 @@ const unionResolveToUnion = (
     if (matched === target || again || (whole && (matched.to !== U || unionShaped(matched)))) return refined || target;
     if (whole) return updateOutput<Internal>(matched, (mut) => {
       mut.to = refined || target;
-      if (matched.type === anyOfTag && !targets.includes(matched)) mut.flags |= 131072;
+      if (matched.type === anyOfTag && !members.includes(matched) && !targets.includes(matched)) mut.flags |= 131072;
       // The member's own output ran its refinement on the way in. Any other
       // member, the target taking the value whole checks again as it picks
       // the member out, refinement included, except a union member, which it
@@ -2315,7 +2308,7 @@ const unionResolveToUnion = (
       if (matched === unionOutput(variants[idx]!) || matched.type !== anyOfTag) mut.refiner = mut.inputRefiner = U;
     });
     const sourceOut = unionOutput(variants[idx]!);
-    const t = onward !== U ? targets.indexOf(owners.get(matched) || matched) : -1;
+    const t = onward !== U ? members.indexOf(owners[targets.indexOf(matched)] || matched) : -1;
     if (t > -1 && onward![t] === U && refine === U) return unionPassesThrough(matched, sourceOut) ? U : matched;
     if (attach !== U) return updateOutput<Internal>(matched, (mut) => attach(mut, matched.type === unionOpposite(sourceOut), t));
     // Whether the matched target adds nothing to the source variant's output:
@@ -2334,7 +2327,7 @@ const unionPassesThrough = (matched: Internal, sourceOut: Internal): boolean =>
   matched === sourceOut ||
   // Two unions kept nested only for what describes them, built apart, holding
   // the same members.
-  ((own, other) => own[0] !== matched && other[0] !== sourceOut && own.length === other.length && own.every((member, idx) => unionPassesThrough(member, other[idx]!)))(unionDescribed(matched), unionDescribed(sourceOut)) ||
+  (matched.type === anyOfTag && sourceOut.type === anyOfTag) && ((own, other) => own[0] !== matched && other[0] !== sourceOut && own.length === other.length && own.every((member, idx) => unionPassesThrough(member, other[idx]!)))(unionDescribed(matched), unionDescribed(sourceOut)) ||
   (unionIsNoop(matched) &&
     matched.refiner === U &&
     matched.inputRefiner === U &&
