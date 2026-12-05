@@ -637,9 +637,10 @@ const unionCheckPartial = (
 };
 
 // A member a conversion could pair the open one with: the first that is not a
-// sentinel, any being as good a spelling as another.
+// sentinel, any being as good a spelling as another. A described member is read
+// as the members it holds, so the advice names one of them.
 const unionPeer = (schema: Internal): Internal =>
-  schema.anyOf?.find((variant) => !(tagFlags[variant.type]! & (16 | 32 | 32768))) || schema;
+  schema.anyOf?.flatMap(unionDescribed).find((variant) => !(tagFlags[variant.type]! & (16 | 32 | 32768))) || schema;
 
 // The pair, the member the pair leaves open, and the two ways to close it:
 // convert it from (or to) the other side, or declare it never there.

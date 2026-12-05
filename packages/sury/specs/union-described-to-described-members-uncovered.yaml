@@ -19,7 +19,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    creationError: "SuryError: Ambiguous number | string | null -> string | boolean | number | null. Should boolean be decoded or ignored? Choose with S.to for number | null -> boolean, or S.never -> boolean"
+    creationError: "SuryError: Ambiguous number | string | null -> string | boolean | number | null. Should boolean be decoded or ignored? Choose with S.to for number -> boolean, or S.never -> boolean"
   decode: eq-to-parse
   encode:
-    creationError: "SuryError: Ambiguous string | boolean | number | null -> number | string | null. Should boolean be decoded or ignored? Choose with S.to for boolean -> number | null, or S.never -> boolean"
+    creationError: "SuryError: Ambiguous string | boolean | number | null -> number | string | null. Should boolean be decoded or ignored? Choose with S.to for boolean -> number, or S.never -> boolean"
