@@ -2091,14 +2091,23 @@ const unionResolveToUnion = (
   const refine = refined !== U ? unionRefinerAttacher(refined) : U;
   const attach =
     target.parser !== U || target.to !== U || refine !== U
-      ? (mut: Internal, bridged: boolean) => {
+      ? (mut: Internal, bridged: boolean, t: number) => {
           if (refine !== U) refine(mut, bridged);
           if (target.parser !== U) mut.parser = target.parser;
-          if (target.to !== U) mut.to = target.to;
+          if (target.to !== U) mut.to = t > -1 ? onward![t] : target.to;
         }
       : U;
   const targets = target.anyOf!;
   const whole = target.to !== U && target.to.flags & 65536;
+  // A union carried on to another union meets it member to member, as what its
+  // members produce, the way it would on its own. Handed a member alone, the
+  // other union met it as a lone const, where a built-in decoder won over the
+  // nullish bridge: null became undefined, and then the string "undefined".
+  // Per target member, `U` where its value passes through.
+  let onward: (Internal | undefined)[] | undefined;
+  if (target.parser === U && target.to !== U && !whole && !(target.flags & 64) && target.to.type === anyOfTag && !unionTargetOwns(target.to)) {
+    onward = unionResolve(input, unionFactory(targets.map(unionOutput)), targets, target.to);
+  }
   // The source is one of the target's own members, kept whole (a refined union
   // the target holds rather than flattens): every value it produces is that
   // member's, so each goes on to the target taking it whole, which picks the
@@ -2241,7 +2250,9 @@ const unionResolveToUnion = (
       if (matched === unionOutput(variants[idx]!)) mut.refiner = mut.inputRefiner = U;
     });
     const sourceOut = unionOutput(variants[idx]!);
-    if (attach !== U) return updateOutput<Internal>(matched, (mut) => attach(mut, matched.type === unionOpposite(sourceOut)));
+    const t = onward !== U ? targets.indexOf(matched) : -1;
+    if (t > -1 && onward![t] === U && refine === U) return unionPassesThrough(matched, sourceOut) ? U : matched;
+    if (attach !== U) return updateOutput<Internal>(matched, (mut) => attach(mut, matched.type === unionOpposite(sourceOut), t));
     // Whether the matched target adds nothing to the source variant's output:
     // same type, no transformation, refinement or nested structure left to
     // check, so the type check the dispatch already emits is the whole
