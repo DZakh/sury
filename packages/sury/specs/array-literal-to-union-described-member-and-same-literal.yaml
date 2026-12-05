@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.array(S.literal("a")).with(S.to, S.array(S.union([S.meta(S.union([S.string, S.number]), { description: "d" }), S.literal("a")])))'
+  input: '"a"[]'
+  output: (string | number)[]
+  instantiations: 6671
+jsonSchema:
+  input: '{ items: { type: "string", const: "a" }, type: "array" }'
+  output: '{ items: { anyOf: [{ anyOf: [{ type: "string" }, { type: "number" }], description: "d" }, { type: "string", const: "a" }] }, type: "array" }'
+  openapi-3.0:
+    input: '{ items: { type: "string", enum: ["a"] }, type: "array" }'
+    output: '{ items: { anyOf: [{ anyOf: [{ type: "string" }, { type: "number" }], description: "d" }, { type: "string", enum: ["a"] }] }, type: "array" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;return true}
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare \"a\"[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare (string | number | \"a\")[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{Array.isArray(i)||e[1](i);for(let v0=0;v0<i.length;++v0){let v1=i[v0];v1==="a"||e[0](v1,[v0]);}return i}catch(v3){e[2](v3)}}
+    examples:
+      a:
+        input: '["a"]'
+        output: '["a"]'
+      other:
+        input: '["b"]'
+        error: 'Failed at [0]: Expected "a", received "b"'
+  decode: identity
+  encode:
+    creationError: 'SuryError: Failed at []: Ambiguous string | number | "a" -> "a". Should number be decoded or ignored? Choose with S.to for number -> "a", or S.never -> number'

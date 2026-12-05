@@ -546,8 +546,8 @@ const unionDiscriminator = (schema: Internal): UnionDiscriminator | undefined =>
 // ── Rejections ───────────────────────────────────────────────────────────────
 
 // Rules 2 and 3, exception - nullish arm. Opposite a schema with no place for
-// the value, a bare `null`/`undefined` variant is dropped: it neither makes
-// the pair ambiguous nor converts (never `"undefined"` text), and the value is
+// the value, a bare `null`/`undefined` variant, or a union described of only
+// those, is dropped: it neither makes the pair ambiguous nor converts (never `"undefined"` text), and the value is
 // rejected - `S.optional(X)` meets a single T as X -> T. A place for it:
 // `unknown`, a nullish type, a union, a recursive ref (`S.json` among them),
 // an env var (unset, or `""`) or a JSON document string - the same test
@@ -568,7 +568,7 @@ const unionDropNullish = (
     return variants;
   }
   const kept = variants.filter(
-    (variant) => !(tagFlags[(outputSide ? unionOutput(variant) : variant).type]! & (16 | 32))
+    (variant) => !unionDescribed(variant).every((member) => tagFlags[(outputSide ? unionOutput(member) : member).type]! & (16 | 32))
   );
   return kept.length ? kept : variants;
 };
@@ -1765,8 +1765,10 @@ export const unionDecoder: Builder = (input: Val) => {
   }
   const nan = input.g.o & 2 ? 2048 : 0;
   const sourceLiteral = isLiteral(source);
-  // A const a described member holds is spelled out as exactly as its own.
-  let flags = sourceLiteral && flat.some((member) => isLiteral(member) && unionLiteralEqual(member.const, source.const)) ? 1 : 0;
+  // A const a described member holds is spelled out as exactly as its own,
+  // and so is the literal a case hands a nested member: the outer union met
+  // that exact const.
+  let flags = sourceLiteral && (input.w || flat.some((member) => isLiteral(member) && unionLiteralEqual(member.const, source.const))) ? 1 : 0;
   for (let i = 0; i < variants.length; i++) {
     const member = variants[i]!;
     // A recursive object is as broad as a plain one, so an instance arm goes

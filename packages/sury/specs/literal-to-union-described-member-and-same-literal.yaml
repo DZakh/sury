@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.literal("a").with(S.to, S.union([S.meta(S.union([S.string, S.number]), { description: "d" }), S.literal("a")]))'
+  input: '"a"'
+  output: string | number
+  instantiations: 6220
+jsonSchema:
+  input: '{ type: "string", const: "a" }'
+  output: '{ type: "string", const: "a" }'
+  fromOutputType: '"a"'
+  openapi-3.0:
+    input: '{ type: "string", enum: ["a"] }'
+    output: '{ type: "string", enum: ["a"] }'
+isEqual:
+  input: alwaysEqual
+  output: strictEqual
+compare:
+  input: alwaysCompare
+  output: "throws: [Sury] Can't compare string | number | \"a\". Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{i==="a"||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      a:
+        input: '"a"'
+        output: '"a"'
+      other:
+        input: '"b"'
+        error: Expected "a", received "b"
+  decode: eq-to-parse
+  encode:
+    creationError: 'SuryError: Ambiguous string | number | "a" -> "a". Should number be decoded or ignored? Choose with S.to for number -> "a", or S.never -> number'

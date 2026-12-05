@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.literal(1), S.meta(S.union([S.literal(undefined), S.literal(null)]), { description: "d" })]).with(S.to, S.literal(true))'
+  input: 1 | null | undefined
+  output: "true"
+  instantiations: 6546
+jsonSchema:
+  input: '{ type: "number", const: 1 }'
+  fromInputType: "1"
+  output: '{ type: "boolean", const: true }'
+  openapi-3.0:
+    input: '{ type: "number", enum: [1] }'
+    output: '{ type: "boolean", enum: [true] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: (a,b)=>a===b?0:(a===void 0?b===void 0?0:-1:b===void 0?1:a===null?b===null?0:-1:b===null?1:0)
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{if(typeof i==="number"&&i==i&&i===1){i=true;}else{throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      one:
+        input: "1"
+        output: "true"
+      nullish:
+        input: "null"
+        error: Expected 1, received null
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{i===true||e[0](i);i=1;return i}catch(v0){e[1](v0)}}
+    examples:
+      "true":
+        input: "true"
+        output: "1"

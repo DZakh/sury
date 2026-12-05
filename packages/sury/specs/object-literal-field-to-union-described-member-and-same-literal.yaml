@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ f: S.literal("a") }).with(S.to, S.schema({ f: S.union([S.meta(S.union([S.string, S.number]), { description: "d" }), S.literal("a")]) }))'
+  input: '{ f: "a"; }'
+  output: "{ f: string | number; }"
+  instantiations: 7366
+jsonSchema:
+  input: '{ type: "object", properties: { f: { type: "string", const: "a" } }, required: ["f"] }'
+  output: '{ type: "object", properties: { f: { anyOf: [{ anyOf: [{ type: "string" }, { type: "number" }], description: "d" }, { type: "string", const: "a" }] } }, required: ["f"] }'
+  openapi-3.0:
+    input: '{ type: "object", properties: { f: { type: "string", enum: ["a"] } }, required: ["f"] }'
+    output: '{ type: "object", properties: { f: { anyOf: [{ anyOf: [{ type: "string" }, { type: "number" }], description: "d" }, { type: "string", enum: ["a"] }] } }, required: ["f"] }'
+isEqual:
+  input: alwaysEqual
+  output: (a,b)=>a===b||a.f===b.f
+compare:
+  input: "throws: [Sury] Can't compare { f: \"a\"; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { f: string | number | \"a\"; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[1](i);let v0=i.f;v0==="a"||e[0](v0);return {f:v0}}catch(v1){e[2](v1)}}
+    examples:
+      a:
+        input: '{ f: "a" }'
+        output: '{ f: "a" }'
+      other:
+        input: "{ f: 1 }"
+        error: 'Failed at f: Expected "a", received 1'
+  decode: identity
+  encode:
+    creationError: 'SuryError: Failed at f: Ambiguous string | number | "a" -> "a". Should number be decoded or ignored? Choose with S.to for number -> "a", or S.never -> number'
