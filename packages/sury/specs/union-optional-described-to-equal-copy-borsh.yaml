@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.optional(S.union(["a", "b"]).with(S.meta, { description: "d" })).with(S.to, S.optional(S.union(["a", "b"]).with(S.meta, { description: "d" }))).with(S.to, S.borsh)'
+  input: '"a" | "b" | undefined'
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 6413
+jsonSchema:
+  input: Expected JSON, received "a" | "b" | undefined
+  output: Expected JSON, received Uint8Array
+isEqual:
+  input: strictEqual
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare \"a\" | \"b\" | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v6;for(;;){if(i===void 0){let v1=i;let v0;try{v0=e[0](v1)}catch(x){e[1](x)}i=v0;break}l7:{if(typeof i==="string"){for(;;){if(i==="a"){let v3=i;let v2;try{v2=e[2](v3)}catch(x){e[3](x)}i=v2;break}if(i==="b"){let v5=i;let v4;try{v4=e[4](v5)}catch(x){e[5](x)}i=v4;break}v6=[v6,e[6](i)];break l7}}else{v6=[v6,e[6](i)];break l7}break}throw e[7](i,v6)}return i}catch(v8){e[8](v8)}}
+    examples:
+      none:
+        input: undefined
+        output: new Uint8Array([0])
+      a:
+        input: '"a"'
+        output: new Uint8Array([1, 0])
+      b:
+        input: '"b"'
+        output: new Uint8Array([1, 1])
+      other:
+        input: '"c"'
+        error: |-
+          Expected "a" | "b" | undefined, received "c"
+          - Expected "a" | "b", received "c"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}(v0===void 0||typeof v0==="string"&&(v0==="a"||v0==="b"))||e[2](v0);return v0}catch(v1){e[3](v1)}}
+    examples:
+      none:
+        input: new Uint8Array([0])
+        output: undefined
+      a:
+        input: new Uint8Array([1, 0])
+        output: '"a"'
+      b:
+        input: new Uint8Array([1, 1])
+        output: '"b"'
+      other:
+        input: new Uint8Array([1, 2])
+        error: "Unexpected variant tag: 2"

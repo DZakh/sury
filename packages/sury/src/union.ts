@@ -2110,9 +2110,12 @@ const unionResolveToUnion = (
   // members produce, the way it would on its own. Handed a member alone, the
   // other union met it as a lone const, where a built-in decoder won over the
   // nullish bridge: null became undefined, and then the string "undefined".
-  // Per target member, `U` where its value passes through.
+  // Per target member, `U` where its value passes through. Not a union that
+  // holds this one whole as a member, which takes the value as that member's:
+  // paired member to member, its other members read as values this one never
+  // produces.
   let onward: (Internal | undefined)[] | undefined;
-  if (target.parser === U && target.to !== U && !whole && !(target.flags & 64) && target.to.type === anyOfTag && !unionTargetOwns(target.to)) {
+  if (target.parser === U && target.to !== U && !whole && !(target.flags & 64) && target.to.type === anyOfTag && !unionTargetOwns(target.to) && !target.to.anyOf!.some((member) => member.anyOf === targets)) {
     onward = unionResolve(input, unionFactory(targets.map(unionOutput)), targets, target.to, false);
   }
   // The source is one of the target's own members, kept whole (a refined union

@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.nullable(S.union([S.schema({ kind: 0 }), S.schema(1)]).with(S.borshType, "u8")).with(S.to, S.optional(S.union([S.schema({ kind: 0 }), S.schema(1)]).with(S.borshType, "u8"))).with(S.to, S.borsh)'
+  input: "{ kind: 0; } | 1 | null"
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 9609
+jsonSchema:
+  input: '{ anyOf: [{ type: "object", properties: { kind: { type: "number", const: 0 } }, required: ["kind"] }, { type: "number", const: 1 }, { type: "null" }] }'
+  output: Expected JSON, received Uint8Array
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "object", properties: { kind: { type: "number", enum: [0] } }, required: ["kind"] }, { type: "number", enum: [1] }, { enum: [null] }] }'
+isEqual:
+  input: (a,b)=>a===b||!!(typeof a==="object"&&a&&!Array.isArray(a)?typeof b==="object"&&b&&!Array.isArray(b):a===1?b===1:b===null)
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare { kind: 0; } | 1 | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v6;for(;;){if(i===null){let v0=void 0;let v1;try{v1=e[0](v0)}catch(x){e[1](x)}i=v1;break}l7:{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)&&i.kind===0){let v2={kind:i.kind};let v3;try{v3=e[2](v2)}catch(x){e[3](x)}i=v3;break}if(typeof i==="number"&&i==i&&i===1){let v5=i;let v4;try{v4=e[4](v5)}catch(x){e[5](x)}i=v4;break}v6=[v6,e[6](i)];break l7}break}throw e[7](i,v6)}return i}catch(v8){e[8](v8)}}
+    examples:
+      none:
+        input: "null"
+        output: new Uint8Array([0])
+      struct:
+        input: "{ kind: 0 }"
+        output: new Uint8Array([1, 0])
+      unit:
+        input: "1"
+        output: new Uint8Array([1, 1])
+      other:
+        input: "2"
+        error: |-
+          Expected { kind: 0; } | 1 | null, received 2
+          - Expected { kind: 0; } | 1, received 2
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}let v1;for(;;){if(v0===void 0){v0=null;break}l2:{for(;;){if(typeof v0==="object"&&v0&&!Array.isArray(v0)&&v0.kind===0){v0={kind:v0.kind};break}if(typeof v0==="number"&&v0==v0&&v0===1)break;v1=[v1,e[2](v0)];break l2}break}throw e[3](v0,v1)}return v0}catch(v3){e[4](v3)}}
+    examples:
+      none:
+        input: new Uint8Array([0])
+        output: "null"
+      struct:
+        input: new Uint8Array([1, 0])
+        output: "{ kind: 0 }"
+      unit:
+        input: new Uint8Array([1, 1])
+        output: "1"
+      other:
+        input: new Uint8Array([1, 2])
+        error: "Unexpected variant tag: 2"
