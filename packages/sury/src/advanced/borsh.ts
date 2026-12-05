@@ -425,7 +425,9 @@ const legacy = (members: Internal[], shapes: Shape[]): [number, number, string] 
   );
   const kept = members.map((_, idx) => idx).filter((idx) => partners[idx]! < 0);
   const linked = partners.findIndex((partner) => partner > -1);
-  if (linked < 0 || kept.some((idx) => kept.some((other) => alike(idx, other)))) return U;
+  if (linked < 0) return U;
+  // Two members the link keeps alike are the pair it would leave apart.
+  for (const idx of kept) for (const other of kept) if (alike(idx, other)) return [idx, other, apart(shapes[idx]!, shapes[other]!)];
   return [linked, partners[linked]!, `Member ${linked} converts into member ${partners[linked]}'s type one way only, so link the union through ${kept.map((idx) => inputExpression(members[idx]!)).join(" | ")}`];
 };
 
