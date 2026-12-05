@@ -2001,11 +2001,16 @@ export const unionEncoder: Encoder = (input: Val, target: Internal) => {
 // union whole instead (rule 3) let a member's built-in decoder win over the
 // nullish bridge: `null` became the string "null". A link taking a union whole
 // right past it is handed the refined union whole, past the member each source
-// member pairs with. Not one further on, which knows a value of a refined
-// member it holds as already refined only while it is typed as that member,
-// not as one of its members.
+// member pairs with. Not when it comes past a union holding this one as a
+// member: handed one of this union's members, that union's member is the
+// refined one, which a link taking it whole knows as already refined only
+// while the value is typed as that member, and runs its refinement again.
 const unionPairsRefined = (source: Internal, target: Internal): boolean => {
-  for (let link = target.to?.to; link !== U; link = link.to) if (link.flags & 65536) return false;
+  let held = false;
+  for (let link = target.to; link !== U; link = link.to) {
+    if (held && link.flags & 65536) return false;
+    held ||= !!link.anyOf?.some((member) => member.anyOf === target.anyOf);
+  }
   return (
     !(source.flags & 64) &&
     (target.refiner !== U || target.inputRefiner !== U) &&
