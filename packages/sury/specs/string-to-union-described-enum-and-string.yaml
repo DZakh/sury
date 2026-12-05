@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.string.with(S.to, S.union([S.meta(S.union(["e0", "e1"]), { description: "d" }), S.string]))'
+  input: string
+  output: string
+  instantiations: 5547
+jsonSchema:
+  input: '{ type: "string" }'
+  output: '{ anyOf: [{ type: "string", const: "e0" }, { type: "string", const: "e1" }, { type: "string" }] }'
+  openapi-3.0:
+    output: '{ anyOf: [{ type: "string", enum: ["e0"] }, { type: "string", enum: ["e1"] }, { type: "string" }] }'
+isEqual: strictEqual
+compare: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="string"||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      enum:
+        input: '"e0"'
+        output: '"e0"'
+      other:
+        input: '"x"'
+        output: '"x"'
+      number:
+        input: "1"
+        error: Expected string, received 1
+  decode: identity
+  encode: eq-to-parse

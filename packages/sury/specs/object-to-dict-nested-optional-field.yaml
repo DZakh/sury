@@ -38,4 +38,17 @@ operations:
         input: '{ a: "x" }'
         output: '{ a: "x" }'
   encode:
-    creationError: 'SuryError: Failed at a: Ambiguous string -> string | "y" | undefined. Should string | undefined be decoded or ignored? Choose with S.to for string -> string | undefined, or S.never -> string | undefined'
+    expression: i=>{try{let v1=i.a;if(v1===void 0){((typeof v1==="string"||v1===void 0)||typeof v1==="string"&&v1==="y")||e[0](v1);}return {a:v1}}catch(v2){e[1](v2)}}
+    # FIXME: an absent key is checked against the union kept whole by its
+    # meta, which can only pass. Without the meta it compiles to
+    # i=>{let v1=i.a;return {a:v1}}.
+    examples:
+      missing:
+        input: "{}"
+        output: "{ a: undefined }"
+      string:
+        input: '{ a: "x" }'
+        output: '{ a: "x" }'
+      literal:
+        input: '{ a: "y" }'
+        output: '{ a: "y" }'

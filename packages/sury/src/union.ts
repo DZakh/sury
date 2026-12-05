@@ -603,6 +603,9 @@ const unionCheckPartial = (
   outputSide: boolean
 ): void => {
   const other = outputSide ? target : source;
+  // Read flat, as a union built apart from a described member holds its
+  // members, and without the nullish ones it drops.
+  variants = unionDropNullish(variants.flatMap(unionDescribed), other, outputSide);
   let matched: Internal | undefined = U;
   let unmatched: Internal | undefined = U;
   let byConst = false;
@@ -1760,13 +1763,11 @@ export const unionDecoder: Builder = (input: Val) => {
     if (fit.length < variants.length) variants = fit;
   }
   const nan = input.g.o & 2 ? 2048 : 0;
-  let flags = 0;
   const sourceLiteral = isLiteral(source);
+  // A const a described member holds is spelled out as exactly as its own.
+  let flags = sourceLiteral && flat.some((member) => isLiteral(member) && unionLiteralEqual(member.const, source.const)) ? 1 : 0;
   for (let i = 0; i < variants.length; i++) {
     const member = variants[i]!;
-    if (sourceLiteral && isLiteral(member) && unionLiteralEqual(member.const, source.const)) {
-      flags |= 1;
-    }
     // A recursive object is as broad as a plain one, so an instance arm goes
     // ahead of it.
     const def = member.type === refTag ? refDefinition(member) : U;
@@ -1780,7 +1781,8 @@ export const unionDecoder: Builder = (input: Val) => {
   // Two sources are never ambiguous: `unknown`, which may already be any of the
   // variant types (so nothing is coerced either way), and a const the target
   // spells out exactly - that variant takes the value as it is, and no other
-  // variant can produce it.
+  // variant can produce it. The rule reads a described member as the members
+  // it holds, while the dispatch keeps it whole.
   if (!(sourceTag & 1) && !(flags & 1)) {
     if (input.g.o & 32 && self.to !== U && self.to.flags & 65536) {
       const own = unionOwn(variants, source);
@@ -1793,7 +1795,7 @@ export const unionDecoder: Builder = (input: Val) => {
     // A const of its kind that is none of them can never succeed, unless a
     // source union's member handed it here (`g.o` 32), where it fails as a
     // value.
-    const live = sourceLiteral && !(sourceTag & (16 | 32)) ? variants.filter((variant) => variant.type !== neverTag && !unionNeverLink(variant)) : [];
+    const live = sourceLiteral && !(sourceTag & (16 | 32)) ? unionDropNullish(variants.flatMap(unionDescribed), source, false).filter((variant) => variant.type !== neverTag && !unionNeverLink(variant)) : [];
     const consts = live.filter(isLiteral);
     const own = consts.filter((variant) => unionSameType(source, variant));
     if (consts.length > 1 && !own.length) unionAmbiguous(input, source, self, `${inputExpression(source)} could become any of them. ${unionChoose(source, consts)}`);
@@ -2101,9 +2103,11 @@ const unionResolve = (
 };
 
 // A union kept nested in another only for what describes it (`S.meta`), as
-// the members it holds.
+// the members it holds. Not one carrying a default: no union built apart
+// from it spells that, and read flat, `S.union([S.optional(S.string, "e"),
+// S.boolean])` met a string source as ambiguous.
 const unionDescribed = (member: Internal): Internal[] =>
-  member.type === anyOfTag && member.to === U && member.parser === U && unionIsTransparent(member, true)
+  member.type === anyOfTag && member.to === U && member.parser === U && !("default" in member) && unionIsTransparent(member, true)
     ? member.anyOf!.flatMap(unionDescribed)
     : [member];
 
