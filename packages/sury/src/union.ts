@@ -1992,10 +1992,11 @@ export const unionEncoder: Encoder = (input: Val, target: Internal) => {
 // union whole instead (rule 3) let a member's built-in decoder win over the
 // nullish bridge: `null` became the string "null". A link taking a union whole
 // right past it is handed the refined union whole, past the member each source
-// member pairs with. Not when it comes past a union holding this one as a
-// member: handed one of this union's members, that union's member is the
-// refined one, which a link taking it whole knows as already refined only
-// while the value is typed as that member, and runs its refinement again.
+// member pairs with. Not past a union holding this one as a member, as
+// `T.with(S.to, S.optional(T)).with(S.to, S.borsh)` holds
+// `T = S.union(["a", "b"]).with(S.refine, f)`: paired, the value goes on as
+// "a" rather than as T, and S.optional(T) meets "a" as a conversion of its
+// own, where it runs f again or finds the value ambiguous.
 const unionPairsRefined = (source: Internal, target: Internal): boolean => {
   let held = false;
   for (let link = target.to; link !== U; link = link.to) {
@@ -2027,9 +2028,8 @@ const unionHandedRefiner = (source: Internal, target: Internal): ((mut: Internal
     ? unionRefinerAttacher({ refiner: target.inputRefiner } as Internal)
     : U;
 
-// A member crossing the nullish bridge hands over the opposite of the value it
-// holds, so the target's input refinement goes on the target member it becomes,
-// reading `undefined` where the source member held `null`.
+// On the target member a member crossing the nullish bridge becomes, for the
+// reason `bridged` gives on `unionRefinerAttacher`.
 const unionBridged = (
   variant: Internal,
   to: Internal | undefined,
