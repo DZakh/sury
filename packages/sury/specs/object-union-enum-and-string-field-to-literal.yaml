@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ f: S.union(["e0", S.string]) }).with(S.to, S.schema({ f: S.literal(1) }))'
+  input: "{ f: string; }"
+  output: "{ f: 1; }"
+  instantiations: 6462
+jsonSchema:
+  input: '{ type: "object", properties: { f: { anyOf: [{ type: "string", const: "e0" }, { type: "string" }] } }, required: ["f"] }'
+  output: '{ type: "object", properties: { f: { type: "number", const: 1 } }, required: ["f"] }'
+  openapi-3.0:
+    input: '{ type: "object", properties: { f: { anyOf: [{ type: "string", enum: ["e0"] }, { type: "string" }] } }, required: ["f"] }'
+    output: '{ type: "object", properties: { f: { type: "number", enum: [1] } }, required: ["f"] }'
+isEqual:
+  input: (a,b)=>a===b||a.f===b.f
+  output: alwaysEqual
+compare:
+  input: "throws: [Sury] Can't compare { f: \"e0\" | string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { f: 1; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[2](i);let v0=i.f;typeof v0==="string"||e[0](v0);v0==="1"||e[1](v0);return {f:1}}catch(v1){e[3](v1)}}
+    # FIXME: known bug union-field-link-skips-refusal. Parse reaches the
+    # field checked as a string, and "e0" is not "1"; decode, and the union
+    # bare, read it as 1.
+    examples:
+      one:
+        input: '{ f: "1" }'
+        output: "{ f: 1 }"
+      e0:
+        input: '{ f: "e0" }'
+        error: 'Failed at f: Expected "1", received "e0"'
+  decode:
+    expression: i=>{try{let v0=i.f;for(;;){if(typeof v0==="string"&&v0==="e0"){v0=1;break}if(typeof v0==="string"&&v0==="1"){v0=1;break}throw e[0](v0)}return {f:v0}}catch(v1){e[1](v1)}}
+    examples:
+      e0:
+        input: '{ f: "e0" }'
+        output: "{ f: 1 }"
+  encode:
+    expression: i=>{let v1=1;for(;;){l2:{let v0="undefined";if(v0==="e0"){v1=v0;}else{break l2}break}v1="1";break}return {f:v1}}
+    examples:
+      one:
+        input: "{ f: 1 }"
+        output: '{ f: "1" }'

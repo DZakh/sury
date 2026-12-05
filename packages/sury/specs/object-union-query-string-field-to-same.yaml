@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.schema({ f: S.union([S.queryString, S.string]) }).with(S.to, S.schema({ f: S.union([S.queryString, S.string]) }))"
+  input: "{ f: string; }"
+  output: "{ f: string; }"
+  instantiations: 6133
+jsonSchema:
+  input: '{ type: "object", properties: { f: { type: "string" } }, required: ["f"] }'
+  output: '{ type: "object", properties: { f: { type: "string" } }, required: ["f"] }'
+isEqual: (a,b)=>a===b||a.f===b.f
+compare: "throws: [Sury] Can't compare { f: query string | string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    # FIXME: known bug union-field-link-skips-refusal. Parse reaches the
+    # field checked as a string, and meets string -> query string | string;
+    # decode, encode and the union bare pass the value through.
+    creationError: "SuryError: Failed at f: Ambiguous string -> query string | string. Should query string be decoded or ignored? Choose with S.to for string -> query string, or S.never -> query string"
+  decode: identity
+  encode: identity

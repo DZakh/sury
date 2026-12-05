@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: '((x) => S.schema({ f: S.union([S.string, S.meta(x, { description: "d" })]) }).with(S.to, S.schema({ f: S.union([S.meta(x, { description: "d" }), S.string]) })))(S.union([S.int32, S.object((s) => ({ f: s.field("f", S.nullable(S.queryString)) }))]))'
+  input: "{ f: string | number | Record<string, unknown>; }"
+  output: "{ f: string | number | { f: string | null; }; }"
+  instantiations: 8331
+jsonSchema:
+  input: '{ type: "object", properties: { f: { anyOf: [{ type: "string" }, { anyOf: [{ type: "integer", minimum: -2147483648, maximum: 2147483647 }, { type: "object", properties: { f: { anyOf: [{ type: "string" }, { type: "null" }] } }, required: ["f"] }], description: "d" }] } }, required: ["f"] }'
+  fromInputType: "{ f: string | number | { f: string | null; }; }"
+  output: '{ type: "object", properties: { f: { anyOf: [{ anyOf: [{ type: "integer", minimum: -2147483648, maximum: 2147483647 }, { type: "object", properties: { f: { anyOf: [{ type: "string" }, { type: "null" }] } }, required: ["f"] }], description: "d" }, { type: "string" }] } }, required: ["f"] }'
+  openapi-3.0:
+    input: '{ type: "object", properties: { f: { anyOf: [{ type: "string" }, { anyOf: [{ type: "integer", minimum: -2147483648, maximum: 2147483647 }, { type: "object", properties: { f: { type: "string", nullable: true } }, required: ["f"] }], description: "d" }] } }, required: ["f"] }'
+    output: '{ type: "object", properties: { f: { anyOf: [{ anyOf: [{ type: "integer", minimum: -2147483648, maximum: 2147483647 }, { type: "object", properties: { f: { type: "string", nullable: true } }, required: ["f"] }], description: "d" }, { type: "string" }] } }, required: ["f"] }'
+isEqual:
+  input: (a,b)=>a===b||!!(typeof a.f==="string"?typeof b.f==="string"&&a.f===b.f:typeof a.f==="number"&&a.f==a.f?typeof b.f==="number"&&b.f==b.f&&a.f===b.f:typeof b.f==="object"&&b.f&&!Array.isArray(b.f)&&a.f.f===b.f.f)
+  output: (a,b)=>a===b||!!(typeof a.f==="number"&&a.f==a.f?typeof b.f==="number"&&b.f==b.f&&a.f===b.f:typeof a.f==="object"&&a.f&&!Array.isArray(a.f)?typeof b.f==="object"&&b.f&&!Array.isArray(b.f)&&a.f.f===b.f.f:typeof b.f==="string"&&a.f===b.f)
+compare:
+  input: "throws: [Sury] Can't compare { f: string | int32 | { f: query string | null; }; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { f: int32 | { f: query string | null; } | string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[4](i);let v0=i.f;let v2;for(;;){if(typeof v0==="string")break;l3:{for(;;){if(typeof v0==="number"&&v0==v0&&v0<=2147483647&&v0>=-2147483648&&v0%1==0)break;if(typeof v0==="object"&&v0&&!Array.isArray(v0)){let v1=v0.f;(typeof v1==="string"||v1===null)||e[0](v1);v0={f:v1};break}v2=[v2,e[1](v0)];break l3}break}throw e[2](v0,v2)}for(;;){if(typeof v0==="string")break;if(typeof v0==="number"&&v0==v0)break;if(typeof v0==="object"&&v0&&!Array.isArray(v0)){v0={f:v0.f};break}throw e[3](v0)}return {f:v0}}catch(v4){e[5](v4)}}
+    examples:
+      int:
+        input: "{ f: 1 }"
+        output: "{ f: 1 }"
+      object:
+        input: '{ f: { f: "a=1" } }'
+        output: '{ f: { f: "a=1" } }'
+      text:
+        input: '{ f: "x" }'
+        output: '{ f: "x" }'
+  decode:
+    expression: i=>{try{let v0=i.f;let v2;for(;;){if(typeof v0==="string")break;l3:{for(;;){if(typeof v0==="number"&&v0==v0&&v0<=2147483647&&v0>=-2147483648&&v0%1==0)break;if(typeof v0==="object"&&v0&&!Array.isArray(v0)){let v1=v0.f;(typeof v1==="string"||v1===null)||e[0](v1);v0={f:v1};break}v2=[v2,e[1](v0)];break l3}break}throw e[2](v0,v2)}for(;;){if(typeof v0==="string")break;if(typeof v0==="number"&&v0==v0)break;if(typeof v0==="object"&&v0&&!Array.isArray(v0)){v0={f:v0.f};break}throw e[3](v0)}return {f:v0}}catch(v4){e[4](v4)}}
+    examples:
+      int:
+        input: "{ f: 1 }"
+        output: "{ f: 1 }"
+  encode:
+    # FIXME: known bug union-described-object-field-missing-input. Meta-free
+    # the encode compiles and passes { f: 1 } through.
+    creationError: "SuryError: Failed at f.f: Can't decode queryString -> query string | null. Define custom codec with S.to"

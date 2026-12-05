@@ -52,19 +52,35 @@ const intoJsonString = (shape: Shape): boolean =>
 
 export const KNOWN_BUGS: Known[] = [
   {
-    id: "union-field-link-skips-refusal",
+    id: "union-recursive-member-target-takes-whole",
     kind: "bug",
     summary:
-      "A union under a field reaches a link at that field already checked and skips the refusal the " +
-      "same union makes bare, so `S.schema({ f: S.union([S.optional(S.int32), S.number]) })` into " +
-      "`S.schema({ f: S.number })` parses while its decode is refused as ambiguous. The described " +
-      "copy refuses, as the bare union does.",
-    spec: "object-union-field-int-to-number",
+      "A union target holding a recursive member takes each source member whole, so " +
+      "`S.union([S.boolean, R])` into `S.union([R, S.boolean])` meets `boolean -> R | boolean` and is " +
+      "refused as ambiguous, where as a list item or under a field the pair compiles. A described " +
+      "union holding R answers as the bare pair does there.",
+    spec: "union-boolean-recursive-to-reordered",
     fuzzers: ["meta"],
     matches: (f) =>
       f.fuzzer === "meta" &&
-      f.property === "same:field" &&
-      f.detail.includes("compiles meta-free, but is refused with S.meta - Failed at f: Ambiguous"),
+      f.property.endsWith("-as-bare") &&
+      f.detail.includes("Ambiguous") &&
+      some(f.shape, (node) => node.name === "recursive"),
+  },
+  {
+    id: "union-field-link-skips-refusal",
+    kind: "bug",
+    summary:
+      "A union under a field reaches a link at that field already checked, as the type the check " +
+      "left rather than as its members, so it answers otherwise than the same union bare: " +
+      "`S.schema({ f: S.union([S.optional(S.int32), S.number]) })` into `S.schema({ f: S.number })` " +
+      "parses while its decode is refused as ambiguous, `{ f: S.union([\"e0\", S.string]) }` into " +
+      "`{ f: S.literal(1) }` rejects \"e0\" that its decode reads as 1, and " +
+      "`{ f: S.union([S.queryString, S.string]) }` into itself is refused on parse alone. The " +
+      "described copy answers as the bare union does.",
+    spec: "object-union-field-int-to-number",
+    fuzzers: ["meta"],
+    matches: (f) => f.fuzzer === "meta" && f.property === "same:field-as-bare",
   },
   {
     id: "union-described-member-holding-any",
@@ -79,21 +95,33 @@ export const KNOWN_BUGS: Known[] = [
       f.fuzzer === "meta" &&
       f.detail.includes("but is refused with S.meta - ") &&
       f.detail.includes("Can't decode") &&
-      some(f.shape, (node) => node.name === "any" || node.name === "unknown"),
+      some(
+        f.shape,
+        (node) =>
+          ["union", "optional", "nullable", "nullish"].includes(node.name) &&
+          node.args.some((arg) => arg.name === "any" || arg.name === "unknown"),
+      ),
   },
   {
     id: "union-described-object-field-missing-input",
     kind: "bug",
     summary:
-      "A described union holding an `S.object` with `s.fieldOr`, under a field linked into the same " +
-      "union, is refused on encode as missing the inner field's input, where meta-free it compiles.",
+      "A described union holding an `S.object` whose field may be absent or null (`s.fieldOr`, or " +
+      "`s.field` of an optional or nullable schema), under a field linked into the same union, is " +
+      "refused on encode as missing the inner field's input, or as decoding it, where meta-free it " +
+      "compiles.",
     spec: "object-union-described-fieldor-member-to-same",
     fuzzers: ["meta"],
     matches: (f) =>
       f.fuzzer === "meta" &&
-      f.property === "same:field" &&
-      f.detail.includes("Missing input for") &&
-      some(f.shape, (node) => node.name === "fieldOr"),
+      f.property.startsWith("same:field") &&
+      f.detail.includes("encodeOrThrow compiles meta-free, but is refused with S.meta") &&
+      some(
+        f.shape,
+        (node) =>
+          node.name === "fieldOr" ||
+          (node.name === "field" && ["optional", "nullable", "nullish"].includes(node.args[0]!.name)),
+      ),
   },
   {
     id: "union-object-field-from-null",

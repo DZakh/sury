@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: '((r) => S.union([S.boolean, r]).with(S.to, S.union([r, S.boolean])))(S.recursive("R", (self) => S.schema({ head: S.string, next: S.optional(self) })))'
+  input: unknown
+  output: unknown
+  instantiations: 8792
+jsonSchema:
+  input: '{ anyOf: [{ type: "boolean" }, { $ref: "#/$defs/R" }], $defs: { R: { type: "object", properties: { head: { type: "string" }, next: { $ref: "#/$defs/R" } }, required: ["head"] } } }'
+  fromInputType: "boolean | { head: string; next?: ... | undefined; }"
+  output: '{ anyOf: [{ $ref: "#/$defs/R" }, { type: "boolean" }], $defs: { R: { type: "object", properties: { head: { type: "string" }, next: { $ref: "#/$defs/R" } }, required: ["head"] } } }'
+  fromOutputType: "boolean | { head: string; next?: ... | undefined; }"
+isEqual: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare boolean | R. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare R | boolean. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    # FIXME: known bug union-recursive-member-target-takes-whole. The target
+    # takes boolean whole, as boolean -> R | boolean, where it holds boolean
+    # itself. As a list item the same pair compiles.
+    creationError: "SuryError: Ambiguous boolean -> R | boolean. Should R be decoded or ignored? Choose with S.to for boolean -> R, or S.never -> R"
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Ambiguous boolean -> boolean | R. Should R be decoded or ignored? Choose with S.to for boolean -> R, or S.never -> R"
