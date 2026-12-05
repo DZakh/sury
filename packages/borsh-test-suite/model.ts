@@ -138,10 +138,6 @@ export const writesOther = (shape: Shape): boolean => holds(shape, (s) => s.t ==
 export const readsNever = (shape: Shape): boolean =>
   holdsNever(shape) && !holds(shape, (s) => s.t === "enum" && (!!s.out || !!s.dflt) && s.variants.some((variant) => variant.never));
 
-// Every never variant sits in an enum written from its output, where a value
-// drawn as one is written like any other.
-export const writesNever = (shape: Shape): boolean => !holds(shape, (s) => s.t === "enum" && !s.out && !s.dflt && s.variants.some((variant) => variant.never));
-
 // The shape with every never variant made plain, which writes its bytes.
 export const withoutNever = (shape: Shape): Shape => {
   switch (shape.t) {
@@ -403,7 +399,9 @@ export const converts = (shape: Shape, writing?: boolean): boolean => {
 };
 
 // `never`: a never variant may be drawn too, and drawing one sets `drew`.
-export const value = (r: Random, shape: Shape, never?: { drew: boolean }): unknown => {
+// never: never variants may be drawn, and `drew` says whether one was;
+// `written` only those in an enum written from its output.
+export const value = (r: Random, shape: Shape, never?: { drew: boolean; written?: boolean }): unknown => {
   switch (shape.t) {
     case "int": {
       const bits = bitsOf(shape.w);
@@ -437,7 +435,7 @@ export const value = (r: Random, shape: Shape, never?: { drew: boolean }): unkno
       return value(r, shape.some, never);
     case "enum": {
       let idx = r.int(shape.variants.length);
-      while (shape.variants[idx]!.never && !never) idx = r.int(shape.variants.length);
+      while (shape.variants[idx]!.never && !(never && (!never.written || shape.out || shape.dflt))) idx = r.int(shape.variants.length);
       const variant = shape.variants[idx]!;
       if (variant.never) never!.drew = true;
       const kind = shape.tags ? shape.tags[idx] : variant.name;
@@ -451,7 +449,7 @@ export const value = (r: Random, shape: Shape, never?: { drew: boolean }): unkno
       // A later entry under the same key replaces an earlier one, never
       // variant and all.
       const entries = Array.from({ length: r.int(4) }, () => {
-        const own = never && { drew: false };
+        const own = never && { ...never, drew: false };
         return [r.pick(strings), value(r, shape.value, own || undefined), own] as const;
       });
       // Defined, so `__proto__` is a key like any other.

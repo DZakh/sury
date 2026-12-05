@@ -45,7 +45,6 @@ import {
   readsNever,
   withoutNever,
   writesInto,
-  writesNever,
   writesOther,
   jsValue,
   random,
@@ -74,7 +73,7 @@ const advised = (r: Random, s: Shape, fail: (what: string) => void): void => {
     return;
   }
   for (let k = 0; k < VALUES; k++) {
-    const v = value(r, s, writesNever(s) ? { drew: false } : undefined);
+    const v = value(r, s, { drew: false, written: true });
     try {
       const bytes = encode(v);
       const back = decode(bytes);
