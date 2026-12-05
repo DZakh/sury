@@ -111,7 +111,8 @@ const unionConstMismatch = (a: Internal, b: Internal): boolean =>
 // `held` leaves out a list's or dict's items, which an empty one holds none of.
 // `typed` also counts a field or item of another type than the target's, which
 // a value of it would be converted into: a source member of a type no target
-// member has. A ref, `unknown` or union kept whole as a member counts as none.
+// member has. A union field on either side counts by its members, described or
+// refined alike; a ref, `unknown` or union among those members matches any.
 const unionShapeMismatch = (target: Internal, source: Internal, held?: boolean, typed?: boolean): boolean => {
   if (unionConstMismatch(target, source) || (typed && unionTypeMismatch(target, source))) return true;
   const fields = (target.properties || target.items) as Record<string, Internal> | undefined;
