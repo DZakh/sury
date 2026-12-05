@@ -85,6 +85,32 @@ export const readsInto = (shape: Shape): boolean => holds(shape, (s) => s.t === 
 // two variants of one value S.borsh can't tell apart, so it refuses them.
 export const writesInto = (shape: Shape): boolean => holds(shape, (s) => s.t === "enum" && (!!s.out || !!s.dflt) && s.variants.some((variant) => variant.into));
 
+// Holds a never variant whose bytes are what it reads, not what it outputs,
+// as they are in an enum written from its output, reversed or under a default.
+export const readsNever = (shape: Shape): boolean =>
+  holdsNever(shape) && !holds(shape, (s) => s.t === "enum" && (!!s.out || !!s.dflt) && s.variants.some((variant) => variant.never));
+
+// The shape with every never variant made plain, which writes its bytes.
+export const withoutNever = (shape: Shape): Shape => {
+  switch (shape.t) {
+    case "vec":
+      return { ...shape, item: withoutNever(shape.item) };
+    case "tuple":
+      return { ...shape, items: shape.items.map(withoutNever) };
+    case "struct":
+      return { ...shape, fields: shape.fields.map(([name, field]) => [name, withoutNever(field)]) };
+    case "option":
+      return { ...shape, some: withoutNever(shape.some) };
+    case "map":
+    case "rec":
+      return { ...shape, value: withoutNever(shape.value) };
+    case "enum":
+      return { ...shape, variants: shape.variants.map(({ name, fields }) => ({ name, fields: fields?.map(([field, of]) => [field, withoutNever(of)]) })) };
+    default:
+      return shape;
+  }
+};
+
 const refines = (shape: Shape): boolean => holds(shape, (s) => (s.t === "string" || s.t === "enum") && !!s.refined);
 
 export const zeroSized = (shape: Shape): boolean =>
@@ -165,12 +191,15 @@ export const shape = (r: Random, depth = 0): Shape => {
       // Reversed, a default or `out` reads a value as the enum's input, so
       // only an enum whose input is its output takes either.
       const plain = !converts(s);
+      // A never variant hands what it reads on as is, which only a struct
+      // that converts nothing takes as its input.
+      const passes = (variant: Variant) => !!variant.fields && !variant.fields.some(([, field]) => converts(field));
       if (!s.tags && count > 1 && r.chance(0.2)) {
         const idx = r.int(count);
         const variant = variants[idx]!;
-        if (variant.fields) {
+        if (passes(variant)) {
           variant.never = true;
-          const into = variants.findIndex((other, at) => at !== idx && other.fields);
+          const into = variants.findIndex((other, at) => at !== idx && passes(other));
           if (into > -1 && r.chance(0.5)) {
             variant.into = { idx: into, shared: r.chance(0.5) };
             variant.fields = variants[into]!.fields;
@@ -279,23 +308,30 @@ const randomBig = (r: Random, bits: number, signed: boolean): bigint => {
 };
 
 // A refined enum is checked member by member on its way to S.borsh, which
-// rebuilds an object member as a conversion does.
-export const converts = (shape: Shape): boolean =>
-  (shape.t === "int" && !!shape.link) ||
-  (shape.t === "enum" && (!!shape.dflt || shape.variants.some((variant) => variant.never))) ||
-  (shape.t === "enum" && !!shape.refined && shape.variants.some((variant) => variant.fields)) ||
-  (shape.t === "vec" && converts(shape.item)) ||
-  (shape.t === "tuple" && shape.items.some(converts)) ||
-  (shape.t === "struct" && shape.fields.some(([, field]) => converts(field))) ||
-  (shape.t === "option" && (!!shape.swap || converts(shape.some))) ||
-  // An enum kept whole, by its tags or its meta, is a member of the Option's
-  // union, which rebuilds its objects on their way to S.borsh to check a
-  // refinement in one.
-  (shape.t === "option" && shape.some.t === "enum" && shape.some.variants.length > 1 && (!!shape.some.tags || !!shape.some.described) && refines(shape.some)) ||
-  (shape.t === "enum" && shape.variants.some((variant) => variant.fields?.some(([, field]) => converts(field)))) ||
-  ((shape.t === "map" || shape.t === "rec") && converts(shape.value));
+// rebuilds an object member as a conversion does. `writing`: only what
+// converts on the way to the bytes, which a never variant's own conversion is
+// not unless the enum is written from its output.
+export const converts = (shape: Shape, writing?: boolean): boolean => {
+  const inner = (s: Shape) => converts(s, writing);
+  return (
+    (shape.t === "int" && !!shape.link) ||
+    (shape.t === "enum" && (!!shape.dflt || !!shape.out || (!writing && shape.variants.some((variant) => variant.never)))) ||
+    (shape.t === "enum" && !!shape.refined && shape.variants.some((variant) => variant.fields)) ||
+    (shape.t === "vec" && inner(shape.item)) ||
+    (shape.t === "tuple" && shape.items.some(inner)) ||
+    (shape.t === "struct" && shape.fields.some(([, field]) => inner(field))) ||
+    (shape.t === "option" && (!!shape.swap || inner(shape.some))) ||
+    // An enum kept whole, by its tags or its meta, is a member of the Option's
+    // union, which rebuilds its objects on their way to S.borsh to check a
+    // refinement in one.
+    (shape.t === "option" && shape.some.t === "enum" && shape.some.variants.length > 1 && (!!shape.some.tags || !!shape.some.described) && refines(shape.some)) ||
+    (shape.t === "enum" && shape.variants.some((variant) => variant.fields?.some(([, field]) => inner(field)))) ||
+    ((shape.t === "map" || shape.t === "rec") && inner(shape.value))
+  );
+};
 
-export const value = (r: Random, shape: Shape): unknown => {
+// `never`: a never variant may be drawn too, and drawing one sets `drew`.
+export const value = (r: Random, shape: Shape, never?: { drew: boolean }): unknown => {
   switch (shape.t) {
     case "int": {
       const bits = bitsOf(shape.w);
@@ -317,34 +353,41 @@ export const value = (r: Random, shape: Shape): unknown => {
     case "unit":
       return null;
     case "vec":
-      return Array.from({ length: shape.n ?? r.int(4) }, () => value(r, shape.item));
+      return Array.from({ length: shape.n ?? r.int(4) }, () => value(r, shape.item, never));
     case "tuple":
-      return shape.items.map((item) => value(r, item));
+      return shape.items.map((item) => value(r, item, never));
     case "struct":
-      return Object.fromEntries(shape.fields.map(([name, field]) => [name, value(r, field)]));
+      return Object.fromEntries(shape.fields.map(([name, field]) => [name, value(r, field, never)]));
     case "option":
       if (r.chance(0.3)) return undefined;
       // The inner Option of a kept-whole pair is S.nullable (`sury`).
-      if (shape.some.t === "option" && !shape.some.swap) return r.chance(0.3) ? null : value(r, shape.some.some);
-      return value(r, shape.some);
+      if (shape.some.t === "option" && !shape.some.swap) return r.chance(0.3) ? null : value(r, shape.some.some, never);
+      return value(r, shape.some, never);
     case "enum": {
       let idx = r.int(shape.variants.length);
-      while (shape.variants[idx]!.never) idx = r.int(shape.variants.length);
+      while (shape.variants[idx]!.never && !never) idx = r.int(shape.variants.length);
       const variant = shape.variants[idx]!;
+      if (variant.never) never!.drew = true;
       const kind = shape.tags ? shape.tags[idx] : variant.name;
       if (!variant.fields) return kind;
-      return { kind, ...Object.fromEntries(variant.fields.map(([name, field]) => [name, value(r, field)])) };
+      return { kind, ...Object.fromEntries(variant.fields.map(([name, field]) => [name, value(r, field, never)])) };
     }
     case "map": {
-      const entries = Array.from({ length: r.int(4) }, () => [r.pick(strings), value(r, shape.value)]);
+      // A later entry under the same key replaces an earlier one, never
+      // variant and all.
+      const entries = Array.from({ length: r.int(4) }, () => {
+        const own = never && { drew: false };
+        return [r.pick(strings), value(r, shape.value, own || undefined), own] as const;
+      });
       // Defined, so `__proto__` is a key like any other.
       const map: Record<string, unknown> = {};
       for (const [key, item] of entries) Object.defineProperty(map, key as string, { value: item, enumerable: true, writable: true, configurable: true });
+      if (never) never.drew ||= entries.some(([key, item, own]) => own && own.drew && map[key] === item);
       return map;
     }
     case "rec": {
-      const node: { value: unknown; next?: unknown } = { value: value(r, shape.value), next: undefined };
-      if (r.chance(0.5)) node.next = value(r, shape);
+      const node: { value: unknown; next?: unknown } = { value: value(r, shape.value, never), next: undefined };
+      if (r.chance(0.5)) node.next = value(r, shape, never);
       return node;
     }
   }

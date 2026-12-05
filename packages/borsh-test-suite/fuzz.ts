@@ -14,6 +14,9 @@
 // - nested: S.borsh in a field writes and reads what it does at the root
 // - chained: a link past the bytes, S.uint8Array then S.base64, meets the
 //   bytes themselves in both directions
+// - never: bytes of a never variant, written by the shape with it made plain,
+//   read back as the value they were written from, or as the variant it
+//   reads into, and that value is never written back as them
 // - apart: an enum written from its output, whose never variant reads into
 //   another variant's output, is refused, whether into that variant's own
 //   schema or one built alike
@@ -30,6 +33,8 @@ import {
   mutations,
   js,
   readsInto,
+  readsNever,
+  withoutNever,
   writesInto,
   jsValue,
   random,
@@ -85,7 +90,28 @@ export const fuzz = (seed: number): number => {
       continue;
     }
     const jsSchema = js(s) as borsh.Schema | undefined;
+    const plainEncode = readsNever(s) ? (S.encodeOrThrow(sury(withoutNever(s)), S.borsh) as (value: unknown) => Uint8Array) : undefined;
     for (let k = 0; k < VALUES; k++) {
+      if (plainEncode) {
+        const drawn = { drew: false };
+        const v = value(r, s, drawn);
+        if (drawn.drew) {
+          const fail = (what: string) => failures.push(`${name} with never ${inspect(v, { depth: 6 })}: ${what}`);
+          try {
+            const bytes = plainEncode(v);
+            const back = decode(bytes);
+            if (!readsInto(s) && !isDeepStrictEqual(back, v)) fail(`decoded ${inspect(back, { depth: 6 })} from ${hex(bytes)}`);
+            try {
+              const again = encode(back);
+              if (hex(again) === hex(bytes)) fail(`written back as ${hex(bytes)}`);
+            } catch (error) {
+              if (!(error instanceof S.Error)) fail(`writing it back threw ${String(error)}`);
+            }
+          } catch (error) {
+            fail(`threw ${String(error)}`);
+          }
+        }
+      }
       const v = value(r, s);
       const fail = (what: string) =>
         failures.push(`${name} with ${inspect(v, { depth: 6 })}: ${what}`);
@@ -143,7 +169,7 @@ export const fuzz = (seed: number): number => {
         }
       }
       const foreign = value(r, shape(r));
-      if (!converts(s)) {
+      if (!converts(s, true)) {
         let expected: Uint8Array | undefined;
         try {
           expected = checkedEncode(foreign);
