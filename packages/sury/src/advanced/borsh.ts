@@ -445,11 +445,14 @@ const testsOf = (members: Internal[], fail: (why: string) => never): MemberCondi
       if (otherIdx === idx || !overlaps(shape, other)) return;
       const told = toldBy(shape, other);
       if (!told.length) {
-        // The union's name prints a type once however many members spell it.
-        // Two literals are spelled by `apart` itself.
+        // The union's name prints a type once however many members spell it,
+        // so once two do, an index can point past the printed type, and the
+        // two members are spelled beside their indices. Two literals are
+        // spelled by `apart` itself.
         const [a, b, advice = apart(shape, other)] = legacy(members, shapes) ?? [idx, otherIdx];
-        const each = inputExpression(members[a]!);
-        fail(`. Members ${Math.min(a, b)} and ${Math.max(a, b)}${shapes[a]!.kind !== "literal" && each === inputExpression(members[b]!) ? `, each ${each},` : ""} can't be told apart. ${advice}`);
+        const spelled = members.map((member) => inputExpression(member));
+        const [x, y] = [spelled[Math.min(a, b)]!, spelled[Math.max(a, b)]!];
+        fail(`. Members ${Math.min(a, b)} and ${Math.max(a, b)}${shapes[a]!.kind === "literal" ? "" : x === y ? `, each ${x},` : new Set(spelled).size < spelled.length ? `, ${x} and ${y},` : ""} can't be told apart. ${advice}`);
       }
       keys.add(told[0]!);
     });

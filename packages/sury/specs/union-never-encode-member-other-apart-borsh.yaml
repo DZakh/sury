@@ -20,6 +20,6 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    creationError: "SuryError: S.borsh can't encode { v: 2; name: string; } | { v: 2; other: number; } | boolean. Members 0 and 2 can't be told apart. Both hold v: 2, so give each its own value"
+    creationError: "SuryError: S.borsh can't encode { v: 2; name: string; } | { v: 2; other: number; } | boolean. Members 0 and 2, { v: 2; name: string; } and { v: 2; other: number; }, can't be told apart. Both hold v: 2, so give each its own value"
   decode: eq-to-parse
   encode: eq-to-parse
