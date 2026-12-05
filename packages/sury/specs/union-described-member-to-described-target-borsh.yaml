@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.meta(S.union(["a", "b"]), { description: "d" }), "c"]).with(S.to, S.union(["c", S.meta(S.union(["a", "b"]), { description: "d" })])).with(S.to, S.borsh)'
+  input: '"a" | "b" | "c"'
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 5757
+jsonSchema:
+  input: '{ anyOf: [{ enum: ["a", "b"], description: "d" }, { type: "string", const: "c" }] }'
+  output: Expected JSON, received Uint8Array
+  openapi-3.0:
+    input: '{ anyOf: [{ enum: ["a", "b"], description: "d" }, { type: "string", enum: ["c"] }] }'
+isEqual:
+  input: strictEqual
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: strictCompare
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: S.borsh can't encode \"c\" | \"a\" | \"b\". Member 1 is a union or S.recursive schema, which can't be a variant by itself. Hold it in a tuple or object with a literal beside it"
+    # FIXME: S.borsh takes the union kept whole by its meta as one variant.
+    # Without the meta it is the enum "c" | "a" | "b", and parse writes "a"
+    # as [1].
+  decode: eq-to-parse
+  encode: eq-to-parse
