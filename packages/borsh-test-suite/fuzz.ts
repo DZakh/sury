@@ -6,7 +6,8 @@
 //   or decode to a value that encodes back to exactly them, so no two byte
 //   strings read as the same value. Bytes a variant reads into another are
 //   the one exception: they decode to what the shape with that variant made
-//   plain reads them as, read into the other
+//   plain reads them as, read into the other, and that shape writes the value
+//   it read back as exactly them
 // - foreign: a value of another shape is written only if a parse that checks
 //   it first writes it too, and as the same bytes. An encode trusts its
 //   input's type, and a conversion before the writer acts on that trust, so
@@ -21,7 +22,9 @@
 //   reads into if any, and that value is never written back as them
 // - apart: an enum written from its output, whose never variant reads into
 //   another variant's output, is refused, whether into that variant's own
-//   schema or one built alike
+//   schema, one built alike or one no variant is. Where the refusal
+//   advises linking the enum through the variants that write, that spelling
+//   compiles and reads each value back as its bytes' reading
 // - borsh-js writes the same bytes, and reads them back as the same value,
 //   for the shapes it spells (`js` in model.ts)
 
@@ -34,11 +37,14 @@ import {
   describe,
   mutations,
   js,
+  type Random,
+  type Shape,
   readBack,
   readsInto,
   readsNever,
   withoutNever,
   writesInto,
+  writesNever,
   jsValue,
   random,
   refuse,
@@ -51,6 +57,28 @@ const SCHEMAS = 400;
 const VALUES = 12;
 
 const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
+
+const advised = (r: Random, s: Shape, fail: (what: string) => void): void => {
+  let encode: (value: unknown) => Uint8Array, decode: (bytes: Uint8Array) => unknown;
+  try {
+    const schema = sury(s, true);
+    encode = S.encodeOrThrow(schema, S.borsh) as (value: unknown) => Uint8Array;
+    decode = S.decodeOrThrow(S.borsh, schema);
+  } catch (error) {
+    fail(`linked as the refusal advises, compile threw ${String(error)}`);
+    return;
+  }
+  for (let k = 0; k < VALUES; k++) {
+    const v = value(r, s, writesNever(s) ? { drew: false } : undefined);
+    try {
+      const bytes = encode(v);
+      const back = decode(bytes);
+      if (!isDeepStrictEqual(back, readBack(s, v))) fail(`linked as the refusal advises, ${inspect(v, { depth: 6 })} decoded as ${inspect(back, { depth: 6 })} from ${hex(bytes)}`);
+    } catch (error) {
+      fail(`linked as the refusal advises, ${inspect(v, { depth: 6 })} threw ${String(error)}`);
+    }
+  }
+};
 
 export const fuzz = (seed: number): number => {
   const r = random(seed);
@@ -86,6 +114,7 @@ export const fuzz = (seed: number): number => {
       chainedDecode = S.decodeOrThrow(S.base64.with(S.to, S.uint8Array).with(S.to, S.borsh), schema) as (text: string) => unknown;
     } catch (error) {
       if (!(writesInto(s) && String(error).includes("can't be told apart"))) failures.push(`${name}: compile threw ${String(error)}`);
+      else if (String(error).includes("converts into member")) advised(r, s, (what) => failures.push(`${name}: ${what}`));
       continue;
     }
     if (writesInto(s)) {
@@ -167,14 +196,23 @@ export const fuzz = (seed: number): number => {
           const read = decode(mutated);
           const again = encode(read);
           if (hex(again) !== hex(mutated)) {
-            let into: unknown;
+            let into: unknown, plainRead: unknown;
             try {
-              const plainRead = plainDecode?.(mutated);
+              plainRead = plainDecode?.(mutated);
               into = readBack(s, plainRead);
               if (isDeepStrictEqual(into, plainRead)) into = undefined;
             } catch {}
             if (into === undefined) fail(`${hex(mutated)} decoded, but encodes back as ${hex(again)}`);
             else if (!isDeepStrictEqual(read, into)) fail(`${hex(mutated)} decoded as ${inspect(read, { depth: 6 })}, read into ${inspect(into, { depth: 6 })}`);
+            else {
+              let plainAgain: string;
+              try {
+                plainAgain = hex(plainEncode!(plainRead));
+              } catch (error) {
+                plainAgain = `a throw, ${String(error)}`;
+              }
+              if (plainAgain !== hex(mutated)) fail(`${hex(mutated)} read into ${inspect(into, { depth: 6 })}, but made plain it encodes back as ${plainAgain}`);
+            }
           }
         } catch (error) {
           if (!(error instanceof S.Error))
