@@ -1804,14 +1804,14 @@ export const unionDecoder: Builder = (input: Val) => {
       self.refiner !== U || self.inputRefiner !== U ? unionRefinerAttacher(self) : U;
     const handed = unionTargetOwns(toPerCase) ? U : unionHandedRefiner(self, toPerCase);
     variants = variants.map((variant, idx) => {
-      const to = perCase[idx];
+      const to = unionBridged(variant, perCase[idx], handed);
       return to === U && attach === U && handed === U
         ? variant
         : updateOutput<Internal>(variant, (mut) => {
             if (attach !== U) {
               attach(mut);
             }
-            if (handed !== U && unionOutput(variant).type !== neverTag) {
+            if (handed !== U && to === perCase[idx] && unionOutput(variant).type !== neverTag) {
               handed(mut);
             }
             if (to !== U) {
@@ -1867,15 +1867,21 @@ const unionHand = (link: Internal, to: Internal): void => {
 // Calls each source refiner at most once so its predicate is embedded once and
 // every case references the same `e[N]` - `B_embed` is append-only, so a
 // per-case call would duplicate it.
-const unionRefinerAttacher = (self: Internal): ((mut: Internal) => void) => {
+//
+// A member crossing the nullish bridge takes `bridged`: the value an input
+// refinement reads is the one it holds once it has crossed, so both run as
+// output refinements, the input one first.
+const unionRefinerAttacher = (self: Internal): ((mut: Internal, bridged?: boolean) => void) => {
   const cached: (Check[] | undefined)[] = [];
-  return (mut: Internal) => {
-    for (let i = 0; i < 2; i++) {
+  return (mut: Internal, bridged?: boolean) => {
+    for (let n = 0; n < 2; n++) {
+      const i = bridged ? 1 - n : n;
       const key = i ? "inputRefiner" : "refiner";
       const source = self[key];
       if (source !== U) {
-        const current = mut[key];
-        mut[key] = (input: Val) => {
+        const into = bridged ? "refiner" : key;
+        const current = mut[into];
+        mut[into] = (input: Val) => {
           const shared = cached[i] || (cached[i] = source(input));
           return current === U ? shared : current(input).concat(shared);
         };
@@ -1971,11 +1977,11 @@ export const unionEncoder: Encoder = (input: Val, target: Internal) => {
   }
   const handed = unionHandedRefiner(input.s, target);
   return unionRewrite(input, variants, (variant, idx) => {
-    const to = resolved[idx];
+    const to = unionBridged(variant, resolved[idx], handed);
     return to === U && (handed === U || unionOutput(variant).type === neverTag)
       ? variant
       : updateOutput<Internal>(variant, (mut) => {
-          if (handed !== U) handed(mut);
+          if (handed !== U && to === resolved[idx]) handed(mut);
           if (to !== U) unionHand(mut, to);
         });
   }, unionRefinesOnce(input.s, target) ? target.refiner : U);
@@ -2015,6 +2021,20 @@ const unionHandedRefiner = (source: Internal, target: Internal): ((mut: Internal
   target.inputRefiner !== U && unionRefinesOnce(source, target)
     ? unionRefinerAttacher({ refiner: target.inputRefiner } as Internal)
     : U;
+
+// A member crossing the nullish bridge hands over the opposite of the value it
+// holds, so the target's input refinement goes on the target member it becomes,
+// reading `undefined` where the source member held `null`.
+const unionBridged = (
+  variant: Internal,
+  to: Internal | undefined,
+  handed: ((mut: Internal) => void) | undefined
+): Internal | undefined => {
+  if (handed === U || to === U || to.type !== unionOpposite(unionOutput(variant))) return to;
+  const own = copySchema(to);
+  handed(own);
+  return own;
+};
 
 const unionOpposite = (schema: Internal): Tag | undefined =>
   schema.type === undefinedTag ? nullTag : schema.type === nullTag ? undefinedTag : U;
@@ -2071,8 +2091,8 @@ const unionResolveToUnion = (
   const refine = refined !== U ? unionRefinerAttacher(refined) : U;
   const attach =
     target.parser !== U || target.to !== U || refine !== U
-      ? (mut: Internal) => {
-          if (refine !== U) refine(mut);
+      ? (mut: Internal, bridged: boolean) => {
+          if (refine !== U) refine(mut, bridged);
           if (target.parser !== U) mut.parser = target.parser;
           if (target.to !== U) mut.to = target.to;
         }
@@ -2220,8 +2240,8 @@ const unionResolveToUnion = (
       // The member's own output: its refinement ran on the way in.
       if (matched === unionOutput(variants[idx]!)) mut.refiner = mut.inputRefiner = U;
     });
-    if (attach !== U) return updateOutput<Internal>(matched, attach);
     const sourceOut = unionOutput(variants[idx]!);
+    if (attach !== U) return updateOutput<Internal>(matched, (mut) => attach(mut, matched.type === unionOpposite(sourceOut)));
     // Whether the matched target adds nothing to the source variant's output:
     // same type, no transformation, refinement or nested structure left to
     // check, so the type check the dispatch already emits is the whole
