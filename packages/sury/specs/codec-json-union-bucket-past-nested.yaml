@@ -7,7 +7,7 @@ ts:
 jsonSchema:
   input: '{ anyOf: [{ type: "object", properties: { a: { type: "string" } }, additionalProperties: false, required: ["a"] }, { type: "object", properties: { b: { type: "string" } }, additionalProperties: false, required: ["b"] }, { type: "object", properties: { b: { type: "string" }, c: { type: "number" } }, additionalProperties: false, required: ["b", "c"] }] }'
   fromInputType: "{ a: string; } | { b: string; } | { b: string; c: number; }"
-  output: '{ anyOf: [{ type: "object", properties: { a: { type: "string" } }, additionalProperties: false, required: ["a"] }, { type: "object", properties: { b: { type: "string" } }, additionalProperties: false, required: ["b"] }, { type: "object", properties: { b: { type: "string" } }, required: ["b"] }, { type: "object", properties: { b: { type: "string" }, c: { type: "number" } }, additionalProperties: false, required: ["b", "c"] }] }'
+  output: '{ anyOf: [{ type: "object", properties: { a: { type: "string" } }, additionalProperties: false, required: ["a"] }, { type: "object", properties: { b: { type: "string" } }, additionalProperties: false, required: ["b"] }, { type: "object", properties: { b: { type: "string" }, c: { type: "number" } }, additionalProperties: false, required: ["b", "c"] }] }'
 isEqual: (a,b)=>a===b||e[0](a,b)
 compare:
   input: "throws: [Sury] Can't compare JSON. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"

@@ -47,7 +47,6 @@ import {
   B_next,
   B_refine,
   B_unsupportedDecode,
-  B_neverSlot,
   B_varWithoutAllocation,
 } from "../builder";
 import { instanceDecoder, reverse } from "../parse";
@@ -255,14 +254,7 @@ const planOf = (schema: Internal): Plan => {
   if (tag === anyOfTag) {
     // `S.optional(T, d)` written from its output is T, or T read back as
     // None: that arm writes nothing T doesn't, and the union is parsed whole.
-    // A default of one member's type is a copy of that member, not the member.
-    const anyOf = schema.anyOf!.filter(
-      (member) =>
-        !(
-          unionCoveredReversed(member, schema.anyOf!) ||
-          (member.parser === B_neverSlot && !member.anyOf && schema.anyOf!.some((other) => other !== member && other.type === member.type))
-        )
-    );
+    const anyOf = schema.anyOf!.filter((member) => !unionCoveredReversed(member, schema.anyOf!));
     if (anyOf.length === 1 && schema.anyOf!.length > 1) return { node: plan(anyOf[0]!).node, wire: unknown };
     // With "u8", the tag is each member's number literal, the discriminant
     // `#[borsh(use_discriminant = true)]` writes: the member itself, or the one

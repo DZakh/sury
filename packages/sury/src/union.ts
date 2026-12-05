@@ -2304,9 +2304,10 @@ const unionResolveToUnion = (
 // union's, and kept, the output reads as a union nested in itself: the compiled
 // output leaves it out, and so does whatever reads a reversed union, through
 // `unionCoveredReversed`. `slot` is the arm's encode, on the output `link` it
-// converts into, and `read` what each arm produces. Over a union kept whole as
-// one arm, `link` is a copy of that arm's output, sharing its `anyOf` the way
-// `codecTo` keeps it.
+// converts into, and `read` what each arm produces. Over a single arm, `link`
+// is `codecTo`'s copy of that arm's output, a union kept whole included: the
+// slot is all it adds. A never-encoding arm whose output only resembles
+// another's, a member written with `encode: "never"`, is not one.
 const unionCovered = (
   link: Internal,
   slot: Builder | undefined,
@@ -2314,9 +2315,14 @@ const unionCovered = (
   read: (arm: Internal) => Internal
 ): boolean =>
   slot === B_neverSlot &&
-  !!link.anyOf &&
-  (link.anyOf.every((member) => arms.some((arm) => read(arm) === member)) ||
-    arms.some((arm) => read(arm) !== link && read(arm).anyOf === link.anyOf));
+  (arms.some((arm) => unionCopyOf(link, read(arm))) ||
+    !!link.anyOf?.every((member) => arms.some((arm) => read(arm) === member)));
+
+const unionCopyOf = (copy: Internal, of: Internal): boolean =>
+  copy !== of &&
+  Object.keys(copy).every(
+    (key) => key === "seq" || key === "serializer" || copy[key as keyof Internal] === of[key as keyof Internal]
+  );
 
 // A reversed arm is a copy, so a converting member's no longer is the output
 // the default arm's union holds: the two meet on the forward side. Every arm

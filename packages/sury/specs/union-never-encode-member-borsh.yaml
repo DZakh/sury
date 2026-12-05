@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.schema({ k: "a", v: S.string }), S.number.with(S.to, S.schema({ k: "b", w: S.number }), { decode: (n) => ({ k: "b" as const, w: n }), encode: "never" })]).with(S.to, S.borsh)'
+  input: 'number | { k: "a"; v: string; }'
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 8060
+jsonSchema:
+  input: '{ type: "object", properties: { k: { type: "string", const: "a" }, v: { type: "string" } }, additionalProperties: false, required: ["k", "v"] }'
+  fromInputType: '{ k: "a"; v: string; }'
+  output: Expected JSON, received Uint8Array
+  openapi-3.0:
+    input: '{ type: "object", properties: { k: { type: "string", enum: ["a"] }, v: { type: "string" } }, additionalProperties: false, required: ["k", "v"] }'
+isEqual:
+  input: (a,b)=>a===b||!!(typeof a==="object"&&a&&!Array.isArray(a)?typeof b==="object"&&b&&!Array.isArray(b)&&a.v===b.v:typeof b==="number"&&b==b&&a===b)
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare { k: \"a\"; v: string; } | number. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)&&i.k==="a"){let v0=i.v;typeof v0==="string"||e[0](v0);i={k:i.k,v:v0};break}if(typeof i==="number"&&i==i){let v1;try{v1=e[1](i)}catch(x){e[2](x)}typeof v1==="object"&&v1&&!Array.isArray(v1)||e[5](v1);let v2=v1.k,v3=v1.w;v2==="b"||e[3](v2);typeof v3==="number"&&v3==v3||e[4](v3);i={k:v2,w:v3};break}throw e[6](i)}let v4;try{v4=e[7](i)}catch(x){e[8](x)}return v4}catch(v5){e[9](v5)}}
+    examples:
+      converted:
+        input: "3"
+        output: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 8, 64])
+        divergence:
+          reason: the input document is rendered from the encode side, which never takes a value back through a member marked encode "never"
+          ajv: "input: data must be object"
+      struct:
+        input: '{ k: "a", v: "q" }'
+        output: new Uint8Array([0, 1, 0, 0, 0, 113])
+      other-tag:
+        input: '{ k: "b", w: 3 }'
+        error: 'Expected { k: "a"; v: string; } | number, received { k: "b"; w: 3; }'
+  decode:
+    expression: i=>{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)&&i.k==="a")break;if(typeof i==="number"&&i==i){let v0;try{v0=e[0](i)}catch(x){e[1](x)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[4](v0);let v1=v0.k,v2=v0.w;v1==="b"||e[2](v1);typeof v2==="number"&&v2==v2||e[3](v2);i={k:v1,w:v2};break}throw e[5](i)}let v3;try{v3=e[6](i)}catch(x){e[7](x)}return v3}catch(v4){e[8](v4)}}
+    examples:
+      converted:
+        input: "3"
+        output: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 8, 64])
+      struct:
+        input: '{ k: "a", v: "q" }'
+        output: new Uint8Array([0, 1, 0, 0, 0, 113])
+  encode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}if(typeof v0==="object"&&v0&&!Array.isArray(v0)&&v0.k==="a"){let v1=v0.v;typeof v1==="string"||e[2](v1);v0={k:v0.k,v:v1};}else{throw e[3](v0)}return v0}catch(v2){e[4](v2)}}
+    examples:
+      struct:
+        input: new Uint8Array([0, 1, 0, 0, 0, 113])
+        output: '{ k: "a", v: "q" }'
+      # FIXME: the message names the member the value is as one it isn't, where
+      # the member takes nothing back because it is marked encode "never"
+      never:
+        input: new Uint8Array([1, 0, 0, 0, 0, 0, 0, 8, 64])
+        error: 'Expected { k: "a"; v: string; } | { k: "b"; w: number; }, received { k: "b"; w: 3; }'
