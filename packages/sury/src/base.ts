@@ -762,8 +762,10 @@ export type Val = {
   // off it even where that value counts as converted, such as a codec's slot
   // (`B_slot`). Left inline, the first such member took every value. Any other
   // member's check on a converted value stays inline, so its failure is one of
-  // the reasons the union lists.
-  w?: boolean;
+  // the reasons the union lists. Bit 1 marks such an input; bit 2 that the
+  // union met it as a const one of its members spells exactly, which a nested
+  // union member then reads the same way.
+  w?: number;
 }
 
 // Shared `undefined` for every value-position use across the implementation:

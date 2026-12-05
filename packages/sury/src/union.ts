@@ -1094,7 +1094,9 @@ const unionEmit = (
   expectedSchema: Internal,
   plan: UnionGroup[],
   toPerCase: Internal | undefined,
-  trustedSelf?: boolean
+  trustedSelf: boolean,
+  // 2 when the union met its source as a const a member spells exactly.
+  exact: number
 ): Val => {
   const initialInline = input.i;
   let output = B_refine(input);
@@ -1385,7 +1387,7 @@ const unionEmit = (
     const caseInput = B_scope(source);
     caseInput.u = true;
     caseInput.t = source.t;
-    if (isLiteral(member.s) || member.s.type === anyOfTag) caseInput.w = true;
+    if (isLiteral(member.s) || member.s.type === anyOfTag) caseInput.w = 1 | exact;
     caseInput.io = false;
     caseInput.e = member.s;
     // A value proven to be the group's runtime tag is re-labelled with this
@@ -1763,10 +1765,15 @@ export const unionDecoder: Builder = (input: Val) => {
   }
   const nan = input.g.o & 2 ? 2048 : 0;
   const sourceLiteral = isLiteral(source);
+  // A described member holding only other consts of the source's kind takes
+  // it no more than each of them does alone.
+  if (sourceLiteral) {
+    const fit = variants.filter((variant) => variant.type !== anyOfTag || !unionDropNullish(unionDescribed(variant), source, false).every((member) => unionSameType(member, source) && unionConstMismatch(member, source)));
+    if (fit.length) variants = fit;
+  }
   // A const a described member holds is spelled out as exactly as its own,
-  // and so is the literal a case hands a nested member: the outer union met
-  // that exact const.
-  let flags = sourceLiteral && (input.w || flat.some((member) => isLiteral(member) && unionLiteralEqual(member.const, source.const))) ? 1 : 0;
+  // and so is one an outer union met that way and handed to this member.
+  let flags = sourceLiteral && (input.w! & 2 || flat.some((member) => isLiteral(member) && unionLiteralEqual(member.const, source.const))) ? 1 : 0;
   for (let i = 0; i < variants.length; i++) {
     const member = variants[i]!;
     // A recursive object is as broad as a plain one, so an instance arm goes
@@ -1870,7 +1877,8 @@ export const unionDecoder: Builder = (input: Val) => {
       expected,
       unionPlan(unionAnalyze(unionMask(source, 2, nan), flags, sourceTag, variants, source, nan)),
       toPerCase,
-      trustedSelf
+      trustedSelf,
+      (flags & 1) * 2
     );
   } finally {
     input.g.x = exit;

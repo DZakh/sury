@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.literal("a").with(S.to, S.union([S.meta(S.optional(S.uint8Array), { description: "d" }), S.number]))'
+  input: '"a"'
+  output: number | Uint8Array<ArrayBufferLike> | undefined
+  instantiations: 5815
+jsonSchema:
+  input: '{ type: "string", const: "a" }'
+  output: Expected JSON, received Uint8Array | undefined
+  openapi-3.0:
+    input: '{ type: "string", enum: ["a"] }'
+isEqual:
+  input: alwaysEqual
+  output: (a,b)=>a===b||(a instanceof e[0]?b instanceof e[0]&&e[1](a,b):a===void 0?b===void 0:typeof b==="number"&&b==b&&a===b)
+compare:
+  input: alwaysCompare
+  output: "throws: [Sury] Can't compare Uint8Array | number | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{i==="a"||e[4](i);let v1;for(;;){try{i=e[0](i);break}catch(x){v1=[v1,e[2](x)]}l2:{let v0=+i;if(!(v0==v0&&(v0||i.trim()))){v1=[v1,e[1],i];break l2}i=v0;break}throw e[3](i,v1)}return i}catch(v3){e[5](v3)}}
+    examples:
+      a:
+        input: '"a"'
+        output: new Uint8Array([97])
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{for(;;){if(i instanceof e[2]){let v0=e[0].decode(i);v0==="a"||e[1](v0);i=v0;break}if(typeof i==="number"&&i==i&&i==="a")break;throw e[3](i)}return i}catch(v1){e[4](v1)}}
+    examples:
+      bytes:
+        input: new Uint8Array([97])
+        output: '"a"'
