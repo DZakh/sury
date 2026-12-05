@@ -169,7 +169,7 @@ const refines = (shape: Shape): boolean => holds(shape, (s) => (s.t === "string"
 // one variant that writes is that variant alone.
 export const zeroSized = (shape: Shape, linked?: boolean): boolean => {
   const inner = (s: Shape) => zeroSized(s, linked);
-  const writers = shape.t === "enum" && linked && shape.out && shape.variants.some((variant) => variant.into && !variant.into.other) ? shape.variants.filter((variant) => !variant.into) : [];
+  const writers = shape.t === "enum" && linked && (shape.out || shape.dflt) && shape.variants.some((variant) => variant.into && !variant.into.other) ? shape.variants.filter((variant) => !variant.into) : [];
   return (
     shape.t === "unit" ||
     (shape.t === "bytes" && shape.n === 0) ||
@@ -429,7 +429,6 @@ export const converts = (shape: Shape, writing?: boolean): boolean => {
   );
 };
 
-// `never`: a never variant may be drawn too, and drawing one sets `drew`.
 // never: never variants may be drawn, and `drew` says whether one was;
 // `written` only those in an enum written from its output.
 export const value = (r: Random, shape: Shape, never?: { drew: boolean; written?: boolean }): unknown => {
