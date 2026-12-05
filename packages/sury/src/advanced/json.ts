@@ -133,7 +133,9 @@ export const jsonEncoderFn = (input: Val, target: Internal): Val => {
     // lone one is (CONTENT_CODEC_SPEC.md rule 2) - but the dispatch works from
     // the target's own variants, so the hop through the stored form has to be
     // spelled into them. `perVariantTo` does the same on the way out.
-    const anyOf = target.anyOf;
+    // A described member's arms each take their own hop, as held flat: hopped
+    // whole for the `undefined` it holds, it read nothing but `null`.
+    const anyOf = target.anyOf?.flatMap(B_unionDescribed);
     // The variant's own head, exactly as the `else` branch below reads the
     // target's: an arm that already says how it is stored (`S.string.with(S.to,
     // S.uint8Array)` is text, not base64) keeps saying it. An arm already shaped
