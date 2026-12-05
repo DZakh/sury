@@ -473,6 +473,10 @@ export type Internal = {
   //     `unionDecoder`, `unionTargetOwns`, `unionResolveToUnion`; json.ts
   //     `jsonEncoderFn`), so the codec reads the whole schema off the link it
   //     converts from.
+  //   131072 a union of some of a 65536 target's own members, built by
+  //     `unionResolveToUnion` to hand a value on to that target: a part of
+  //     the target handed back to it, so it leaves the rest uncovered. A
+  //     user's union of the same members never carries it.
   // Reads 0 off the prototype when a schema claims nothing. Never write 0 on
   // a schema a union could hold: `unionIsTransparent` counts own fields, and
   // the key alone would stop every union from flattening. The two container

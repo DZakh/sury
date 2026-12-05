@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: ((A, B) => S.union([A, B]).with(S.to, S.union([A, B, S.number]).with(S.to, S.json)))(S.schema("a"), S.schema("b"))
+  input: '"a" | "b"'
+  output: JSON
+  instantiations: 6206
+jsonSchema:
+  input: '{ enum: ["a", "b"] }'
+  output: "{}"
+isEqual:
+  input: strictEqual
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: strictCompare
+  output: "throws: [Sury] Can't compare JSON. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: 'SuryError: Ambiguous "a" | "b" -> "a" | "b" | number. Should number be decoded or ignored? Choose with S.to for "a" -> number, or S.never -> number'
+  decode: eq-to-parse
+  encode:
+    creationError: 'SuryError: Ambiguous "a" | "b" | number -> "a" | "b". Should number be decoded or ignored? Choose with S.to for number -> "a", or S.never -> number'

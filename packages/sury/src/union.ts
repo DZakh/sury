@@ -2235,20 +2235,13 @@ const unionResolveToUnion = (
       unionInvalid(input, source, target, sourceOut, true);
     }
   }
-  // A target whose `.to` takes it whole is converted into whole past the
-  // variant each member takes, rather than handing that `.to` the member alone.
-  // The target itself takes a source of its own members, a hand-off met
-  // again that wrapping once more would never end, and a member it converts,
-  // whose output it would otherwise meet as its input. Such a source is a
-  // part of the target handed back to it, so it leaves the rest uncovered.
-  const again = whole && variants.every((variant) => targets.includes(variant));
   for (let t = 0; t < targets.length; t++) {
     const targetVariant = targets[t]!;
     const opposite = unionOpposite(targetVariant);
     // A nullish target is covered by the opposite nullish source through the
     // bridge, even without a same-type match of its own.
     if (
-      !again &&
+      !(source.flags & 131072) &&
       targetVariant.type !== neverTag &&
       !unionNeverLink(targetVariant) &&
       !covered[t] &&
@@ -2260,6 +2253,12 @@ const unionResolveToUnion = (
     }
   }
 
+  // A target whose `.to` takes it whole is converted into whole past the
+  // variant each member takes, rather than handing that `.to` the member alone.
+  // The target itself takes a source of its own members, a hand-off met
+  // again that wrapping once more would never end, and a member it converts,
+  // whose output it would otherwise meet as its input.
+  const again = whole && variants.every((variant) => targets.includes(variant));
   return matches.map((matched, idx) => {
     if (matched === U) return matched;
     // A nullish value crossing the bridge into a member that converts (a
@@ -2277,6 +2276,7 @@ const unionResolveToUnion = (
     if (matched === target || again || (whole && (matched.to !== U || unionShaped(matched)))) return refined || target;
     if (whole) return updateOutput<Internal>(matched, (mut) => {
       mut.to = refined || target;
+      if (matched.type === anyOfTag && !targets.includes(matched)) mut.flags |= 131072;
       // The member's own output ran its refinement on the way in. Any other
       // member, the target taking the value whole checks again as it picks
       // the member out, refinement included, except a union member, which it
