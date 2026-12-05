@@ -1389,7 +1389,9 @@ const unionEmit = (
     const caseInput = B_scope(source);
     caseInput.u = true;
     caseInput.t = source.t;
-    if (isLiteral(member.s) || member.s.type === anyOfTag) caseInput.w = 1 | exact;
+    // Only a described member is read flat with its siblings, so only it
+    // reads the const exactly as the union did.
+    if (isLiteral(member.s) || member.s.type === anyOfTag) caseInput.w = unionDescribed(member.s)[0] !== member.s ? 1 | exact : 1;
     caseInput.io = false;
     caseInput.e = member.s;
     // A value proven to be the group's runtime tag is re-labelled with this

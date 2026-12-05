@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.literal(1).with(S.to, S.union([S.union([S.number, S.boolean]).with(S.to, S.string), S.literal(1)]))
+  input: "1"
+  output: string | 1
+  instantiations: 6450
+jsonSchema:
+  input: '{ type: "number", const: 1 }'
+  output: '{ anyOf: [{ type: "string" }, { type: "number", const: 1 }] }'
+  openapi-3.0:
+    input: '{ type: "number", enum: [1] }'
+    output: '{ anyOf: [{ type: "string" }, { type: "number", enum: [1] }] }'
+isEqual:
+  input: alwaysEqual
+  output: strictEqual
+compare:
+  input: alwaysCompare
+  output: "throws: [Sury] Can't compare string | 1. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Ambiguous 1 -> number | boolean. Should boolean be decoded or ignored? Choose with S.to for 1 -> boolean, or S.never -> boolean"
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Ambiguous string | 1 -> 1. Should string be decoded or ignored? Choose with S.to for string -> 1, or S.never -> string"
