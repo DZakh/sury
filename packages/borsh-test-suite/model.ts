@@ -81,6 +81,48 @@ const holds = (shape: Shape, test: (shape: Shape) => boolean): boolean =>
 // Bytes of a variant read into another are a second spelling of its values.
 export const readsInto = (shape: Shape): boolean => holds(shape, (s) => s.t === "enum" && s.variants.some((variant) => variant.into));
 
+// The value a decode reads back from the bytes of `v`: a variant read into
+// another comes back as that one.
+export const readBack = (shape: Shape, v: unknown): unknown => {
+  const fields = (entries: Field[], object: Record<string, unknown>) => {
+    const out = { ...object };
+    for (const [name, field] of entries) out[name] = readBack(field, object[name]);
+    return out;
+  };
+  switch (shape.t) {
+    case "vec":
+      return (v as unknown[]).map((item) => readBack(shape.item, item));
+    case "tuple":
+      return (v as unknown[]).map((item, idx) => readBack(shape.items[idx]!, item));
+    case "struct":
+      return fields(shape.fields, v as Record<string, unknown>);
+    case "option":
+      if (v === undefined || v === null) return v;
+      return readBack(shape.some.t === "option" && !shape.some.swap ? shape.some.some : shape.some, v);
+    case "enum": {
+      const kindOf = (idx: number) => (shape.tags ? shape.tags[idx] : shape.variants[idx]!.name);
+      const idx = shape.variants.findIndex((_, at) => kindOf(at) === (typeof v === "object" ? (v as { kind: unknown }).kind : v));
+      const variant = shape.variants[idx]!;
+      if (!variant.fields) return v;
+      const out = fields(variant.fields, v as Record<string, unknown>);
+      if (variant.into) out.kind = kindOf(variant.into.idx);
+      return out;
+    }
+    case "map": {
+      const map = v as Record<string, unknown>;
+      const copy: Record<string, unknown> = {};
+      for (const key of Object.keys(map)) Object.defineProperty(copy, key, { value: readBack(shape.value, map[key]), enumerable: true, writable: true, configurable: true });
+      return copy;
+    }
+    case "rec": {
+      const node = v as { value: unknown; next?: unknown };
+      return { ...node, value: readBack(shape.value, node.value), next: node.next === undefined ? undefined : readBack(shape, node.next) };
+    }
+    default:
+      return v;
+  }
+};
+
 // A never variant read into another's output, written from that output, is
 // two variants of one value S.borsh can't tell apart, so it refuses them.
 export const writesInto = (shape: Shape): boolean => holds(shape, (s) => s.t === "enum" && (!!s.out || !!s.dflt) && s.variants.some((variant) => variant.into));

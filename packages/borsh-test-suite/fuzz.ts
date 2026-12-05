@@ -4,7 +4,9 @@
 // - round trip: a value decodes back from its bytes, and parse agrees
 // - canonical: bytes one edit away from a value's either fail with an S.Error
 //   or decode to a value that encodes back to exactly them, so no two byte
-//   strings read as the same value, but where a variant reads into another
+//   strings read as the same value. Bytes a variant reads into another are
+//   the one exception: they decode to what the shape with that variant made
+//   plain reads them as, read into the other
 // - foreign: a value of another shape is written only if a parse that checks
 //   it first writes it too, and as the same bytes. An encode trusts its
 //   input's type, and a conversion before the writer acts on that trust, so
@@ -15,8 +17,8 @@
 // - chained: a link past the bytes, S.uint8Array then S.base64, meets the
 //   bytes themselves in both directions
 // - never: bytes of a never variant, written by the shape with it made plain,
-//   read back as the value they were written from, or as the variant it
-//   reads into, and that value is never written back as them
+//   read back as the value they were written from, read into the variant it
+//   reads into if any, and that value is never written back as them
 // - apart: an enum written from its output, whose never variant reads into
 //   another variant's output, is refused, whether into that variant's own
 //   schema or one built alike
@@ -32,6 +34,7 @@ import {
   describe,
   mutations,
   js,
+  readBack,
   readsInto,
   readsNever,
   withoutNever,
@@ -90,7 +93,9 @@ export const fuzz = (seed: number): number => {
       continue;
     }
     const jsSchema = js(s) as borsh.Schema | undefined;
-    const plainEncode = readsNever(s) ? (S.encodeOrThrow(sury(withoutNever(s)), S.borsh) as (value: unknown) => Uint8Array) : undefined;
+    const plain = readsNever(s) ? sury(withoutNever(s)) : undefined;
+    const plainEncode = plain && (S.encodeOrThrow(plain, S.borsh) as (value: unknown) => Uint8Array);
+    const plainDecode = plain && readsInto(s) ? S.decodeOrThrow(S.borsh, plain) : undefined;
     for (let k = 0; k < VALUES; k++) {
       if (plainEncode) {
         const drawn = { drew: false };
@@ -100,7 +105,7 @@ export const fuzz = (seed: number): number => {
           try {
             const bytes = plainEncode(v);
             const back = decode(bytes);
-            if (!readsInto(s) && !isDeepStrictEqual(back, v)) fail(`decoded ${inspect(back, { depth: 6 })} from ${hex(bytes)}`);
+            if (!isDeepStrictEqual(back, readBack(s, v))) fail(`decoded ${inspect(back, { depth: 6 })} from ${hex(bytes)}`);
             try {
               const again = encode(back);
               if (hex(again) === hex(bytes)) fail(`written back as ${hex(bytes)}`);
@@ -161,8 +166,16 @@ export const fuzz = (seed: number): number => {
         try {
           const read = decode(mutated);
           const again = encode(read);
-          if (hex(again) !== hex(mutated) && !readsInto(s))
-            fail(`${hex(mutated)} decoded, but encodes back as ${hex(again)}`);
+          if (hex(again) !== hex(mutated)) {
+            let into: unknown;
+            try {
+              const plainRead = plainDecode?.(mutated);
+              into = readBack(s, plainRead);
+              if (isDeepStrictEqual(into, plainRead)) into = undefined;
+            } catch {}
+            if (into === undefined) fail(`${hex(mutated)} decoded, but encodes back as ${hex(again)}`);
+            else if (!isDeepStrictEqual(read, into)) fail(`${hex(mutated)} decoded as ${inspect(read, { depth: 6 })}, read into ${inspect(into, { depth: 6 })}`);
+          }
         } catch (error) {
           if (!(error instanceof S.Error))
             fail(`${hex(mutated)} threw ${String(error)}`);
