@@ -81,6 +81,7 @@ import {
 } from "../modifiers";
 import {
  unionDecoder,
+ unionDescribed,
  unionFactory,
  unionRewriteTo
 } from "../union";
@@ -438,7 +439,7 @@ export const jsonString = /* @__PURE__ */ (() => {
       if (target.flags & 1 && !(target.flags & 4)) {
         return input;
       }
-      if (B_isText(target) || target.anyOf?.some(B_isText)) {
+      if (B_isText(target) || target.anyOf?.flatMap(unionDescribed).some(B_isText)) {
         // The text a read into this format was reversed from: widened to a
         // plain string, so a union target narrows it by type instead of
         // meeting this format again arm by arm.

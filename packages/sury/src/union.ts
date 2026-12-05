@@ -2112,7 +2112,7 @@ const unionResolve = (
 // the members it holds. Not one carrying a default: no union built apart
 // from it spells that, and read flat, `S.union([S.optional(S.string, "e"),
 // S.boolean])` met a string source as ambiguous.
-const unionDescribed = (member: Internal): Internal[] =>
+export const unionDescribed = (member: Internal): Internal[] =>
   member.type === anyOfTag && member.to === U && member.parser === U && !("default" in member) && unionIsTransparent(member, true)
     ? member.anyOf!.flatMap(unionDescribed)
     : [member];

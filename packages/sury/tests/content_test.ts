@@ -93,6 +93,9 @@ test("a reading is only offered where there are two", () => {
   expect(() => S.optional(S.uint8Array).with(S.to, S.jsonString, "unpack")).toThrow(
     "Can't unpack undefined: it has no text",
   );
+  expect(() =>
+    S.union([S.meta(S.union([S.string, S.number]), { description: "d" }), S.boolean]).with(S.to, S.jsonString, "unpack"),
+  ).toThrow("Can't unpack number: it has no text");
   // The arm passes through where the target has it, and the reading placed on
   // the text alone is the spelling the refusal points to.
   expect(S.decodeOrThrow(S.optional(S.string).with(S.to, S.optional(S.jsonString), "unpack"))(undefined)).toBe(
