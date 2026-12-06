@@ -238,18 +238,19 @@ export const isJsonable = (schema: Internal): boolean => {
   );
 };
 
-// Per-variant conversion instead of a generic `undefined | X` check: the
-// variants `keep` names stay as they are (an undefined one, so the object
-// rebuild omits the field - #311), the rest get `.to(target)` appended and
-// keep converting recursively.
-// A member rendering through `json` whole, nested in a union kept apart (a
-// refined or described one) as much as held flat: met piecewise, a ref reached
-// jsonPiece as JSON text and was written as a string holding it.
+// A member rendering through `json` whole, held flat or reached through any
+// union on the Output side (a refined or described one, or one a member
+// converts to): met piecewise, a ref reached jsonPiece as JSON text and was
+// written as a string holding it.
 const jsonOpaque = (variant: Internal): boolean => {
   const output = getOutputSchema(variant);
   return !!(tagFlags[output.type]! & (1 | 512)) || !!output.anyOf?.some(jsonOpaque);
 };
 
+// Per-variant conversion instead of a generic `undefined | X` check: the
+// variants `keep` names stay as they are (an undefined one, so the object
+// rebuild omits the field - #311), the rest get `.to(target)` appended and
+// keep converting recursively.
 const perVariantTo = (
   variants: Internal[],
   target: Internal,
