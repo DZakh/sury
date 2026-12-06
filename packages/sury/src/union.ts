@@ -517,8 +517,8 @@ const unionDiscriminator = (schema: Internal): UnionDiscriminator | undefined =>
 // ── Rejections ───────────────────────────────────────────────────────────────
 
 // Rules 2 and 3, exception - nullish arm. Opposite a schema with no place for
-// the value, a bare `null`/`undefined` variant, or a union described of only
-// those, is dropped: it neither makes the pair ambiguous nor converts (never
+// the value, a bare `null`/`undefined` variant, or a union described or
+// refined of only those, is dropped: it neither makes the pair ambiguous nor converts (never
 // `"undefined"` text), and the value is rejected - `S.optional(X)` meets a
 // single T as X -> T. A place for it: `unknown`, a nullish type, a union, a
 // recursive ref (`S.json` among them), an env var (unset, or `""`) or a JSON
@@ -541,7 +541,7 @@ const unionDropNullish = (
   }
   const kept = variants.filter(
     (variant) =>
-      !B_unionDescribed(variant).every((member) => tagFlags[(outputSide ? unionOutput(member) : member).type]! & (16 | 32))
+      !B_unionHeld(variant, true).every((member) => tagFlags[(outputSide ? unionOutput(member) : member).type]! & (16 | 32))
   );
   return kept.length ? kept : variants;
 };

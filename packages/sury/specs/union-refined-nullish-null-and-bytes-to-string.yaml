@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union([S.nullish(S.literal(null)).with(S.refine, (v) => typeof v !== "string"), S.uint8Array]).with(S.to, S.string)
+  input: Uint8Array<ArrayBufferLike> | null | undefined
+  output: string
+  instantiations: 6084
+jsonSchema:
+  input: Expected JSON, received null | undefined
+  output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>a===b||(a===null?b===null:a===void 0?b===void 0:b!=null&&e[1](a,b))
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{if(i instanceof e[1]){let v0=e[0].decode(i);i=v0;}else{throw e[2](i)}return i}catch(v1){e[3](v1)}}
+    examples:
+      none:
+        input: "null"
+        error: Expected Uint8Array, received null
+      absent:
+        input: undefined
+        error: Expected Uint8Array, received undefined
+      bytes:
+        input: new Uint8Array([97])
+        output: '"a"'
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{i=e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      text:
+        input: '"a"'
+        output: new Uint8Array([97])
+      null-text:
+        input: '"null"'
+        output: new Uint8Array([110, 117, 108, 108])
