@@ -1643,7 +1643,10 @@ const unionEmit = (
     return out;
   }
   out.e = self;
-  return B_markOutput(out, input);
+  // In another union's case, a value no case takes goes on to the members
+  // after it, so the input refinement waits past the dispatch for what a case
+  // took. With no case writing back, that is the value it was handed.
+  return B_markOutput(out, input.g.o & 4 && !output.t ? U : input);
 };
 
 
@@ -1881,12 +1884,10 @@ const unionHand = (link: Internal, to: Internal): void => {
 const unionRefinedConverts = (schema: Internal, converted: boolean): boolean =>
   schema.type === anyOfTag && (schema.refiner !== U || schema.inputRefiner !== U) && (converted || schema.anyOf!.some(unionMayConvert));
 
-// Conservatively: a ref may resolve to anything.
+// Conservatively: a ref may resolve to anything, and an object or an array
+// arm may build the value anew, so its case writes back whatever its fields do.
 const unionMayConvert = (schema: Internal): boolean =>
-  schema.to !== U ||
-  schema.parser !== U ||
-  !!(tagFlags[schema.type]! & 512) ||
-  [...(schema.anyOf || []), ...(schema.items || []), ...Object.values(schema.properties || {}), ...(typeof schema.additionalItems === "object" ? [schema.additionalItems] : [])].some(unionMayConvert);
+  schema.to !== U || schema.parser !== U || !!(tagFlags[schema.type]! & (64 | 128 | 512)) || !!schema.anyOf?.some(unionMayConvert);
 
 // An input refinement goes on the head of an arm, an output one on its tail:
 // an arm linked on reads a different value at each end.

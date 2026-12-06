@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.union([S.schema({ a: S.string }), S.boolean]).with(S.refine, (v) => typeof v === "boolean"), S.schema({ a: S.string, b: S.number })])'
+  input: "boolean | { a: string; } | { a: string; b: number; }"
+  output: "boolean | { a: string; } | { a: string; b: number; }"
+  instantiations: 9733
+jsonSchema:
+  input: '{ anyOf: [{ anyOf: [{ type: "object", properties: { a: { type: "string" } }, required: ["a"] }, { type: "boolean" }] }, { type: "object", properties: { a: { type: "string" }, b: { type: "number" } }, required: ["a", "b"] }] }'
+  output: '{ anyOf: [{ anyOf: [{ type: "object", properties: { a: { type: "string" } }, required: ["a"] }, { type: "boolean" }] }, { type: "object", properties: { a: { type: "string" }, b: { type: "number" } }, required: ["a", "b"] }] }'
+isEqual: (a,b)=>a===b||e[0](a,b)
+compare: "throws: [Sury] Can't compare { a: string; } | boolean | { a: string; b: number; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v1;for(;;){l2:{try{for(;;){if(typeof i==="object"&&i&&!Array.isArray(i)){let v0=i.a;if(!(typeof v0==="string")){v1=[v1,e[0],v0];break l2}let v3={a:v0};if(!(e[1](v3))){v1=[v1,e[2],v3];break l2}i=v3;break}if(typeof i==="boolean"){if(!(e[1](i))){v1=[v1,e[3],i];break l2}break}v1=[v1,e[4](i)];break l2}break}catch(x){v1=[v1,e[7](x)]}}if(typeof i==="object"&&i&&!Array.isArray(i)){l5:{let v4=i.a,v6=i.b;if(!(typeof v4==="string")){v1=[v1,e[5],v4];break l5}if(!(typeof v6==="number"&&v6==v6)){v1=[v1,e[6],v6];break l5}i={a:v4,b:v6};break}}throw e[8](i,v1)}return i}catch(v7){e[9](v7)}}
+    examples:
+      wider-object:
+        input: '{ a: "x", b: 1 }'
+        output: '{ a: "x", b: 1 }'
+      refused-object:
+        input: '{ a: "x" }'
+        error: |-
+          Expected { a: string; } | boolean | { a: string; b: number; }, received { a: "x"; }
+          - Refinement failed
+          - At b: Expected number, received undefined
+      boolean:
+        input: "true"
+        output: "true"
+  decode: identity
+  encode: identity
