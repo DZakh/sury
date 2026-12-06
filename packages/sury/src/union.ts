@@ -518,14 +518,14 @@ const unionDiscriminator = (schema: Internal): UnionDiscriminator | undefined =>
 
 // Rules 2 and 3, exception - nullish arm. Opposite a schema with no place for
 // the value, a bare `null`/`undefined` variant, or a union described or
-// refined of only those, is dropped: it neither makes the pair ambiguous nor converts (never
-// `"undefined"` text), and the value is rejected - `S.optional(X)` meets a
-// single T as X -> T. A place for it: `unknown`, a nullish type, a union, a
-// recursive ref (`S.json` among them), an env var (unset, or `""`) or a JSON
-// document string - the same test composites.ts makes for an optional field
-// encoded into a dict. Compared on the side the other schema meets: output
-// under rule 3, input under rule 2. A list that would empty is kept whole:
-// two literals, not a wrapper.
+// refined of only those, is dropped: it neither makes the pair ambiguous nor
+// converts (never `"undefined"` text), and the value is rejected -
+// `S.optional(X)` meets a single T as X -> T. A place for it: `unknown`, a
+// nullish type, a union, a recursive ref (`S.json` among them), an env var
+// (unset, or `""`) or a JSON document string - the same test composites.ts
+// makes for an optional field encoded into a dict. Compared on the side the
+// other schema meets: output under rule 3, input under rule 2. A list that
+// would empty is kept whole: two literals, not a wrapper.
 const unionDropNullish = (
   variants: Internal[],
   other: Internal | undefined,

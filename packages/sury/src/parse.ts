@@ -453,8 +453,11 @@ const reverseDict = (dict: Record<string, Internal>): Record<string, Internal> =
   return reversed;
 }
 
-const reverseReadingOf = (schema: Internal): Internal["reverseReading"] =>
-  schema.reverseReading || schema.anyOf?.map(reverseReadingOf).find((reading) => reading);
+const reverseReadingOf = (schema: Internal): Internal["reverseReading"] => {
+  let reading = schema.reverseReading;
+  reading || schema.anyOf?.some((arm) => (reading = reverseReadingOf(arm)));
+  return reading;
+};
 
 // The general `reversed` getter: every schema can answer its reverse - the
 // self-reverse prototype shadows this with `this`, and a first read here
