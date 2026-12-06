@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.array(S.optional(S.jsonString)).with(S.to, S.jsonStringWithSpace(2))
+  input: (string | undefined)[]
+  output: string
+  instantiations: 4727
+jsonSchema:
+  input: "Failed at []: Expected JSON, received JSON string | undefined"
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare (JSON string | undefined)[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{Array.isArray(i)||e[3](i);for(let v0=0;v0<i.length;++v0){let v1=i[v0];for(;;){if(typeof v1==="string"){try{JSON.parse(v1)}catch(t){e[0](v1,[v0])}break}if(v1===void 0)break;throw e[1](v1,void 0,[v0])}}let v4=new Array(i.length);for(let v2=0;v2<i.length;++v2){let v3=i[v2];for(;;){if(typeof v3==="string")break;if(v3===void 0){v3=null;break}throw e[2](v3,void 0,[v2])}v4[v2]=v3}return JSON.stringify(v4,null,2)}catch(v5){e[4](v5)}}
+    examples:
+      json-text:
+        input: '["\"x\""]'
+        output: '"[\n  \"\\\"x\\\"\"\n]"'
+      absent:
+        input: "[undefined]"
+        output: '"[\n  null\n]"'
+  decode:
+    expression: i=>{try{let v3=new Array(i.length);for(let v1=0;v1<i.length;++v1){let v2=i[v1];for(;;){if(typeof v2==="string")break;if(v2===void 0){v2=null;break}throw e[0](v2,void 0,[v1])}v3[v1]=v2}return JSON.stringify(v3,null,2)}catch(v4){e[1](v4)}}
+    examples:
+      json-text:
+        input: '["\"x\""]'
+        output: '"[\n  \"\\\"x\\\"\"\n]"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}Array.isArray(v0)||e[3](v0);let v3=new Array(v0.length);for(let v1=0;v1<v0.length;++v1){let v2=v0[v1];for(;;){if(typeof v2==="string"){try{JSON.parse(v2)}catch(t){e[1](v2,[v1])}break}if(v2===null){v2=void 0;break}throw e[2](v2,void 0,[v1])}v3[v1]=v2}return v3}catch(v4){e[4](v4)}}
+    examples:
+      json-text:
+        input: '"[\n  \"\\\"x\\\"\"\n]"'
+        output: '["\"x\""]'

@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.schema({ a: S.jsonString, b: S.unknown }).with(S.to, S.json)"
+  input: "{ a: string; b?: unknown; }"
+  output: JSON
+  instantiations: 6027
+jsonSchema:
+  input: '{ type: "object", properties: { a: { type: "string", contentMediaType: "application/json" }, b: {} }, required: ["a", "b"] }'
+  fromInputType: "{ a: string; b: JSON; }"
+  output: '{ type: "object", properties: { a: { type: "string", contentMediaType: "application/json" }, b: {} }, additionalProperties: false, required: ["a", "b"] }'
+  fromOutputType: "{ a: string; b: JSON; }"
+  openapi-3.0:
+    input: '{ type: "object", properties: { a: { type: "string" }, b: {} }, required: ["a", "b"] }'
+    output: '{ type: "object", properties: { a: { type: "string" }, b: {} }, additionalProperties: false, required: ["a", "b"] }'
+isEqual:
+  input: (a,b)=>a===b||a.a===b.a&&e[0](a.b,b.b)
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare { a: JSON string; b: unknown; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare JSON. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[4](i);let v0=i.a;typeof v0==="string"||e[1](v0);try{JSON.parse(v0)}catch(t){e[0](v0)}try{e[2](i.b);}catch(v1){e[3](v1,["b"])}return {a:v0,b:i.b}}catch(v2){e[5](v2)}}
+    examples:
+      json-text:
+        input: '{ a: "\"x\"", b: 1 }'
+        output: '{ a: "\"x\"", b: 1 }'
+  decode:
+    expression: i=>{try{try{e[0](i.b);}catch(v0){e[1](v0,["b"])}return {a:i.a,b:i.b}}catch(v1){e[2](v1)}}
+    examples:
+      json-text:
+        input: '{ a: "\"x\"", b: 1 }'
+        output: '{ a: "\"x\"", b: 1 }'
+  encode:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[2](i);let v0=i.a;typeof v0==="string"||e[1](v0);try{JSON.parse(v0)}catch(t){e[0](v0)}return {a:v0,b:i.b}}catch(v1){e[3](v1)}}
+    examples:
+      json-text:
+        input: '{ a: "\"x\"", b: 1 }'
+        output: '{ a: "\"x\"", b: 1 }'

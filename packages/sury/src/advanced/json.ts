@@ -271,6 +271,12 @@ const perVariantTo = (
   return mapped;
 };
 
+// An item already JSON stays as it is, and a union converts arm by arm: JSON
+// text converted to `json` is read as the document it holds, where an item
+// stores it as a string (CONTENT_CODEC_SPEC.md rule 2) whatever its siblings.
+const jsonItem = (item: Internal): Internal =>
+  isJsonable(item) ? item : item.type === anyOfTag ? perVariantTo(item.anyOf!, json, isJsonable) : json;
+
 export const jsonDecoderFn = (input: Val): Val => {
   B_rejectUnsettled(input, input.e);
   const inputTagFlag = tagFlags[input.s.type]!;
@@ -281,16 +287,16 @@ export const jsonDecoderFn = (input: Val): Val => {
     return B_nextConst(input, nullLiteral);
   } else if ((inputTagFlag & 128)) {
     const expected = baseSchema(arrayTag, false, arrayDecoder);
-    expected.items = input.s.items!.map((_) => json);
+    expected.items = input.s.items!.map(jsonItem);
     expected.additionalItems =
       typeof input.s.additionalItems === "object"
-        ? json
+        ? jsonItem(input.s.additionalItems)
         : input.s.additionalItems;
     expected.to = input.e.to;
     return parse(B_refine(input, U, U, expected));
   } else if ((inputTagFlag & 64)) {
     if (typeof input.s.additionalItems === "object") {
-      const expected = dictFactory(json);
+      const expected = dictFactory(jsonItem(input.s.additionalItems));
       expected.to = input.e.to;
       return parse(B_refine(input, U, U, expected));
     } else {
@@ -318,7 +324,7 @@ export const jsonDecoderFn = (input: Val): Val => {
             return itemOutput;
           });
         } else {
-          itemVal.e = json;
+          itemVal.e = jsonItem(itemVal.s);
           B_field(jsonVal, key, () => parse(itemVal));
         }
       }

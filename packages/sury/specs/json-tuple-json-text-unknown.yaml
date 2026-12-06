@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.tuple([S.jsonString, S.unknown]).with(S.to, S.json)
+  input: "[string, unknown]"
+  output: JSON
+  instantiations: 7314
+jsonSchema:
+  input: '{ type: "array", minItems: 2, maxItems: 2, items: [{ type: "string", contentMediaType: "application/json" }, {}] }'
+  fromInputType: "[string, JSON]"
+  output: '{ type: "array", minItems: 2, maxItems: 2, items: [{ type: "string", contentMediaType: "application/json" }, {}] }'
+  fromOutputType: "[string, JSON]"
+  draft-2020-12:
+    input: '{ type: "array", minItems: 2, maxItems: 2, prefixItems: [{ type: "string", contentMediaType: "application/json" }, {}], $schema: "https://json-schema.org/draft/2020-12/schema" }'
+    output: '{ type: "array", minItems: 2, maxItems: 2, prefixItems: [{ type: "string", contentMediaType: "application/json" }, {}], $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    input: '{ type: "array", minItems: 2, maxItems: 2, items: { anyOf: [{ type: "string" }, {}] } }'
+    fromInputType: "[JSON, JSON]"
+    output: '{ type: "array", minItems: 2, maxItems: 2, items: { anyOf: [{ type: "string" }, {}] } }'
+    fromOutputType: "[JSON, JSON]"
+isEqual:
+  input: (a,b)=>a===b||a[0]===b[0]&&e[0](a[1],b[1])
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare unknown. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare JSON. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{Array.isArray(i)&&i.length===2||e[4](i);let v0=i[0];typeof v0==="string"||e[1](v0);try{JSON.parse(v0)}catch(t){e[0](v0)}try{e[2](i[1]);}catch(v1){e[3](v1,["1"])}return i}catch(v2){e[5](v2)}}
+    examples:
+      json-text:
+        input: '["\"x\"", 1]'
+        output: '["\"x\"", 1]'
+  decode:
+    expression: i=>{try{try{e[0](i[1]);}catch(v0){e[1](v0,["1"])}return i}catch(v1){e[2](v1)}}
+    examples:
+      json-text:
+        input: '["\"x\"", 1]'
+        output: '["\"x\"", 1]'
+  encode:
+    expression: i=>{try{Array.isArray(i)||e[3](i);i.length===2||e[2](i);let v0=i[0];typeof v0==="string"||e[1](v0);try{JSON.parse(v0)}catch(t){e[0](v0)}return i}catch(v1){e[4](v1)}}
+    examples:
+      json-text:
+        input: '["\"x\"", 1]'
+        output: '["\"x\"", 1]'
