@@ -595,16 +595,27 @@ export const setDefault = (owner: Internal, original: Internal, v: unknown, by: 
           // called it, so it shows no spelling there. A value that reads back
           // as yet another one (a codec appending a suffix) is no fix either.
           const option = by !== 1 && (output.type === undefinedTag || !!output.has?.[undefinedTag]);
+          // One Some per option the default sits in: its own None, and each
+          // Some(None) it can hold. A None or Some(None) is spelled whole.
+          const depth =
+            option && by > 1
+              ? output.anyOf?.filter((m) => m.type === undefinedTag || m.properties?.[nestedLoc]).length || 1
+              : 0;
+          const written = (value: any): string =>
+            !depth || typeof value?.[nestedLoc] === numberTag
+              ? shown(value)
+              : value === U
+                ? "None"
+                : "Some(".repeat(depth) + shown(value) + ")".repeat(depth);
           let fix = "";
           if ((!option || by > 1) && pastes(parsed, by)) {
             try {
-              if (sameDefault(parse(decode(parsed)), parsed))
-                fix = `as ${option ? `Some(${shown(parsed)})` : shown(parsed)}`;
+              if (sameDefault(parse(decode(parsed)), parsed)) fix = `as ${written(parsed)}`;
             } catch {}
           }
           const loose = by > 1 ? "with S.Option.getOrWith" : by && pastes(v, by) ? `as () => ${shown(v)}` : "";
           reason =
-            `the schema outputs ${shown(v)} as ${shown(parsed)}` +
+            `the schema outputs ${written(v)} as ${written(parsed)}` +
             (fix || loose
               ? `. Write it ${fix}${fix && loose && ", or "}${loose && loose + " to use it unchecked"}`
               : "");
