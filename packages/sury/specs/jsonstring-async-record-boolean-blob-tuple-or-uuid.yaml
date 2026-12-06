@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.record(S.union([S.tuple([S.boolean, S.blob]), S.optional(S.uuid)])).with(S.to, S.jsonString)
+  input: "{ [x: string]: string | [boolean, Blob] | undefined; }"
+  output: string
+  instantiations: 7384
+jsonSchema:
+  input: "Failed at [][1]: Expected JSON, received Blob"
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=0;for(const k in a){if(!(k in b)||!((Array.isArray(a[k])?Array.isArray(b[k])&&a[k][0]===b[k][0]&&a[k][1]===b[k][1]:typeof a[k]==="string"?typeof b[k]==="string"&&a[k]===b[k]:b[k]===void 0)))return false;n++}for(const k in b)n--;return !n}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { [key: string]: [boolean, Blob] | uuid | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    isAsync: true
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[11](i);for(let v0 in i){let v1=i[v0];for(;;){if(Array.isArray(v1)&&v1.length===2){let v2=v1[0],v3=v1[1];typeof v2==="boolean"||e[0](v2,[v0,"0"]);v3 instanceof e[1]||e[2](v3,[v0,"1"]);break}if(typeof v1==="string"){e[3].test(v1)||e[4](v1,[v0]);break}if(v1===void 0)break;throw e[5](v1,void 0,[v0])}}let v5=[];for(let v4 of Object.keys(i)){let v6=i[v4];for(;;){if(Array.isArray(v6)){let v7=v6[1];let v8=v7.arrayBuffer().then(e[7]);let v9=v8.then(v8=>{return "\""+v8+"\""});let v10=""+v6[0];v6=v9.then(v9=>"["+v10+","+v9+"]");break}if(typeof v6==="string"){e[8].test(v6)||e[9](v6,[v4]);v6="\""+v6+"\"";break}if(v6===void 0)break;throw e[10](v6,void 0,[v4])}let v11=Promise.resolve(v6);v5.push(v11.then(v12=>v12===void 0?v12:e[6](v4)+":"+v12))}let v14=Promise.all(v5).then(v13=>v13.filter(Boolean).join(","));return v14.then(v14=>"{"+v14+"}").catch(e[12])}catch(v15){return e[13](v15)}}
+    examples:
+      tuple:
+        input: '{ k: [true, new Blob(["y"])] }'
+        output: '"{\"k\":[true,\"eQ==\"]}"'
+  decode:
+    isAsync: true
+    expression: i=>{try{let v2=[];for(let v1 of Object.keys(i)){let v3=i[v1];for(;;){if(Array.isArray(v3)){let v4=v3[1];let v5=v4.arrayBuffer().then(e[1]);let v6=v5.then(v5=>{return "\""+v5+"\""});let v7=""+v3[0];v3=v6.then(v6=>"["+v7+","+v6+"]");break}if(typeof v3==="string"){e[2].test(v3)||e[3](v3,[v1]);v3="\""+v3+"\"";break}if(v3===void 0)break;throw e[4](v3,void 0,[v1])}let v8=Promise.resolve(v3);v2.push(v8.then(v9=>v9===void 0?v9:e[0](v1)+":"+v9))}let v11=Promise.all(v2).then(v10=>v10.filter(Boolean).join(","));return v11.then(v11=>"{"+v11+"}").catch(e[5])}catch(v12){return e[6](v12)}}
+    examples:
+      tuple:
+        input: '{ k: [true, new Blob(["y"])] }'
+        output: '"{\"k\":[true,\"eQ==\"]}"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[10](v0);let v5={};for(let v1 in v0){let v2=v0[v1];for(;;){if(Array.isArray(v2)&&v2.length===2){let v3=v2[0],v4=v2[1];typeof v3==="boolean"||e[1](v3,[v1,"0"]);typeof v4==="string"||e[6](v4,[v1,"1"]);e[4](v4)||e[5](v4,[v1,"1"]);v2=[v3,new e[3]([e[2](v4)])];break}if(typeof v2==="string"){e[7].test(v2)||e[8](v2,[v1]);break}if(v2===null){v2=void 0;break}throw e[9](v2,void 0,[v1])}v1==="__proto__"?v5={...v5,[v1]:v2}:v5[v1]=v2}return v5}catch(v6){e[11](v6)}}
+    examples:
+      tuple:
+        input: '"{\"k\":[true,\"eQ==\"]}"'
+        output: '{ k: [true, new Blob(["y"])] }'

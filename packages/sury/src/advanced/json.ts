@@ -885,6 +885,22 @@ export const jsonString = /* @__PURE__ */ (() => {
       }`;
       return asyncNames.length > 1 ? `Promise.all([${asyncNames}]).then(${fn})` : `${asyncNames[0]}.then(${fn})`;
     };
+    // A sync piece is read inside that `.then` too, by when the union case
+    // holding this container has written the promise over the var it reads
+    // (`v=p.then(x=>"["+v[0]+","+x+"]")`), so it is read ahead into its own.
+    // A guarded piece already reads a var of its own, and may not run past
+    // its guard.
+    const settle = (): void => {
+      if (asyncNames.length) {
+        for (const { p, g } of entries) {
+          if (g === U && !(p.f & 1)) {
+            const name = B_varWithoutAllocation(input.g);
+            code += B_let(input.g, name, p.i);
+            p.i = name;
+          }
+        }
+      }
+    };
 
     for (let idx = 0; idx < fixedLen; idx++) {
       const location = isArr ? "" + idx : keys![idx]!;
@@ -951,6 +967,7 @@ export const jsonString = /* @__PURE__ */ (() => {
         // (knownBugs.ts `jsonstring-union-item-refined-twice`).
         if (!(schema.flags & 1536)) itemInput.io = true;
         let itemAsync = false;
+        let itemGuarded = false;
         const itemCode = B_sink(input.g, () => {
           // A fused container (see `fuse` in initJsonString and base.ts) emitted
           // no loop of its own, so this one owes whatever its items still do:
@@ -985,18 +1002,21 @@ export const jsonString = /* @__PURE__ */ (() => {
           // An async item can't be appended as it arrives: the loop collects each
           // item's text as a promise instead, and the chunk is their join.
           itemAsync = !!(p.f & 1);
+          // The guard reads the piece, a promise when it is async, so the
+          // resolved value is tested instead and the join leaves it out.
+          itemGuarded = itemAsync && g !== U;
           const itemVar = itemAsync ? B_varWithoutAllocation(input.g) : "";
           const appendCode = (): string =>
             itemAsync
               ? `${dynAcc}.push(${p.i}.then(${itemVar}=>${
-                  isArr ? itemVar : `${keyEmbed}(${iterVar})+":"+${itemVar}`
+                  isArr ? itemVar : `${itemGuarded ? `${itemVar}===void 0?${itemVar}:` : ""}${keyEmbed}(${iterVar})+":"+${itemVar}`
                 }))`
               : isArr
                 ? `${dynAcc}+=${
                     fixedLen ? `","` : `(${iterVar}?",":"")`
                   }+${foldStringCoercion(p.i)}`
                 : `${dynAcc}+=(${dynAcc}?",":"")+${keyEmbed}(${iterVar})+":"+${foldStringCoercion(p.i)}`;
-          return B_merge(p) + (g !== U ? `if(${g}!==void 0){${appendCode()}}` : appendCode());
+          return B_merge(p) + (g !== U && !itemAsync ? `if(${g}!==void 0){${appendCode()}}` : appendCode());
         });
         // `Object.keys`, not `for...in`: the latter walks the prototype chain,
         // so an inherited enumerable key would be serialized where
@@ -1016,7 +1036,7 @@ export const jsonString = /* @__PURE__ */ (() => {
             input.g,
             joined,
             `Promise.all(${dynAcc}).then(${partsVar}=>${
-              isArr && fixedLen ? `${partsVar}.length?","+${partsVar}.join(","):""` : `${partsVar}.join(",")`
+              isArr && fixedLen ? `${partsVar}.length?","+${partsVar}.join(","):""` : `${partsVar}${itemGuarded ? ".filter(Boolean)" : ""}.join(",")`
             })`,
           );
           dynAcc = joined;
@@ -1024,6 +1044,7 @@ export const jsonString = /* @__PURE__ */ (() => {
         }
       }
 
+      settle();
       chunk = isArr ? "[" : "{";
       for (let idx = 0; idx < fixedLen; idx++) {
         emitEntry(idx, idx === 0 ? "" : ",");
@@ -1048,6 +1069,7 @@ export const jsonString = /* @__PURE__ */ (() => {
     // Optional fields present: build into an accumulator var. Static comma for
     // a field that follows an always-present one, a runtime probe otherwise.
     // The first unconditional run seeds the accumulator's declaration.
+    settle();
     const accVar = B_varWithoutAllocation(input.g);
     // A definite first field lets the opening brace fold into the seed: no
     // `(acc?",":"")` probe is ever emitted then, so the seeded prefix can't
