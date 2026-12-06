@@ -341,22 +341,6 @@ export const KNOWN_BUGS: Known[] = [
     matches: (f) => f.fuzzer === "issues" && f.property === "independent" && f.shape.name === "json",
   },
   {
-    id: "jsonstring-any-member-skips-refinement",
-    kind: "bug",
-    summary:
-      "An item union holding `any` renders into a JSON string through the whole-document path, which calls " +
-      "none of its members' refinements: decode writes what a refined `any` member refuses, and on parse " +
-      "only the container's own pass calls it. A refined union holding the same members keeps its dispatch " +
-      "there and calls its refinement in the aggregate too.",
-    spec: "jsonstring-array-refined-any-member",
-    fuzzers: ["refined"],
-    matches: (f) =>
-      f.fuzzer === "refined" &&
-      f.property === "calls:list" &&
-      !f.detail.includes(" twice by flat member ") &&
-      describedHolds(f.shape).some((node) => node.name === "any" || node.name === "unknown"),
-  },
-  {
     id: "jsonstring-union-item-refined-twice",
     kind: "bug",
     summary:
