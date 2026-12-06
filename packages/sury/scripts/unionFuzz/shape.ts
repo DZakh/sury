@@ -8,7 +8,8 @@
 export type Shape = {
   name: string;
   args: Shape[];
-  // A modifier's name (`with`), or a default's printed value (`#value`).
+  // A modifier's name (`with`), a default's printed value (`#value`), or which
+  // of its kind an empty taker is (`envTo`, `optTo`, ...: its printed id).
   raw?: string;
   form?: "list" | "tree" | "union";
 };

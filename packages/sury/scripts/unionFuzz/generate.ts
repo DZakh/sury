@@ -209,7 +209,7 @@ const emptyTaker = (S: Sury, rng: Rng): MemberSpec => {
     ],
   ];
   const [id, schema, shape] = pick(rng, takers);
-  const taker: MemberSpec = { id, schema: schema(), shape: node(shape), lossy: true };
+  const taker: MemberSpec = { id, schema: schema(), shape: { ...node(shape), raw: id }, lossy: true };
   return rng() < 0.5 ? applyWrap(S, rng, taker) : taker;
 };
 

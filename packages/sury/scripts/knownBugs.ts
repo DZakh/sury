@@ -55,13 +55,14 @@ const intoJsonString = (shape: Shape): boolean =>
 const describedHolds = (shape: Shape): Shape[] =>
   ["union", "optional", "nullable", "nullish"].includes(shape.name) ? shape.args.flatMap(describedHolds) : [shape];
 
-// An array of a union linked into a JSON string (schemaFuzz/refined.ts
-// `composed`: the target is `with(to)`'s second argument). Every member the
-// refined family draws is refined.
+// An array of a union holding a refined member, linked into a JSON string
+// (schemaFuzz/refined.ts `composed`: the target is `with(to)`'s second
+// argument).
 const refinedItemsIntoJsonString = (shape: Shape): boolean => {
   const items = shape.name === "with" && shape.raw === "to" && shape.args[1]?.name === "jsonString" ? shape.args[0] : undefined;
   const array = items?.name === "with" ? items.args[0] : items;
-  return array?.name === "array" && array.args[0]?.name === "union";
+  const union = array?.name === "array" ? array.args[0] : undefined;
+  return union?.name === "union" && union.args.some((member) => some(member, (node) => node.name === "with" && node.raw === "refine"));
 };
 
 export const KNOWN_BUGS: Known[] = [
@@ -412,7 +413,10 @@ export const KNOWN_BUGS: Known[] = [
       "parseAsResult and async parse, where the same operation without the JSON string keeps null.",
     spec: "jsonstring-field-nullish-env-default",
     fuzzers: ["jsonText"],
-    matches: (f) => f.fuzzer === "jsonText" && f.property.startsWith("value:") && some(f.shape, (node) => node.name === "envTo"),
+    matches: (f) =>
+      f.fuzzer === "jsonText" &&
+      f.property.startsWith("value:") &&
+      some(f.shape, (node) => node.name === "envTo" && node.raw === 'env->nullable(string,"d")'),
   },
   {
     id: "jsonstring-default-renamed-field",
