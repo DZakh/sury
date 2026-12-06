@@ -560,37 +560,50 @@ export const decodeOutput = (output: Internal): ((v: unknown) => unknown) | unde
 // Input form (#452).
 //
 // Checked as an Output, the value can still be one the schema never outputs: a
-// trim checks the text trimmed and stores it trimmed, so the stored form parses
-// back to another value than the one written. The default is used as written,
-// so it has to come back unchanged through the forward parse too.
-export const setDefault = (owner: Internal, original: Internal, v: unknown): void => {
-  const output = reverse(original);
-  const decode = decodeOutput(output);
-  if (decode) {
-    let reason: string | undefined;
-    try {
+// trim checks the text trimmed and stores it trimmed, a URL is stored as the
+// text it reads back with its spaces encoded. The default is used as written,
+// so its stored form has to parse back to it. Black-box on purpose: a custom
+// codec that throws information away (null decoded to 0) looks exactly like a
+// trim from here, and its stored default is what a JSON Schema reader fills
+// in, so it is held to the same rule.
+//
+// True when that round trip held, which is what lets a format's escape-free
+// claim cover the default (modifiers.ts `getOrArms`). A never or async coder on
+// either side leaves nothing to compute it with.
+export const setDefault = (owner: Internal, original: Internal, v: unknown): boolean => {
+  const decode = decodeOutput(reverse(original));
+  const parse = decode && decodeOutput(original);
+  let reason: string | undefined;
+  let stage = "";
+  try {
+    if (decode) {
       const stored = (owner.default = decode(v));
-      const parse = decodeOutput(original);
       if (parse) {
-        // Only where the schema keeps the stored form as it is, so it
-        // normalizes (a trim) and never outputs the default. A custom codec
-        // that converts (text decoded to its length, null decoded to 0)
-        // reads its stored form back as another value, and that default is
-        // the caller's to choose.
+        stage = "parsing it back failed: ";
         const parsed = parse(stored);
-        if (!sameDefault(parsed, v) && sameDefault(parsed, stored)) {
-          reason = `the schema outputs ${shown(v)} as ${shown(parsed)}`;
-        }
+        if (!sameDefault(parsed, v)) reason = `the schema outputs ${shown(v)} as ${shown(parsed)}`;
       }
-    } catch (exn) {
-      reason = (getOrRethrow(exn) as unknown as { message: string })["message"];
     }
-    if (reason !== U) panic(`Invalid default for ${inputExpression(owner)}: ${reason}`);
+  } catch (exn) {
+    reason = stage + (getOrRethrow(exn) as unknown as { message: string })["message"];
   }
+  if (reason !== U) panic(`Invalid default for ${inputExpression(owner)}: ${reason}`);
+  return !!parse;
 }
 
-// Escaped, so the whitespace a trim takes off shows.
-const shown = (value: unknown): string => (typeof value === stringTag ? JSON.stringify(value) : stringify(value));
+// Escaped, so the whitespace a trim takes off shows, -0 apart from the 0 a
+// text or JSON form reads it back as, and ReScript's nested option marker as
+// the Some(None) the caller wrote.
+const shown = (value: any): string => {
+  const depth = value?.[nestedLoc];
+  return typeof value === stringTag
+    ? JSON.stringify(value)
+    : Object.is(value, -0)
+      ? "-0"
+      : typeof depth === numberTag
+        ? "Some(".repeat(depth + 1) + "None" + ")".repeat(depth + 1)
+        : stringify(value);
+};
 
 // Structural, for the values a default is written as: a Date by its time, an
 // instance with no own keys (a URL) by its text, and a field left out the same

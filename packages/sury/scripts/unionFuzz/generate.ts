@@ -71,7 +71,9 @@ const named = (id: string, build: () => unknown, fallback: () => unknown): unkno
 };
 
 // An Output value of `inner`, drawn the way every other output value is: the
-// sampler over the reverse. `undefined` is not one a default may be - it is the
+// sampler over the reverse, then written and read back, since a default has to
+// be one the schema outputs as it is (a trimmed text, a URL as it prints, what
+// a lossy codec reads). `undefined` is not one a default may be - it is the
 // absence the default replaces - and a shape the sampler cannot fill has none
 // to offer, so both fall back to the undefaulted wrap.
 const defaultFor = (S: Sury, rng: Rng, inner: MemberSpec): unknown => {
@@ -88,7 +90,12 @@ const defaultFor = (S: Sury, rng: Rng, inner: MemberSpec): unknown => {
   } catch {
     return NO_SAMPLE;
   }
-  return value;
+  // A never or async coder leaves no round trip, and the library none to
+  // hold the default to either.
+  try {
+    value = S.decodeOrThrow(S.encodeOrThrow(value, inner.schema), inner.schema);
+  } catch {}
+  return value === undefined ? NO_SAMPLE : value;
 };
 
 // An object that RESHAPES: its input has a field the output does not, so it

@@ -44,7 +44,7 @@ const refused =
 // No Input parses to `Some(None)` here, and encoding it writes None's form.
 test("a Some(None) default the schema never outputs is refused", () => {
   expect(() => R.$Option_getOr!(R.$option!(nested()), { BS_PRIVATE_NESTED_SOME_NONE: 0 })).toThrow(
-    "[Sury] Invalid default for string | undefined: the schema outputs { BS_PRIVATE_NESTED_SOME_NONE: 0; } as undefined",
+    "[Sury] Invalid default for string | undefined: the schema outputs Some(None) as undefined",
   );
 });
 
@@ -84,10 +84,55 @@ test("a default the schema would output changed is refused", () => {
   );
 });
 
+// The same where the stored form is converted, so it differs from the default
+// whether or not the schema normalizes it: JSON text, a custom codec, a URL or
+// a date written as text, a number read out of text.
+test("a default whose stored form reads back as another value is refused", () => {
+  const trimmed = () => S.email.with(S.trim);
+  expect(() => S.optional(S.jsonString.with(S.to, trimmed()), "a@b.co\n")).toThrow(
+    '[Sury] Invalid default for JSON string | undefined: the schema outputs "a@b.co\\n" as "a@b.co"',
+  );
+  expect(() =>
+    S.optional(
+      S.string.with(S.to, trimmed(), { decode: (x: string) => x.replace(/!$/, ""), encode: (x: string) => `${x}!` }),
+      "a@b.co\n",
+    ),
+  ).toThrow('[Sury] Invalid default for string | undefined: the schema outputs "a@b.co\\n" as "a@b.co"');
+  expect(() => S.object((s) => ({ f: s.fieldOr("f", S.jsonString.with(S.to, trimmed()), " a@b.co") }))).toThrow(
+    '[Sury] Invalid default for JSON string | undefined: the schema outputs " a@b.co" as "a@b.co"',
+  );
+  expect(() => S.optional(S.url.with(S.to, S.string), "http://a/b c")).toThrow(
+    '[Sury] Invalid default for URL | undefined: the schema outputs "http://a/b c" as "http://a/b%20c"',
+  );
+  expect(() => S.optional(S.date.with(S.to, S.string), "2020-01-01T00:00:00Z")).toThrow(
+    '[Sury] Invalid default for Date | undefined: the schema outputs "2020-01-01T00:00:00Z" as "2020-01-01T00:00:00.000Z"',
+  );
+  expect(() => S.optional(S.string.with(S.to, S.number), -0)).toThrow(
+    "[Sury] Invalid default for string | undefined: the schema outputs -0 as 0",
+  );
+});
+
+// A codec that throws information away looks like a trim from outside, and
+// its stored default is what a JSON Schema reader fills in.
+test("a default a lossy codec reads back as another value is refused", () => {
+  expect(() => S.optional(S.schema(null).with(S.to, S.number, { decode: () => 0, encode: () => null }), 2)).toThrow(
+    "[Sury] Invalid default for null | undefined: the schema outputs 2 as 0",
+  );
+});
+
+test("a default whose stored form fails to parse back says so", () => {
+  expect(() =>
+    S.optional(S.string.with(S.to, S.email, { decode: (x: string) => x, encode: (x: string) => `${x}!` }), "a@b.co"),
+  ).toThrow('[Sury] Invalid default for string | undefined: parsing it back failed: Expected email, received "a@b.co!"');
+});
+
 test("a default the schema outputs unchanged is kept", () => {
   expect(S.parseOrThrow({}, S.schema({ f: S.optional(S.email.with(S.trim), "a@b.co") }))).toEqual({ f: "a@b.co" });
   expect(S.parseOrThrow({}, S.schema({ f: S.optional(S.date, new Date(5)) }))).toEqual({ f: new Date(5) });
   expect(S.parseOrThrow({}, S.schema({ f: S.optional(S.array(S.string.with(S.to, S.number)), [1, 2]) }))).toEqual({
     f: [1, 2],
+  });
+  expect(S.parseOrThrow({}, S.schema({ f: S.optional(S.url.with(S.to, S.string), "http://a/b%20c") }))).toEqual({
+    f: "http://a/b%20c",
   });
 });
