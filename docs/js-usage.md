@@ -706,6 +706,14 @@ S.parseOrThrow(itemsSchema, undefined); // => [{ kind: "a", value: "x" }]
 S.optional(S.array(item), [{ v: "x" }]); // throws: Invalid default
 ```
 
+It also has to be a value the schema outputs as it is, not one it would rewrite:
+
+```ts
+S.optional(S.email.with(S.trim), " a@b.co"); // throws: the schema outputs " a@b.co" as "a@b.co"
+S.optional(S.url.with(S.to, S.string), "http://a/b c"); // throws: the schema outputs "http://a/b c" as "http://a/b%20c"
+S.optional(S.url.with(S.to, S.string), "http://a/b%20c"); // ok
+```
+
 ## Nullables
 
 Similarly, you can create nullable types with `S.nullable`.
