@@ -27,6 +27,7 @@ import {
   unknown,
   unknownTag,
   updateOutput,
+  type Check,
   type Val
 } from "../base";
 import {
@@ -99,6 +100,18 @@ const B_stringifyCall = (i: string, space: number | undefined): string =>
 // "is this valid JSON text" guard in jsonString's string piece.
 const B_parseCall = (i: string): string => `JSON.parse(${i})`;
 
+// A schema read out of its stored form decodes that form first, so its input
+// refinement, written for the value it is handed as itself, runs on what its
+// own decoder made of the stored form rather than on the form.
+const jsonReadsDecoded = (schema: Internal): Internal => {
+  const { inputRefiner, refiner } = schema;
+  if (inputRefiner === U) return schema;
+  const mut = copySchema(schema);
+  mut.refiner = refiner ? (input) => inputRefiner(input).concat(refiner(input)) : inputRefiner;
+  mut.inputRefiner = U;
+  return mut;
+};
+
 export const jsonEncoderFn = (input: Val, target: Internal): Val => {
   B_rejectUnsettled(input, target);
   if (target.flags & 65536) return input;
@@ -109,8 +122,8 @@ export const jsonEncoderFn = (input: Val, target: Internal): Val => {
     return B_next(input, B_stringifyCall(input.i, target.space), target, target);
   }
   const toTagFlag = tagFlags[target.type]!;
-  const copyVia = (schema: Internal): Val =>
-    parse(B_refine(input, unknown, U, copyTo(schema, target)));
+  const copyVia = (schema: Internal, to = target): Val =>
+    parse(B_refine(input, unknown, U, copyTo(schema, jsonReadsDecoded(to))));
   const asJsonContainer = (o: Val) => {
     o.s.additionalItems = json;
     o.e = target;
@@ -147,33 +160,44 @@ export const jsonEncoderFn = (input: Val, target: Internal): Val => {
     // unionFactory collapses a one-variant union to the arm, whose own hop the
     // target's `.to` would then overwrite.
     const only = anyOf?.length === 1 ? storedApart(anyOf[0]!) : U;
-    if (only !== U) return copyVia(only);
+    if (only !== U) {
+      const one = copySchema(target);
+      one.anyOf = [jsonReadsDecoded(anyOf![0]!)];
+      return copyVia(only, one);
+    }
     // A nested member described or refined holds its arms as they are held
     // flat, so each takes its own hop: whole, it would take one for all of
-    // them. Built again around them, it keeps its refinements, both run on
-    // the value decoded: past the hop its input is the stored form, which an
-    // input refinement was never written for. A member read through has no
-    // link of its own, so the two read the same value.
-    const hop = (variant: Internal): Internal => {
+    // them. Built again around them, it keeps its output refinement, and hands
+    // its input one to the head of each arm, the value that arm was handed.
+    // Shared, so the check is embedded once for all of them.
+    const hop = (variant: Internal, handed?: Internal["inputRefiner"]): Internal => {
+      const own = variant.inputRefiner;
+      const inputRefiner = own && handed ? (input: Val) => handed(input).concat(own(input)) : own || handed;
       if (B_unionHeld(variant, true)[0] !== variant) {
-        const held = unionFactory(variant.anyOf!.map(hop));
-        const { refiner, inputRefiner } = variant;
-        if (refiner === U && inputRefiner === U) return held;
+        let checks: Check[] | undefined;
+        const shared = inputRefiner && ((input: Val) => (checks ??= inputRefiner(input)));
+        const held = unionFactory(variant.anyOf!.map((arm) => hop(arm, shared)));
+        if (variant.refiner === U) return held;
         // A copy: the union is new, but a field set on what a factory hands
         // back must never reach a schema someone else holds.
         const refined = copySchema(held);
-        refined.refiner = (input) => (inputRefiner ? inputRefiner(input) : []).concat(refiner ? refiner(input) : []);
+        refined.refiner = variant.refiner;
         return refined;
       }
       // `null` for an undefined arm: JSON has no undefined.
       const from = storedApart(variant) ?? (isOptional(variant) ? nullLiteral : U);
+      let head = variant;
+      if (inputRefiner !== own) {
+        head = copySchema(variant);
+        head.inputRefiner = inputRefiner;
+      }
       // A bare `.to`, not `codecTo`: the pair is this module's own - a
       // schema and the very form it is stored as - so there is no
       // reading for the content rules to be asked about.
-      return from === U ? variant : copyTo(from, variant);
+      return from === U ? head : copyTo(from, jsonReadsDecoded(head));
     };
     if (anyOf !== U && anyOf.flatMap((variant) => B_unionHeld(variant, true)).some((variant) => storedApart(variant) !== U)) {
-      const stored = unionFactory(anyOf.map(hop));
+      const stored = unionFactory(anyOf.map((variant) => hop(variant)));
       stored.flags = 64;
       // The target's steps after its dispatch (`S.shape`, `s.fieldOr`).
       stored.parser = target.parser;

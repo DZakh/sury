@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union([S.union([S.string.with(S.to, S.number), S.date]).with(S.refine, (v) => v instanceof Date || v.toFixed(0) !== "7"), S.uint8Array]).with(S.to, S.jsonString, "pack")
+  input: string | Date | Uint8Array<ArrayBufferLike>
+  output: string
+  instantiations: 6596
+jsonSchema:
+  input: Expected JSON, received string | Date
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>a===b||(typeof a==="string"?typeof b==="string"&&a===b:a instanceof e[0]?b instanceof e[0]&&+a===+b:b instanceof e[1]&&e[2](a,b))
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare string | Date | Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v1;for(;;){l2:{try{for(;;){if(typeof i==="string"){let v0=+i;if(!(v0==v0&&(v0||i.trim()))){v1=[v1,e[3],i];break l2}if(!(e[0](v0))){v1=[v1,e[2],v0];break l2}i=(Number.isFinite(v0)?""+v0:e[1](v0));break}if(i instanceof e[6]){if(!(e[0](i))){v1=[v1,e[5],i];break l2}let v3;try{v3=i.toISOString()}catch(_){v1=[v1,e[4],i];break l2}i="\""+v3+"\"";break}v1=[v1,e[7](i)];break l2}break}catch(x){v1=[v1,e[10](x)]}}if(i instanceof e[9]){try{let v4=e[8](i);i="\""+v4+"\"";break}catch(x){v1=[v1,e[10](x)]}}throw e[11](i,v1)}return i}catch(v5){e[12](v5)}}
+    examples:
+      text:
+        input: '"1"'
+        output: '"1"'
+      refused:
+        input: '"7"'
+        error: |-
+          Expected string | Date | Uint8Array, received "7"
+          - Refinement failed
+      date:
+        input: new Date("2001-01-01T00:00:00.000Z")
+        output: '"\"2001-01-01T00:00:00.000Z\""'
+      bytes:
+        input: new Uint8Array([1, 2, 3])
+        output: '"\"AQID\""'
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}for(;;){if(typeof v0==="number"&&v0==v0){e[1](v0)||e[2](v0);v0=""+v0;break}if(v0 instanceof e[4]){e[1](v0)||e[3](v0);break}if(typeof v0==="string"){e[6](v0)||e[7](v0);v0=e[5](v0);break}throw e[8](v0)}return v0}catch(v1){e[9](v1)}}
+    examples:
+      number:
+        input: '"1"'
+        output: '"1"'
+      refused:
+        input: '"7"'
+        error: Refinement failed
+      bytes:
+        input: '"\"AQID\""'
+        output: new Uint8Array([1, 2, 3])
