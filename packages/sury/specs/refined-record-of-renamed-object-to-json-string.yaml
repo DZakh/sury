@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.record(S.object((s) => ({ TAG: "R" as const, _0: s.field("a", S.string) }))).with(S.refine, (v) => Object.values(v).every((x) => x.TAG === "R")).with(S.to, S.jsonString)'
+  input: "{ [x: string]: Record<string, unknown>; }"
+  output: string
+  instantiations: 5352
+jsonSchema:
+  input: '{ type: "object", additionalProperties: { type: "object", properties: { a: { type: "string" } }, required: ["a"] } }'
+  fromInputType: "{ [key: string]: { a: string; }; }"
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", additionalProperties: { type: "object", properties: { TAG: { type: "string", const: "R" }, _0: { type: "string" } }, required: ["TAG", "_0"] } }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=0;for(const k in a){if(!(k in b)||!(a[k].a===b[k].a))return false;n++}for(const k in b)n--;return !n}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { [key: string]: { a: string; }; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[5](i);let v3={};for(let v0 in i){let v1=i[v0];typeof v1==="object"&&v1&&!Array.isArray(v1)||e[1](v1,[v0]);let v2=v1.a;typeof v2==="string"||e[0](v2,[v0,"a"]);v0==="__proto__"?v3={...v3,[v0]:{TAG:"R",_0:v2}}:v3[v0]={TAG:"R",_0:v2}}e[2](v3)||e[4](v3);let v5="";for(let v4 of Object.keys(v3)){let v6=v3[v4];v5+=(v5?",":"")+e[3](v4)+":{\"TAG\":\"R\",\"_0\":"+e[3](v6._0)+"}"}return "{"+v5+"}"}catch(v7){e[6](v7)}}
+    examples:
+      record:
+        input: '{ k0: { a: "x" } }'
+        output: '"{\"k0\":{\"TAG\":\"R\",\"_0\":\"x\"}}"'
+      bad-item:
+        input: "{ k0: { a: 1 } }"
+        error: "Failed at k0.a: Expected string, received 1"
+  decode:
+    expression: i=>{try{let v2={};for(let v0 in i){let v1=i[v0];v0==="__proto__"?v2={...v2,[v0]:{TAG:"R",_0:v1.a}}:v2[v0]={TAG:"R",_0:v1.a}}e[0](v2)||e[2](v2);let v4="";for(let v3 of Object.keys(v2)){let v5=v2[v3];v4+=(v4?",":"")+e[1](v3)+":{\"TAG\":\"R\",\"_0\":"+e[1](v5._0)+"}"}return "{"+v4+"}"}catch(v6){e[3](v6)}}
+    examples:
+      record:
+        input: '{ k0: { a: "x" } }'
+        output: '"{\"k0\":{\"TAG\":\"R\",\"_0\":\"x\"}}"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[6](v0);e[4](v0)||e[5](v0);let v5={};for(let v1 in v0){let v2=v0[v1];typeof v2==="object"&&v2&&!Array.isArray(v2)||e[3](v2,[v1]);let v3=v2.TAG,v4=v2._0;v3==="R"||e[1](v3,[v1,"TAG"]);typeof v4==="string"||e[2](v4,[v1,"_0"]);v1==="__proto__"?v5={...v5,[v1]:{a:v4}}:v5[v1]={a:v4}}return v5}catch(v6){e[7](v6)}}
+    examples:
+      text:
+        input: '"{\"k0\":{\"TAG\":\"R\",\"_0\":\"x\"}}"'
+        output: '{ k0: { a: "x" } }'

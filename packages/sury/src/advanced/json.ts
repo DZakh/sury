@@ -100,6 +100,14 @@ const B_stringifyCall = (i: string, space: number | undefined): string =>
 // "is this valid JSON text" guard in jsonString's string piece.
 const B_parseCall = (i: string): string => `JSON.parse(${i})`;
 
+// Nothing inside converts, so the value reads the same on either side. A ref
+// may resolve to anything.
+const jsonKeeps = (schema: Internal): boolean =>
+  schema.to === U &&
+  schema.parser === U &&
+  !(tagFlags[schema.type]! & 512) &&
+  [...(schema.anyOf || []), ...(schema.items || []), ...Object.values(schema.properties || {}), ...(typeof schema.additionalItems === objectTag ? [schema.additionalItems as Internal] : [])].every(jsonKeeps);
+
 // A schema read out of its stored form decodes that form first, so its input
 // refinement, written for the value it is handed as itself, runs on what its
 // own decoder made of the stored form rather than on the form.
@@ -534,9 +542,12 @@ export const jsonString = /* @__PURE__ */ (() => {
     // before the aggregate renders them. Dynamic items JSON.stringify already
     // serializes byte-identically (strings, booleans, null) stay on the
     // whole-value path, where a per-item loop can't beat the native call. A
-    // fixed container is left to the aggregate unless it carries a refiner
-    // (it would read unvalidated fields) or a tuple's rest item, whose fixed
-    // slots and loop the aggregate validates separately.
+    // container carrying a refiner reads its source where the aggregate
+    // starts, so a dynamic one is fused only when its items convert nothing
+    // (a renamed field, read there, is still the field it was), and a fixed
+    // one never (it would read unvalidated fields). Nor is a fixed one with a
+    // tuple's rest item, whose fixed slots and loop the aggregate validates
+    // separately.
     // `container.to`, not `s`: `jsonStringWithSpace` copies this hook with
     // the schema, and a pretty document goes through JSON.stringify whole.
     s.fuse = (input, container, item) => {
@@ -550,7 +561,8 @@ export const jsonString = /* @__PURE__ */ (() => {
         // keeps the container, whose decoder gives each child one.
         !B_collects(input.g) &&
         (item !== U
-          ? !(item.to === U && (tagFlags[item.type]! & ((2 | 8) | 32)))
+          ? !(item.to === U && (tagFlags[item.type]! & ((2 | 8) | 32))) &&
+            ((container.refiner === U && container.inputRefiner === U) || jsonKeeps(item))
           : raw &&
             container.refiner === U &&
             container.inputRefiner === U &&
