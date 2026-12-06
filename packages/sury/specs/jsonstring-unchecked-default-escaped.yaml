@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.object((s) => ({ f: s.field("f", S.optional(S.string.with(S.to, S.email, { decode: (x) => x, encode: "never" }), "a@b.co\n")), g: s.fieldOr("g", S.string.with(S.to, S.email, { decode: (x) => x, encode: "never" }), "a@b.co\n") })).with(S.to, S.jsonString)'
+  input: "{ [x: string]: unknown; }"
+  output: string
+  instantiations: 5224
+jsonSchema:
+  input: '{ type: "object", properties: { f: { type: "string", format: "email" }, g: { type: "string", format: "email" } } }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", properties: { f: { type: "string", format: "email" }, g: { type: "string", format: "email" } }, required: ["f", "g"] }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>a===b||a.f===b.f&&a.g===b.g
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { f: string | undefined; g: string | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[13](i);let v1=i.f,v2=i.g;for(;;){if(typeof v1==="string"){let v0;try{v0=e[0](i.f)}catch(x){e[1](x)}typeof v0==="string"||e[4](v0);e[2].test(v0)||e[3](v0);v1=v0;break}if(v1===void 0){v1="a@b.co\n";break}throw e[5](v1)}if(v2===void 0){v2="a@b.co\n"}else{typeof v2==="string"||e[11](v2);let v3;try{v3=e[6](v2)}catch(x){e[7](x)}typeof v3==="string"||e[10](v3);e[8].test(v3)||e[9](v3);v2=v3;}return "{\"f\":"+e[12](v1)+",\"g\":"+e[12](v2)+"}"}catch(v4){e[14](v4)}}
+    examples:
+      absent:
+        input: "{}"
+        output: '"{\"f\":\"a@b.co\\n\",\"g\":\"a@b.co\\n\"}"'
+      present:
+        input: '{ f: "x@y.io", g: "x@y.io" }'
+        output: '"{\"f\":\"x@y.io\",\"g\":\"x@y.io\"}"'
+  decode:
+    expression: i=>{try{let v1=i.f,v2=i.g;for(;;){if(typeof v1==="string"){let v0;try{v0=e[0](i.f)}catch(x){e[1](x)}typeof v0==="string"||e[4](v0);e[2].test(v0)||e[3](v0);v1=v0;break}if(v1===void 0){v1="a@b.co\n";break}throw e[5](v1)}if(v2===void 0){v2="a@b.co\n"}else{typeof v2==="string"||e[11](v2);let v3;try{v3=e[6](v2)}catch(x){e[7](x)}typeof v3==="string"||e[10](v3);e[8].test(v3)||e[9](v3);v2=v3;}return "{\"f\":"+e[12](v1)+",\"g\":"+e[12](v2)+"}"}catch(v4){e[13](v4)}}
+    examples:
+      absent:
+        input: "{}"
+        output: '"{\"f\":\"a@b.co\\n\",\"g\":\"a@b.co\\n\"}"'
+  encode:
+    creationError: "SuryError: Failed at f: Nothing decodes email. Every member is S.never"

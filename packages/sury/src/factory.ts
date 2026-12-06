@@ -65,7 +65,7 @@ import {
 } from "./composites";
 import { getOutputSchema, parse, reverse, setDefault } from "./parse";
 import { Literal_parse, unit } from "./primitives";
-import { unionFactory } from "./union";
+import { unionFactory, unionUnescaped } from "./union";
 
 type ShapedSerializerAcc = {
   val?: Val;
@@ -202,7 +202,6 @@ export const outputView = (schema: Internal): Internal => {
 // omit still read; unionDecoder is what would pull the planner into every
 // object export, and measuring it says +55% on `object`.
 const fieldOrSchema = (schema: Internal, or: unknown): Internal => {
-  const item = outputView(schema);
   // missingKeyEncoder tells this apart by `noopDecoder` and passes `unit` for
   // an absent key.
   const mut = baseSchema(anyOfTag, false, noopDecoder);
@@ -221,7 +220,11 @@ const fieldOrSchema = (schema: Internal, or: unknown): Internal => {
     return output;
   };
   mut.to = toMut;
-  setDefault(mut, schema, or);
+  // The default lands in the item's output as written, so a format's
+  // escape-free claim covers it only where setDefault saw the schema output it
+  // unchanged.
+  const view = outputView(schema);
+  const item = setDefault(mut, schema, or) ? view : unionUnescaped(view);
 
   const parseAs = copySchema(schema);
   parseAs.expression = () => inputExpression(mut);

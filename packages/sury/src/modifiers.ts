@@ -554,13 +554,13 @@ const getOrArms = (schema: Internal, default_: OptionDefault, peel?: Peel): Inte
           ? outputItems[0]!
           : unionFactory(outputItems);
 
-    if (default_.type === "value") {
+    const proven =
+      default_.type === "value" &&
       setDefault(
         mut,
         originalItems.length === 1 ? originalItems[0]! : unionFactory(originalItems),
         default_.value
       );
-    }
 
     // Not B_conversion: an eager default inlines as a constant instead of
     // costing an embed slot and a call, and a callback's throw keeps escaping
@@ -586,10 +586,10 @@ const getOrArms = (schema: Internal, default_: OptionDefault, peel?: Peel): Inte
     };
     mut.anyOf = anyOf.map((variant, idx) => {
       if (getOutputSchema(variant).type !== undefinedTag) return items[idx]!;
-      // A callback's value is never checked, so it holds no format's
-      // escape-free claim (union.ts `unionEscaped`); setDefault holds a value
-      // default to one the schema outputs unchanged.
-      const arm = codecTo(variant, default_.type === "value" ? item : unionUnescaped(item), decodeB, B_neverSlot);
+      // The default holds a format's escape-free claim (union.ts
+      // `unionEscaped`) only where setDefault saw the schema output it
+      // unchanged. A callback's value is never checked.
+      const arm = codecTo(variant, proven ? item : unionUnescaped(item), decodeB, B_neverSlot);
       // The never slot makes codecTo copy the item, so the flag lands on this
       // arm's link alone.
       getOutputSchema(arm).flags |= 262144;
