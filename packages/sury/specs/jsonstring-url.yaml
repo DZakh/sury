@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.url.with(S.to, S.jsonString)
+  input: URL
+  output: string
+  instantiations: 4430
+jsonSchema:
+  input: Expected JSON, received URL
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>a===b||a.href===b.href
+  output: strictEqual
+compare:
+  input: (a,b)=>a===b?0:a.href<b.href?-1:a.href>b.href?1:0
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{i instanceof e[2]||e[3](i);let v0;try{v0=e[0](i)}catch(_){e[1](i)}return "\""+v0+"\""}catch(v1){e[4](v1)}}
+    examples:
+      url:
+        input: new URL("https://example.com/a")
+        output: '"\"https://example.com/a\""'
+      text:
+        input: '"notaurl"'
+        error: Expected URL, received "notaurl"
+  decode:
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(_){e[1](i)}return "\""+v0+"\""}catch(v1){e[2](v1)}}
+    examples:
+      url:
+        input: new URL("https://example.com/a")
+        output: '"\"https://example.com/a\""'
+      text outside the type:
+        input: '"notaurl"'
+        error: Expected URL, received "notaurl"
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="string"||e[3](v0);let v1=e[1](v0);v1||e[2](v0);return v1}catch(v2){e[4](v2)}}
+    examples:
+      url:
+        input: '"\"https://example.com/a\""'
+        output: new URL("https://example.com/a")

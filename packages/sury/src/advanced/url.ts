@@ -8,8 +8,12 @@ import {
   type Val
 } from "../base";
 import {
+  B_block,
   B_embed,
+  B_failInvalidInput,
+  B_let,
   B_next,
+  B_nextVar,
   B_pushCheck,
   B_refine,
   B_unsupportedDecode,
@@ -95,8 +99,11 @@ export const url: Internal = /* @__PURE__ */ initSchema(
     // survives; a `%` starting no triplet is caught by the lookahead ahead of it.
     const encodeRe = /%(?![0-9A-Fa-f]{2})|[^A-Za-z0-9\-._~!$&'()*+,;=:@/?%]/g;
     const dirtyRe = /[^A-Za-z0-9\-._~!$&'()*+,;=:@/?#%]|%(?![0-9A-Fa-f]{2})|#[^#]*#/;
+    // Read through the prototype, which throws for anything but a URL: decode
+    // and encode trust their input, and `"text".href` is undefined, which the
+    // JSON string spliced as `null`.
     const urlToUri = (url: URL): string => {
-      const href = url.href;
+      const href = URL.prototype.toString.call(url);
       if (!dirtyRe.test(href)) {
         return href;
       }
@@ -165,11 +172,12 @@ export const url: Internal = /* @__PURE__ */ initSchema(
         // failing `Expected uri` even though urlToUri hands back the escaped
         // form that satisfies it. The wrap makes the converted value the prev,
         // which is what materializes it into the var the check reads.
-        return parse(
-          B_refine(
-            B_next(input, `${B_embed(input, urlToUri)}(${input.i})`, uriString, target)
-          )
-        );
+        const convert = (from: string) => `${B_embed(input, urlToUri)}(${from})`;
+        if (input.s.noValidation) return parse(B_refine(B_next(input, convert(input.i), uriString, target)));
+        // Caught and reported against the URL node, as a Date's is.
+        const output = B_nextVar(input, uriString, target);
+        output.cp = `${B_let(input.g, output.i)}try{${output.i}=${convert(input.v())}}catch(_)${B_block(B_failInvalidInput(input, input.s))}`;
+        return parse(B_refine(output));
       } else {
         return input;
       }

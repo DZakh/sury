@@ -22,7 +22,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[4](i);let v0=i.f;for(;;){if(v0 instanceof e[2]){v0=e[1](e[0](v0));break}if(typeof v0==="string"){v0=e[1](v0);break}throw e[3](v0)}return "{\"f\":"+v0+"}"}catch(v1){e[5](v1)}}
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[5](i);let v0=i.f;for(;;){if(v0 instanceof e[2]){let v1;try{v1=e[0](v0)}catch(_){e[1](v0)}v0="\""+v1+"\"";break}if(typeof v0==="string"){v0=e[3](v0);break}throw e[4](v0)}return "{\"f\":"+v0+"}"}catch(v2){e[6](v2)}}
     examples:
       quoted-text:
         input: '{ f: "\",\"admin\":true,\"z\":\"" }'
@@ -31,7 +31,7 @@ operations:
         input: '{ f: "a" }'
         output: '"{\"f\":\"a\"}"'
   decode:
-    expression: i=>{try{let v0=i.f;for(;;){if(v0 instanceof e[1]){v0=e[0](i.f);break}if(typeof v0==="string")break;throw e[2](v0)}if(typeof v0==="string"){for(;;){v0=e[3](v0);break}}else{throw e[4](v0)}return "{\"f\":"+v0+"}"}catch(v1){e[5](v1)}}
+    expression: i=>{try{let v1=i.f;for(;;){if(v1 instanceof e[2]){let v0;try{v0=e[0](v1)}catch(_){e[1](v1)}v1=v0;break}if(typeof v1==="string")break;throw e[3](v1)}if(typeof v1==="string"){for(;;){v1=e[4](v1);break}}else{throw e[5](v1)}return "{\"f\":"+v1+"}"}catch(v2){e[6](v2)}}
     examples:
       quoted-text:
         input: '{ f: "\",\"admin\":true,\"z\":\"" }'
