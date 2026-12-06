@@ -754,8 +754,11 @@ export const jsonString = /* @__PURE__ */ (() => {
         : `${B_let(p.g, p.i)}if(${inputVar}!==void 0){${validation}${p.i}=${B_stringifyCall(jsonVal.i, U)}}`;
       return { p, g: isArr ? U : p.i };
     };
-    if ((tagFlags[cur.type]! & 1)) {
-      return guardedJsonPiece(itemVal);
+    // A fused field read as `unknown` and linked on still owes its links: the
+    // value goes through them, and is stringified whole only when what they
+    // produce is opaque too.
+    if (tagFlags[cur.type]! & 1 && (cur.to === U || jsonOpaque(cur))) {
+      return guardedJsonPiece(cur.to === U ? itemVal : validated());
     }
     // A declared ref (`S.json`, recursive) requires a value - undefined is
     // not JSON - so its validation stays unguarded.
