@@ -20,7 +20,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{i===0||e[2](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[3](v1)}}
+    expression: i=>{try{i===-0||e[2](i);let v0;try{v0=e[0](i)}catch(x){e[1](x)}return v0}catch(v1){e[3](v1)}}
     examples:
       negative:
         input: "-0"
@@ -30,7 +30,7 @@ operations:
         output: new Uint8Array([0, 0, 0, 128])
   decode: eq-to-parse
   encode:
-    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}v0===0||e[2](v0);return v0}catch(v1){e[3](v1)}}
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}v0===-0||e[2](v0);return v0}catch(v1){e[3](v1)}}
     examples:
       negative:
         input: new Uint8Array([0, 0, 0, 128])

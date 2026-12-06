@@ -28,4 +28,15 @@ operations:
         input: "1"
         error: Expected 0, received 1
   decode: eq-to-parse
-  encode: eq-to-parse
+  encode:
+    expression: i=>{try{i===-0||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      zero:
+        input: "0"
+        output: "0"
+      minus-zero:
+        input: "-0"
+        output: "-0"
+      one:
+        input: "1"
+        error: Expected 0, received 1

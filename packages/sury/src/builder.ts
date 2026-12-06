@@ -172,7 +172,8 @@ export const B_inlineConst = (b: Val, schema: Internal): string => {
         : (tagFlag & (16384 | 4096 | 8192))
           // Symbol/function/instance consts are compared, never called.
           ? B_embedPure(b, schema.const)
-          : const_ as unknown as string;
+          // Interpolated, -0 is written as 0.
+          : Object.is(const_, -0) ? "-0" : const_ as unknown as string;
 };
 
 export const B_varWithoutAllocation = (g: BGlobal): string => `v${++g.v}`;
