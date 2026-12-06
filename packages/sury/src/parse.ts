@@ -16,6 +16,7 @@ import {
   type Internal,
   isLiteral,
   neverTag,
+  booleanTag,
   numberTag,
   objectTag,
   panic,
@@ -572,7 +573,11 @@ export const decodeOutput = (output: Internal): ((v: unknown) => unknown) | unde
 // coder on either side leaves nothing to compute it with. A plain function
 // that returns a promise is not an async coder (its type refuses it), and its
 // promise fails the check like any other wrong value.
-export const setDefault = (owner: Internal, original: Internal, v: unknown): boolean => {
+//
+// `by` is the caller, for the fix the refusal suggests: 0 `s.fieldOr`, which
+// both languages share and which has no unchecked form, 1 the JS `S.optional`
+// family, 2 ReScript's `S.Option.getOr`.
+export const setDefault = (owner: Internal, original: Internal, v: unknown, by: number): boolean => {
   const decode = decodeOutput(reverse(original));
   const parse = decode && decodeOutput(original);
   let reason: string | undefined;
@@ -583,13 +588,15 @@ export const setDefault = (owner: Internal, original: Internal, v: unknown): boo
       if (parse) {
         stage = "parsing it back failed: ";
         const parsed = parse(stored);
-        if (!sameDefault(parsed, v))
+        if (!sameDefault(parsed, v)) {
+          const fix = pastes(parsed, by) ? `as ${shown(parsed)}` : "";
+          const loose = by > 1 ? "with S.Option.getOrWith" : by && pastes(v, by) ? `as () => ${shown(v)}` : "";
           reason =
             `the schema outputs ${shown(v)} as ${shown(parsed)}` +
-            // A ReScript nested option has no callback spelling to point at.
-            (typeof (v as any)?.[nestedLoc] === numberTag
-              ? ""
-              : `. Write it as ${shown(parsed)}, or as () => ${shown(v)} to use it unchecked`);
+            (fix || loose
+              ? `. Write it ${fix}${fix && loose && ", or "}${loose && loose + " to use it unchecked"}`
+              : "");
+        }
       }
     }
   } catch (exn) {
@@ -598,6 +605,14 @@ export const setDefault = (owner: Internal, original: Internal, v: unknown): boo
   if (reason !== U) panic(`Invalid default for ${inputExpression(owner)}: ${reason}`);
   return !!parse;
 }
+
+// Whether `shown` spells the value as source the caller can paste. Only text
+// and booleans read the same in ReScript, where a number may need a float's
+// trailing dot and an object is a record.
+const pastes = (value: unknown, by: number): boolean => {
+  const type = typeof value;
+  return type === stringTag || type === booleanTag || (by === 1 && (type === numberTag || value == null));
+};
 
 // Escaped, so the whitespace a trim takes off shows, -0 apart from the 0 a
 // text or JSON form reads it back as, and ReScript's nested option marker as

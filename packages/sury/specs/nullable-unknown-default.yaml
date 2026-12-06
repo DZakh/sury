@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.schema({ f: S.nullable(S.unknown, 5) })"
+  input: "{ f?: unknown; }"
+  output: "{ f?: unknown; }"
+  instantiations: 2216
+jsonSchema:
+  input: '{ type: "object", properties: { f: { default: 5, anyOf: [{}, { type: "null" }] } }, required: ["f"] }'
+  fromInputType: "{ f: JSON; }"
+  output: '{ type: "object", properties: { f: {} }, required: ["f"] }'
+  fromOutputType: "{ f: JSON; }"
+  openapi-3.0:
+    input: '{ type: "object", properties: { f: { default: 5, nullable: true } }, required: ["f"] }'
+isEqual: (a,b)=>a===b||e[0](a.f,b.f)
+compare:
+  input: "throws: [Sury] Can't compare { f: unknown | null; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { f: unknown; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[0](i);let v0=i.f;for(;;){if(v0===null){v0=5;break}break}return {f:v0}}catch(v1){e[1](v1)}}
+    examples:
+      null-takes-the-default:
+        input: "{ f: null }"
+        output: "{ f: 5 }"
+      absent-stays-absent:
+        input: "{}"
+        output: "{ f: undefined }"
+        divergence:
+          reason: an unknown field reads an absent key as undefined, while the document requires the key
+          ajv: "input: data must have required property 'f'"
+      present:
+        input: '{ f: "x" }'
+        output: '{ f: "x" }'
+  decode:
+    expression: i=>{let v0=i.f;for(;;){if(v0===null){v0=5;break}break}return {f:v0}}
+    examples:
+      default:
+        input: "{ f: null }"
+        output: "{ f: 5 }"
+  encode: identity

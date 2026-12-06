@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ f: S.optional(S.env, "dev") })'
+  input: "{ f?: string | undefined; }"
+  output: "{ f?: string | undefined; }"
+  instantiations: 2216
+jsonSchema:
+  input: '{ type: "object", properties: { f: { default: "dev", type: "string" } } }'
+  output: '{ type: "object", properties: { f: { type: "string" } }, required: ["f"] }'
+  fromOutputType: "{ f: string; }"
+isEqual: (a,b)=>a===b||a.f===b.f
+compare:
+  input: "throws: [Sury] Can't compare { f: env | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { f: env; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[1](i);let v0=i.f;for(;;){if(v0===void 0){v0="dev";break}if((typeof v0==="string"||v0===void 0))break;throw e[0](v0)}return {f:v0}}catch(v1){e[2](v1)}}
+    examples:
+      unset-takes-the-default:
+        input: "{}"
+        output: '{ f: "dev" }'
+      set:
+        input: '{ f: "x" }'
+        output: '{ f: "x" }'
+      blank:
+        input: '{ f: "" }'
+        output: '{ f: "" }'
+      number-is-not-accepted:
+        input: "{ f: 1 }"
+        error: "Failed at f: Expected env | undefined, received 1"
+  decode:
+    expression: i=>{try{let v0=i.f;for(;;){if(v0===void 0){v0="dev";break}if((typeof v0==="string"||v0===void 0))break;throw e[0](v0)}return {f:v0}}catch(v1){e[1](v1)}}
+    examples:
+      unset-takes-the-default:
+        input: "{}"
+        output: '{ f: "dev" }'
+  encode:
+    expression: i=>{try{let v0=i.f;(typeof v0==="string"||v0===void 0)||e[0](v0);return i}catch(v1){e[1](v1)}}
+    examples:
+      set:
+        input: '{ f: "x" }'
+        output: '{ f: "x" }'

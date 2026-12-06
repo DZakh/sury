@@ -606,7 +606,13 @@ path. In that direction the variant is ignored by the rules above exactly like
 operation, and a union whose every variant yields is rejected as well
 (`codec-custom-never`, `codec-custom-never-union`). That single-direction reach
 is what `S.optional(schema, default)` is built from - the default arm decodes
-`undefined` and takes the never slot on encode.
+`undefined` and takes the never slot on encode. It sits ahead of a member that
+takes the empty value only as one of many (`S.unknown`, an env var), which would
+otherwise read it before the default applies, unless a member names the value
+(`S.nullable(S.nullable(x), v)` keeps the inner `null`, `x` an `S.unknown` too)
+(`optional-unknown-default`, `nullable-unknown-default`,
+`optional-env-value-default`, `nullable-inner-keeps-null`,
+`nullable-nullable-unknown-default`).
 
 ## Spec coverage
 

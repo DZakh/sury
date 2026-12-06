@@ -18,6 +18,9 @@
 //          holds a required `void` as null). Held only where `v` is plain JSON
 //          data and parse takes the value. Reported as `value:<key>`.
 //
+//   default an absent value under a value default, the wrap's or
+//          `s.fieldOr`'s, parses to the default. Reported as `default:<key>`.
+//
 // The drawn schema goes in a wrap beside a member that writes a string it
 // vouches for (a format, a date or URL written as text, a trimmed format, one
 // read out of JSON text or through a custom codec): a
@@ -96,6 +99,8 @@ type Wrap = {
   absent: boolean;
   // Whether the callback default writes the drawn member.
   defaulted?: true;
+  // Whether the wrap has a value default.
+  valued?: true;
 };
 const onText = (bText: boolean): boolean => bText;
 const WRAPS: Wrap[] = [
@@ -177,6 +182,7 @@ const WRAPS: Wrap[] = [
     shape: (_, b, __, value) => node("optional", b, value),
     text: onText,
     absent: true,
+    valued: true,
   },
   {
     name: (x, b, _, value) => `optional(union([${b}, ${x}]), ${value})`,
@@ -184,6 +190,7 @@ const WRAPS: Wrap[] = [
     shape: (x, b, _, value) => node("optional", node("union", b, x), value),
     text: onText,
     absent: true,
+    valued: true,
   },
   {
     name: (x, b, _, value) => `optional(union([${b}, ${x}, string]), ${value})`,
@@ -191,6 +198,7 @@ const WRAPS: Wrap[] = [
     shape: (x, b, _, value) => node("optional", node("union", b, x, node("string")), value),
     text: () => true,
     absent: true,
+    valued: true,
   },
 ];
 
@@ -283,6 +291,23 @@ const checkTurn = async (ctx: Ctx, at: number): Promise<void> => {
   } catch (error) {
     if (!(error instanceof S.Error) && !reason(error).startsWith("[Sury] ")) report("compiles", `${id} threw - ${reason(error)}`, shape);
     return;
+  }
+  // A value default stands in for the absent value, as `s.fieldOr`'s always
+  // does, unless the drawn schema reads that value as something of its own (an
+  // inner default, a coder from unknown). One that only passes it through
+  // (`S.unknown`) must not keep it from the default.
+  if (key === "fieldOr" || wrap.valued) {
+    let free = false;
+    try {
+      free = S.parseOrThrow(undefined, schema) === undefined;
+    } catch (error) {
+      free = error instanceof S.Error;
+    }
+    const absent = await answer(S, "parseOrThrow", takes, wrapValue(undefined));
+    const expected = wrapValue(fallback);
+    if ((key === "fieldOr" || free) && absent.ok && show(absent.value) !== show(expected)) {
+      report(`default:${key}`, `${id} parsed ${show(wrapValue(undefined))} to ${show(absent.value)}, not ${show(expected)}`, shape);
+    }
   }
   // [value, of the type without the drawn schema]
   const values: [unknown, boolean][] = [

@@ -65,6 +65,7 @@ import {
 import {
  unionEscaped,
  unionFactory,
+ unionPlaceDefault,
  unionUnescaped,
  unionWrap
 } from "./union";
@@ -564,7 +565,8 @@ const getOrArms = (schema: Internal, default_: OptionDefault, peel?: Peel): Inte
       setDefault(
         mut,
         originalItems.length === 1 ? originalItems[0]! : unionFactory(originalItems),
-        default_.value
+        default_.value,
+        peel ? 2 : 1
       );
 
     // Not B_conversion: an eager default inlines as a constant instead of
@@ -589,8 +591,9 @@ const getOrArms = (schema: Internal, default_: OptionDefault, peel?: Peel): Inte
       result.io = true;
       return result;
     };
-    mut.anyOf = anyOf.map((variant, idx) => {
-      if (getOutputSchema(variant).type !== undefinedTag) return items[idx]!;
+    const arms: Internal[] = [];
+    anyOf.forEach((variant, idx) => {
+      if (getOutputSchema(variant).type !== undefinedTag) return arms.push(items[idx]!);
       // Past the tag dispatch above, the default holds a format's escape-free
       // claim only where setDefault saw the schema output it unchanged. A
       // callback's value is never checked.
@@ -598,8 +601,9 @@ const getOrArms = (schema: Internal, default_: OptionDefault, peel?: Peel): Inte
       // The never slot makes codecTo copy the item, so the flag lands on this
       // arm's link alone.
       getOutputSchema(arm).flags |= 262144;
-      return arm;
+      unionPlaceDefault(arms, arm, variant.type);
     });
+    mut.anyOf = arms;
   });
 };
 

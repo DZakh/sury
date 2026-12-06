@@ -226,7 +226,7 @@ const fieldOrSchema = (schema: Internal, or: unknown): Internal => {
   // escape-free claim covers it only where setDefault saw the schema output it
   // unchanged.
   const view = outputView(schema);
-  const item = setDefault(mut, schema, or) ? view : unionUnescaped(view);
+  const item = setDefault(mut, schema, or, 0) ? view : unionUnescaped(view);
 
   const parseAs = copySchema(schema);
   parseAs.expression = () => inputExpression(mut);

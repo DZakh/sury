@@ -122,6 +122,36 @@ test("a default a lossy codec reads back as another value is refused", () => {
   expect(S.parseOrThrow({}, S.schema({ f: S.optional(nullToZero(), () => 2) }))).toEqual({ f: 2 });
 });
 
+// The JS spelling is specs/optional-unknown-default.yaml; ReScript's has no TS type.
+test("getOr over an option of unknown reads None as the default", () => {
+  expect(S.parseOrThrow(undefined, R.$Option_getOr!(R.$option!(S.unknown), 5))).toBe(5);
+  expect(S.parseOrThrow(null, R.$Option_getOr!(R.$nullAsOption!(S.unknown), 5))).toBe(5);
+  expect(S.parseOrThrow("x", R.$Option_getOr!(R.$option!(S.unknown), 5))).toBe("x");
+});
+
+// Each suggested spelling has to work where it is pasted: `s.fieldOr` has no
+// unchecked form, ReScript's is `getOrWith`, and a value only shows as source
+// where both languages read it that way.
+test("a refused default suggests only a fix its entry point takes", () => {
+  const trimmed = () => S.string.with(S.trim);
+  expect(() => S.object((s) => ({ f: s.fieldOr("f", trimmed(), " a") }))).toThrow(
+    /^\[Sury\] Invalid default for string \| undefined: the schema outputs " a" as "a"\. Write it as "a"$/,
+  );
+  expect(() => R.$Option_getOr!(R.$option!(trimmed()), " a")).toThrow(
+    /^\[Sury\] Invalid default for string \| undefined: the schema outputs " a" as "a"\. Write it as "a", or with S\.Option\.getOrWith to use it unchecked$/,
+  );
+  const nullToZero = () => S.schema(null).with(S.to, S.number, { decode: () => 0, encode: () => null });
+  expect(() => R.$Option_getOr!(R.$option!(nullToZero()), 2)).toThrow(
+    /^\[Sury\] Invalid default for null \| undefined: the schema outputs 2 as 0\. Write it with S\.Option\.getOrWith to use it unchecked$/,
+  );
+  expect(() => S.object((s) => ({ f: s.fieldOr("f", nullToZero(), 2) }))).toThrow(
+    /^\[Sury\] Invalid default for null \| undefined: the schema outputs 2 as 0$/,
+  );
+  expect(() => S.optional(S.schema({ a: trimmed() }), { a: " x" })).toThrow(
+    /^\[Sury\] Invalid default for \{ a: string; \} \| undefined: the schema outputs \{ a: " x"; \} as \{ a: "x"; \}$/,
+  );
+});
+
 test("a default whose stored form fails to parse back says so", () => {
   expect(() =>
     S.optional(S.string.with(S.to, S.email, { decode: (x: string) => x, encode: (x: string) => `${x}!` }), "a@b.co"),

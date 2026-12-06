@@ -2421,6 +2421,18 @@ const unionChanges = (s: Internal, tag: Tag, refs?: Internal[]): boolean => {
   return false;
 };
 
+// A default changes its empty value, so unionWrap's rule would leave it behind
+// an arm that takes the value only as one of many (`S.unknown`, an env var),
+// which then reads the absent value before the default ever applies, as
+// `s.fieldOr` never lets it. Where an arm names the empty value, itself or as a
+// member (`S.nullable(S.nullable(x), v)`'s inner null), the inner schema owns
+// that value, and the default stays behind it.
+export const unionPlaceDefault = (arms: Internal[], arm: Internal, tag: Tag): void => {
+  const names = (other: Internal): boolean => other.type === tag || !!other.anyOf?.some(names);
+  const at = arms.some(names) ? -1 : arms.findIndex((other) => unionMask(other, 2, 0) & tagFlags[tag]!);
+  at < 0 ? arms.push(arm) : arms.splice(at, 0, arm);
+};
+
 // `S.optional`, `S.nullable` and their kin own their empty value. The order
 // lives in `anyOf`, so a parent union that flattens this one keeps it, and
 // first-member-wins between the parent's own members is untouched.

@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.nullable(S.nullable(S.unknown), "x")
+  input: unknown
+  output: unknown
+  instantiations: 508
+jsonSchema:
+  input: '{ default: "x", anyOf: [{}, { type: "null" }] }'
+  fromInputType: JSON
+  output: '{ anyOf: [{}, { type: "null" }] }'
+  fromOutputType: JSON
+  openapi-3.0:
+    input: '{ default: "x", nullable: true }'
+    output: "{ nullable: true }"
+isEqual: (a,b)=>a===b||e[0](a,b)
+compare: "throws: [Sury] Can't compare unknown | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse: identity
+  decode: identity
+  encode: identity

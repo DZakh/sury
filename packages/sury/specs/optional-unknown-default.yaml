@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.schema({ f: S.optional(S.unknown, 5) })"
+  input: "{ f?: unknown; }"
+  output: "{ f?: unknown; }"
+  instantiations: 2216
+jsonSchema:
+  input: '{ type: "object", properties: { f: { default: 5 } } }'
+  fromInputType: "{ f?: JSON | undefined; }"
+  output: '{ type: "object", properties: { f: {} }, required: ["f"] }'
+  fromOutputType: "{ f: JSON; }"
+isEqual: (a,b)=>a===b||e[0](a.f,b.f)
+compare:
+  input: "throws: [Sury] Can't compare { f: unknown | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { f: unknown; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[0](i);let v0=i.f;for(;;){if(v0===void 0){v0=5;break}break}return {f:v0}}catch(v1){e[1](v1)}}
+    examples:
+      absent-takes-the-default:
+        input: "{}"
+        output: "{ f: 5 }"
+      undefined-takes-the-default:
+        input: "{ f: undefined }"
+        output: "{ f: 5 }"
+      present:
+        input: '{ f: "x" }'
+        output: '{ f: "x" }'
+      null-stays-null:
+        input: "{ f: null }"
+        output: "{ f: null }"
+  decode:
+    expression: i=>{let v0=i.f;for(;;){if(v0===void 0){v0=5;break}break}return {f:v0}}
+    examples:
+      absent-takes-the-default:
+        input: "{}"
+        output: "{ f: 5 }"
+  encode: identity
