@@ -1144,18 +1144,10 @@ export const B_neverSlot: Builder = (input: Val) =>
 // The node a link's content reading comes from: the schema, or the arm that
 // carries one where the schema is a union - which has neither a kind nor
 // `.to` of its own, though linking a carrier to `S.optional(S.jsonString)` puts
-// the same two readings on the table as linking it to `S.jsonString`.
+// the same two readings on the table as linking it to `S.jsonString`. A
+// nested member holds its arms' payloads as its own, refined or not.
 export const B_contentNode = (schema: Internal): Internal =>
-  (!(schema.flags & 3) && schema.anyOf?.flatMap(B_contentHeld).find((arm) => arm.flags & 3)) || schema;
-
-// A nested member converting nothing holds its arms' payloads as its own,
-// whatever else keeps it nested (`S.meta`, a refinement). One with a default
-// fills a value of its own in, so it stays whole, as in `B_unionDescribed`,
-// whose test a content-only bundle would carry if asked instead.
-const B_contentHeld = (member: Internal): Internal[] =>
-  !(member.flags & 3) && member.anyOf && member.to === U && member.parser === U && !("default" in member)
-    ? member.anyOf.flatMap(B_contentHeld)
-    : [member];
+  (!(schema.flags & 3) && schema.anyOf?.flatMap((member) => B_unionHeld(member, true)).find((arm) => arm.flags & 3)) || schema;
 
 // Whether two payloads are of different kinds, which is what puts two readings
 // of a link on the table - store the source's value in the target, or open the
@@ -1340,11 +1332,15 @@ export const B_unionIsTransparent = (schema: Internal, converts?: boolean, refin
 
 const B_unionDescribing = { default: 1, name: 1, title: 1, description: 1, deprecated: 1, examples: 1, protobufField: 1, protobufTypeName: 1, borshType: 1, parser: 1, to: 1 };
 
-// A union kept nested in another only for what describes it (`S.meta`), as
-// the members it holds. Not one carrying a default: no union built apart
-// from it spells that, and read flat, `S.union([S.optional(S.string, "e"),
-// S.boolean])` met a string source as ambiguous.
-export const B_unionDescribed = (member: Internal): Internal[] =>
-  member.type === anyOfTag && member.to === U && member.parser === U && !("default" in member) && B_unionIsTransparent(member, true)
-    ? member.anyOf!.flatMap(B_unionDescribed)
+// A union kept nested in another only for what describes it (`S.meta`), or
+// with `refined` for a refinement too, as the members it holds. Not one
+// carrying a default: no union built apart from it spells that, and read
+// flat, `S.union([S.optional(S.string, "e"), S.boolean])` met a string source
+// as ambiguous.
+export const B_unionHeld = (member: Internal, refined?: boolean): Internal[] =>
+  member.type === anyOfTag && member.to === U && member.parser === U && !("default" in member) && B_unionIsTransparent(member, true, refined)
+    ? member.anyOf!.flatMap((held) => B_unionHeld(held, refined))
     : [member];
+
+// Spelled apart for `flatMap`, which would hand the index over as `refined`.
+export const B_unionDescribed = (member: Internal): Internal[] => B_unionHeld(member);

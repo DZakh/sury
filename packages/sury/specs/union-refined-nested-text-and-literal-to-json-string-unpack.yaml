@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union([S.union([S.string, S.literal("q")]).with(S.refine, (v) => v !== "z"), S.literal("w")]).with(S.to, S.jsonString, "unpack")
+  input: string
+  output: string
+  instantiations: 6087
+jsonSchema:
+  input: '{ type: "string" }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { anyOf: [{ anyOf: [{ type: "string" }, { type: "string", const: "q" }] }, { type: "string", const: "w" }] }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual: strictEqual
+compare: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v4;for(;;){l5:{try{let v0;for(;;){l3:{if(typeof i==="string"){for(;;){l1:{try{if(!(e[0](i))){v0=[v0,e[2],i];break l1}try{JSON.parse(i)}catch(t){v0=[v0,e[1],i];break l1}break}catch(x){v0=[v0,e[4](x)]}}if(i==="q"){l2:{if(!(e[0](i))){v0=[v0,e[3],i];break l2}i="\"q\"";break}}break l3}break}}v4=[v4,e[5](i,v0)];break l5}break}catch(x){v4=[v4,e[6](x)]}}if(typeof i==="string"&&i==="w"){i="\"w\"";break}throw e[7](i,v4)}return i}catch(v6){e[8](v6)}}
+    examples:
+      document:
+        input: '"\"a\""'
+        output: '"\"a\""'
+      q:
+        input: '"q"'
+        output: '"\"q\""'
+      w:
+        input: '"w"'
+        output: '"\"w\""'
+      not-json:
+        input: '"a"'
+        error: |-
+          Expected string | "q" | "w", received "a"
+          - Expected string | "q", received "a"
+            - Expected JSON string, received "a"
+  decode: eq-to-parse
+  encode:
+    # FIXME: the ambiguity rule reads a refined member whole, so string meets
+    # string | "q" as a conversion. Flat, `S.union([S.string, S.literal("q"),
+    # S.literal("w")])` encodes the text as it is, and plain `S.string` into
+    # this union is refused the same way.
+    creationError: 'SuryError: Ambiguous string -> string | "q" | "w". Should string | "q" be decoded or ignored? Choose with S.to for string -> string | "q", or S.never -> string | "q"'

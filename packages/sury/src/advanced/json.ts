@@ -43,6 +43,7 @@ import {
   B_askReading,
   B_isText,
   B_unionDescribed,
+  B_unionHeld,
   B_merge,
   B_next,
   B_nextConst,
@@ -441,7 +442,7 @@ export const jsonString = /* @__PURE__ */ (() => {
       if (target.flags & 1 && !(target.flags & 4)) {
         return input;
       }
-      if (B_isText(target) || target.anyOf?.flatMap(B_unionDescribed).some(B_isText)) {
+      if (B_isText(target) || target.anyOf?.flatMap((member) => B_unionHeld(member, true)).some(B_isText)) {
         // The text a read into this format was reversed from: widened to a
         // plain string, so a union target narrows it by type instead of
         // meeting this format again arm by arm.
