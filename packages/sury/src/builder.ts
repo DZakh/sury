@@ -1338,7 +1338,7 @@ const B_unionDescribing = { default: 1, name: 1, title: 1, description: 1, depre
 // flat, `S.union([S.optional(S.string, "e"), S.boolean])` met a string source
 // as ambiguous.
 export const B_unionHeld = (member: Internal, refined?: boolean): Internal[] =>
-  member.type === anyOfTag && member.to === U && member.parser === U && !("default" in member) && B_unionIsTransparent(member, true, refined)
+  member.to === U && member.parser === U && !("default" in member) && B_unionIsTransparent(member, true, refined)
     ? member.anyOf!.flatMap((held) => B_unionHeld(held, refined))
     : [member];
 
