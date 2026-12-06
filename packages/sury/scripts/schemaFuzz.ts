@@ -15,6 +15,8 @@
 //           report independently of each other.
 //   seam    a ReScript `~custom` coder in front of the schema: the Output it
 //           hands over comes back untouched, both ways.
+//   modes   parse and encode answer alike through every outcome, sync and
+//           async, Result and throw.
 //   option  the ReScript options around the schema, and around a coder from it
 //           to an optional: the empty value is None, everything else Some, and
 //           `S.Option.getOr` answers as the option it wraps.
@@ -65,6 +67,7 @@ import { eq } from "./schemaFuzz/eq";
 import { issues } from "./schemaFuzz/issues";
 import { jsonText } from "./schemaFuzz/jsonText";
 import { meta } from "./schemaFuzz/meta";
+import { modes } from "./schemaFuzz/modes";
 import { option } from "./schemaFuzz/option";
 import { refined } from "./schemaFuzz/refined";
 import { seam } from "./schemaFuzz/seam";
@@ -72,7 +75,7 @@ import { generateSchema, rngFromSeed, takeRefused } from "./unionFuzz/generate";
 import { NO_SAMPLE, sample } from "./unionFuzz/sample";
 import type { Sury } from "./unionFuzz/types";
 
-const FAMILIES: Record<string, Family> = { eq, codec, issues, option, seam, meta, refined, jsonText };
+const FAMILIES: Record<string, Family> = { eq, codec, issues, modes, option, seam, meta, refined, jsonText };
 
 const arg = (name: string, fallback: string): number => {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));

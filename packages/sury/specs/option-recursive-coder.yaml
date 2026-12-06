@@ -37,3 +37,9 @@ operations:
       text:
         input: '"a"'
         output: '"a"'
+      number:
+        input: "1"
+        error: Expected env | R[], received 1
+      nested-number:
+        input: "[1]"
+        error: "Failed at [0]: Expected env | R[], received 1"

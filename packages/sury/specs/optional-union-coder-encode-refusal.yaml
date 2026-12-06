@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.optional(S.union([S.env, S.array(S.string)]).with(S.to, S.optional(S.json), { decode: (v: any) => v, encode: (v: any) => { if (v === 7) throw new Error("seven"); return v; } }))'
+  input: string | string[] | undefined
+  output: JSON | undefined
+  instantiations: 2625
+jsonSchema:
+  input: Expected JSON, received env | string[] | undefined
+  output: Expected JSON, received JSON | undefined
+isEqual:
+  input: (a,b)=>a===b||(a===void 0?b===void 0:(typeof a==="string"||a===void 0)?(typeof b==="string"||b===void 0)&&a===b:Array.isArray(b)&&e[0](a,b))
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare env | string[] | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare JSON | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v2;for(;;){if(i===void 0)break;l3:{for(;;){if((typeof i==="string"||i===void 0))break;if(Array.isArray(i)){for(let v0=0;v0<i.length;++v0){let v1=i[v0];typeof v1==="string"||e[0](v1,[v0]);}break}v2=[v2,e[1](i)];break l3}let v4;try{v4=e[2](i)}catch(x){e[3](x)}let v5;for(;;){if(v4===void 0)break;try{e[4](v4);break}catch(x){v5=[v5,e[5](x)]}v2=[v2,e[6](v4,v5)];break l3}i=v4;break}throw e[7](i,v2)}return i}catch(v6){e[8](v6)}}
+    examples:
+      list:
+        input: '["a"]'
+        output: '["a"]'
+      number:
+        input: "1"
+        error: |-
+          Expected env | string[] | undefined, received 1
+          - Expected env | string[], received 1
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v1;for(;;){if(i===void 0)break;l2:{let v0;for(;;){if(i===void 0)break;try{e[0](i);break}catch(x){v0=[v0,e[1](x)]}v1=[v1,e[2](i,v0)];break l2}let v3;try{v3=e[3](i)}catch(x){e[4](x)}for(;;){if((typeof v3==="string"||v3===void 0))break;if(Array.isArray(v3)){for(let v4=0;v4<v3.length;++v4){let v5=v3[v4];typeof v5==="string"||e[5](v5,[v4]);}break}v1=[v1,e[6](v3)];break l2}i=v3;break}throw e[7](i,v1)}return i}catch(v6){e[8](v6)}}
+    examples:
+      list:
+        input: '["a"]'
+        output: '["a"]'
+      not-a-list:
+        input: "1"
+        error: |-
+          Expected JSON | undefined, received 1
+          - Expected env | string[], received 1
+      item-not-a-string:
+        input: "[1]"
+        error: "Failed at [0]: Expected string, received 1"
+      coder-throws:
+        input: "7"
+        error: seven

@@ -24,7 +24,7 @@ import {
   some,
 } from "./unionFuzz/shape";
 
-export type Fuzzer = "eq" | "codec" | "union" | "narrowing" | "issues" | "seam" | "option" | "meta" | "refined" | "jsonText";
+export type Fuzzer = "eq" | "codec" | "union" | "narrowing" | "issues" | "modes" | "seam" | "option" | "meta" | "refined" | "jsonText";
 
 export type Finding = {
   fuzzer: Fuzzer;

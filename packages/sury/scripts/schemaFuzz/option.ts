@@ -11,9 +11,12 @@
 //   getOr  `S.Option.getOr(v)` answers as the option it wraps, with None read
 //          as `v` and Some taken off: where the option keeps a value, so does
 //          getOr. The default is the first value the item decodes to.
+//   agree  each option answers alike through every outcome of parse and
+//          encode (the modes family's property, asked of what this one builds).
 
 import { show, structural } from "../unionFuzz/sample";
 import { type Ctx, type Family, reason } from "./context";
+import { agree } from "./modes";
 
 type Op = (value: unknown) => unknown;
 
@@ -44,7 +47,7 @@ const settle = (op: Op, value: unknown) => {
   }
 };
 
-const check = (ctx: Ctx): void => {
+const check = async (ctx: Ctx): Promise<void> => {
   const { S, schema, inputs, isInput, report, compile, count } = ctx;
   const coder = compile("coder", () =>
     S.to(schema, S.optional(S.json), { decode: (v: unknown) => v, encode: (v: unknown) => v }),
@@ -58,6 +61,10 @@ const check = (ctx: Ctx): void => {
     for (const [factory, empties] of FACTORIES) {
       const parse = compile<Op>("none", () => S.parseOrThrow(S[factory](item)));
       if (!parse) continue;
+      await agree(ctx, `${factory}(${label}item)`, S[factory](item), {
+        parse: [...empties, ...inputs.map(([i]) => i)],
+        encode: [...empties, ...inputs.map(([i]) => i), ...ctx.outputs.map(([o]) => o)],
+      });
       for (const empty of empties) {
         if (isInput(empty) === true) continue;
         count("results");

@@ -255,12 +255,26 @@ type UnionCase = {
   // Whether a failure had been handed on before the case was compiled, put
   // back if the case turns out never to run (`settle`).
   s: boolean;
+  // What a union in the case raises for its refusal (`UnionExit`'s `q`).
+  q?: string;
 };
 
 // `r`, on the exit a union's case is compiled under: where a union kept whole
 // in that case sends its own refusal of the value, when that differs from
-// where every other failure in the case goes.
-type UnionExit = ((record?: Failure) => string | undefined) & { r?: UnionExit; k?: () => boolean };
+// where every other failure in the case goes. `m` is the same refusal raised,
+// for a union that can't jump; `q` names what it raises once it has, which is
+// the one throw that case catches.
+type UnionExit = ((record?: Failure) => string | undefined) & {
+  r?: UnionExit;
+  m?: UnionExit;
+  q?: string;
+  k?: () => boolean;
+};
+
+// What a union that can't jump raises in place of taking its case's refusal
+// exit, its record already kept: anything else raised in that case is as final
+// as it is where the jump is taken.
+const unionRefused = {};
 
 // Whether a stretch of emitted code can raise is read off `g.t` (see
 // `B_markThrow`) by bracketing the emission, not by inspecting the string it
@@ -1117,11 +1131,9 @@ const unionEmit = (
   const wanted = !(g.o & 4096);
   // Where the union's own failure goes. A dispatch that may end up inside an
   // async function can't jump out of it, so it raises.
-  const outer: UnionExit | undefined = g.o & 1 && awaitAsync ? U : g.x;
-  // A refusal that raises can't take the jump a case offers it: taking the
-  // offer back has that case catch the raise instead.
-  if (outer === U && (g.x as UnionExit | undefined)?.r) (g.x as UnionExit).r = U;
-  const refuse = outer?.r || outer;
+  const offer = g.x as UnionExit | undefined;
+  const outer = g.o & 1 && awaitAsync ? U : offer;
+  const refuse = outer ? outer.r || outer : offer?.r && offer.m;
   // The member failures the union's failure lists, named on first use.
   let failures = "";
   const failuresVar = (): string => (failures ||= B_varWithoutAllocation(g));
@@ -1232,8 +1244,12 @@ const unionEmit = (
       let arm = `${c.b}break`;
       // A `try` is needed when the case can raise and either a later alternative
       // could still accept the value or an earlier one is already relying on the
-      // chain to carry its failure forward.
-      if ((c.f & 1) && ((c.f & 8) || caught)) {
+      // chain to carry its failure forward. One whose union raised its refusal
+      // catches that alone, so the rest fails as it does where the union jumps.
+      if (c.q) {
+        caught = open = true;
+        arm = `try{${arm}}catch(x){if(x!==${c.q})throw x}`;
+      } else if ((c.f & 1) && ((c.f & 8) || caught)) {
         caught = open = true;
         // A terminal case - one only present because an *earlier* one needs the
         // chain to carry its failure - records and lets control reach the chain's
@@ -1326,6 +1342,10 @@ const unionEmit = (
       const exit: UnionExit = (error) => fail(error);
       exit.k = (fail as UnionExit).k;
       exit.r = jumpOut(label);
+      exit.m = (error) => {
+        B_markThrow(input);
+        return `${wanted && error ? `{${keep(error(true))};` : "{"}throw ${(exit.q ||= B_embedPure(input, unionRefused))}}`;
+      };
       g.x = exit;
     }
     return () => ((g.x = x), label.l);
@@ -1489,9 +1509,10 @@ const unionEmit = (
         (body !== "" && input.g.t !== mark ? 1 : 0) |
         (async && awaitAsync ? 2 : 0) |
         (g.j !== jumps ? 4 : 0) |
-        (refusalFalls && !exit.r ? 8 : falls),
+        falls,
       l: label,
       s: snap,
+      q: exit.q,
     };
   };
 
