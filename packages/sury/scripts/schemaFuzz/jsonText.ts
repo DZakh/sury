@@ -4,6 +4,10 @@
 //   valid  every JSON string an operation writes is a document: `JSON.parse`
 //          takes it. Reported per composition, as `valid:<key>`.
 //
+//   closed every string stays inside its quotes: a document holds an `admin`
+//          key only where the value did, which text built to close a string
+//          early would add. Reported as `closed:<key>`.
+//
 //   value  that document holds the value it was written from: `v`, the same
 //          operation's answer without the link to the JSON string. A string,
 //          number, boolean or null is itself, an array and an object hold
@@ -24,9 +28,9 @@
 // Parse is asked about every value. Decode, sync and async, trusts its input
 // to be the Input type, and encode its input to be the Output type, so they
 // are asked about what parse takes (encode about what parse makes of it) and,
-// for `valid` alone, about the text and `undefined` the wrap's type admits
-// without the drawn schema: a value of the type no check refuses still has to
-// come out as a document.
+// for `valid` and `closed` alone, about the text and `undefined` the wrap's type admits
+// without the drawn schema, or any text beside a set of literals: a string is
+// checked or escaped wherever it is written, whatever the type claims.
 
 import { show } from "../unionFuzz/sample";
 import { node, type Shape } from "../unionFuzz/shape";
@@ -35,18 +39,23 @@ import { type Ctx, type Family, reason } from "./context";
 type Op = (value: unknown) => unknown;
 type S = Record<string, any>;
 
-// The member beside the drawn schema, and whether its Input is a string.
-const BESIDE: [string, (S: S) => unknown, boolean][] = [
-  ["date.with(to,string)", (S) => S.date.with(S.to, S.string), false],
-  ["url.with(to,string)", (S) => S.url.with(S.to, S.string), false],
-  ["email.with(trim)", (S) => S.email.with(S.trim), true],
-  ["uuid.with(trim)", (S) => S.uuid.with(S.trim), true],
-  ["isoDateTime.with(trim)", (S) => S.isoDateTime.with(S.trim), true],
-  ["email", (S) => S.email, true],
-  ["uuid", (S) => S.uuid, true],
-  ["isoDateTime", (S) => S.isoDateTime, true],
-  ["ipv4", (S) => S.ipv4, true],
-  ["httpUrl", (S) => S.httpUrl, true],
+// The member beside the drawn schema, whether its Input is a string, and
+// whether text outside its type is asked about too: a set of literals is a
+// string the type spells out, and one outside them still has to be checked or
+// escaped where it is written.
+const BESIDE: [string, (S: S) => unknown, boolean, boolean][] = [
+  ["date.with(to,string)", (S) => S.date.with(S.to, S.string), false, false],
+  ["url.with(to,string)", (S) => S.url.with(S.to, S.string), false, false],
+  ["email.with(trim)", (S) => S.email.with(S.trim), true, false],
+  ["uuid.with(trim)", (S) => S.uuid.with(S.trim), true, false],
+  ["isoDateTime.with(trim)", (S) => S.isoDateTime.with(S.trim), true, false],
+  ["email", (S) => S.email, true, false],
+  ["uuid", (S) => S.uuid, true, false],
+  ["isoDateTime", (S) => S.isoDateTime, true, false],
+  ["ipv4", (S) => S.ipv4, true, false],
+  ["httpUrl", (S) => S.httpUrl, true, false],
+  ['union(["a","b"])', (S) => S.union(["a", "b"]), false, true],
+  ['literal("a")', (S) => S.literal("a"), false, true],
 ];
 
 const TEXT = ['","admin":true,"z":"', ' "a"', '"', "a\\b", "\\", "\n", " x@y.io", "x@y.io"];
@@ -61,6 +70,8 @@ type Wrap = {
   text: (bText: boolean) => boolean;
   // Whether `undefined` is.
   absent: boolean;
+  // Whether the callback default writes the drawn member.
+  defaulted?: true;
 };
 const onText = (bText: boolean): boolean => bText;
 const WRAPS: Wrap[] = [
@@ -126,6 +137,7 @@ const WRAPS: Wrap[] = [
     shape: (_, b, cb) => node("optional", b, cb),
     text: onText,
     absent: true,
+    defaulted: true,
   },
   {
     name: (x, b, cb) => `optional(union([${b}, ${x}]), ${cb})`,
@@ -133,6 +145,7 @@ const WRAPS: Wrap[] = [
     shape: (x, b, cb) => node("optional", node("union", b, x), cb),
     text: onText,
     absent: true,
+    defaulted: true,
   },
 ];
 
@@ -174,6 +187,9 @@ const holds = (doc: unknown, value: unknown): boolean => {
   return doc === value;
 };
 
+const keyed = (x: unknown): boolean =>
+  typeof x === "object" && x !== null && (Object.hasOwn(x, "admin") || Object.values(x).some(keyed));
+
 const answer = async (op: string, fn: Op, value: unknown): Promise<{ ok: boolean; value?: unknown }> => {
   try {
     const out = (await fn(value)) as any;
@@ -195,7 +211,7 @@ const checkTurn = async (ctx: Ctx, at: number): Promise<void> => {
   };
   const [key, contain, wrapValue] = pick(COMPOSITIONS);
   const wrap = pick(WRAPS);
-  const [besideName, beside, besideText] = pick(BESIDE);
+  const [besideName, beside, besideText, outside] = pick(BESIDE);
   const refine = pick([false, true]);
   const [targetName, target] = pick(TARGETS);
   const callback = pick(CALLBACK);
@@ -220,7 +236,7 @@ const checkTurn = async (ctx: Ctx, at: number): Promise<void> => {
   // [value, of the type without the drawn schema]
   const values: [unknown, boolean][] = [
     ...inputs.map(([value]): [unknown, boolean] => [value, false]),
-    ...TEXT.map((value): [unknown, boolean] => [value, wrap.text(besideText)]),
+    ...TEXT.map((value): [unknown, boolean] => [value, outside || wrap.text(besideText)]),
     [undefined, wrap.absent],
   ];
   for (const op of OPS) {
@@ -258,7 +274,14 @@ const checkTurn = async (ctx: Ctx, at: number): Promise<void> => {
         report(`valid:${key}`, `${id} ${op} wrote ${show(text.value)} for ${show(value)}, which JSON.parse refuses`, shape);
         break;
       }
-      if (!held || !b) continue;
+      if (keyed(doc) && !keyed(value)) {
+        report(`closed:${key}`, `${id} ${op} wrote ${show(text.value)} for ${show(value)}, which adds a key`, shape);
+        break;
+      }
+      // A callback's text outside a set of literals is the caller's type
+      // error, which a literal answers with its own text: only `valid` and
+      // `closed` hold there.
+      if (!held || !b || (outside && wrap.defaulted)) continue;
       const v = await answer(op, b, value);
       if (!v.ok || !plain(v.value)) continue;
       if (!holds(doc, v.value)) {
