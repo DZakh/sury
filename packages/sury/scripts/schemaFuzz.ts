@@ -19,6 +19,8 @@
 //           to an optional: the empty value is None, everything else Some.
 //   meta    a union held in another, linked or under a field answers as its
 //           copy holding the union under `S.meta`.
+//   refined a union held in another under `S.refine` answers as its copy
+//           holding the union's members flat, each refined.
 //
 // One more property belongs to the runner, since every family needs it first:
 //
@@ -57,12 +59,13 @@ import { eq } from "./schemaFuzz/eq";
 import { issues } from "./schemaFuzz/issues";
 import { meta } from "./schemaFuzz/meta";
 import { option } from "./schemaFuzz/option";
+import { refined } from "./schemaFuzz/refined";
 import { seam } from "./schemaFuzz/seam";
 import { generateSchema, rngFromSeed, takeRefused } from "./unionFuzz/generate";
 import { NO_SAMPLE, sample } from "./unionFuzz/sample";
 import type { Sury } from "./unionFuzz/types";
 
-const FAMILIES: Record<string, Family> = { eq, codec, issues, option, seam, meta };
+const FAMILIES: Record<string, Family> = { eq, codec, issues, option, seam, meta, refined };
 
 const arg = (name: string, fallback: string): number => {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));

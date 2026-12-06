@@ -24,7 +24,7 @@ import {
   some,
 } from "./unionFuzz/shape";
 
-export type Fuzzer = "eq" | "codec" | "union" | "narrowing" | "issues" | "seam" | "option" | "meta";
+export type Fuzzer = "eq" | "codec" | "union" | "narrowing" | "issues" | "seam" | "option" | "meta" | "refined";
 
 export type Finding = {
   fuzzer: Fuzzer;
@@ -339,6 +339,20 @@ export const KNOWN_BUGS: Known[] = [
       "array or object it accepts reports one issue, not one per item: it is a value, not a container.",
     fuzzers: ["issues"],
     matches: (f) => f.fuzzer === "issues" && f.property === "independent" && f.shape.name === "json",
+  },
+  {
+    id: "union-refined-member-meets-its-own-copy",
+    kind: "limitation",
+    summary:
+      "A refined member linked into a union holding the same union takes the arm producing that whole " +
+      "union, as `unionResolveToUnion` knows it by its shared members, and passes its value through. The " +
+      "flat copy has no such member, so its arms pair with the target's one by one and convert. Both " +
+      "readings are the documented rule for the shape each meets, so the property cannot tell them apart.",
+    fuzzers: ["refined"],
+    matches: (f) =>
+      f.fuzzer === "refined" &&
+      (f.property === "same:from" || f.property === "same:into") &&
+      /^union\(\[.*\]\) -> union\(\[/.test(f.detail),
   },
 ];
 
