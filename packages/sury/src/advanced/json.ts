@@ -42,7 +42,6 @@ import {
   B_invalidInputBuilder,
   B_askReading,
   B_isText,
-  B_unionDescribed,
   B_unionHeld,
   B_merge,
   B_next,
@@ -134,9 +133,7 @@ export const jsonEncoderFn = (input: Val, target: Internal): Val => {
     // lone one is (CONTENT_CODEC_SPEC.md rule 2) - but the dispatch works from
     // the target's own variants, so the hop through the stored form has to be
     // spelled into them. `perVariantTo` does the same on the way out.
-    // A described member's arms each take their own hop, as held flat: hopped
-    // whole for the `undefined` it holds, it read nothing but `null`.
-    const anyOf = target.anyOf?.flatMap(B_unionDescribed);
+    const anyOf = target.anyOf;
     // The variant's own head, exactly as the `else` branch below reads the
     // target's: an arm that already says how it is stored (`S.string.with(S.to,
     // S.uint8Array)` is text, not base64) keeps saying it. An arm already shaped
@@ -151,20 +148,25 @@ export const jsonEncoderFn = (input: Val, target: Internal): Val => {
     // target's `.to` would then overwrite.
     const only = anyOf?.length === 1 ? storedApart(anyOf[0]!) : U;
     if (only !== U) return copyVia(only);
-    if (anyOf !== U && anyOf.some((variant) => storedApart(variant) !== U)) {
-      const stored = unionFactory(
-        anyOf.map((variant) => {
-          // `null` for an undefined arm: JSON has no undefined.
-          const from = storedApart(variant) ?? (isOptional(variant) ? nullLiteral : U);
-          if (from === U) {
-            return variant;
-          }
-          // A bare `.to`, not `codecTo`: the pair is this module's own - a
-          // schema and the very form it is stored as - so there is no
-          // reading for the content rules to be asked about.
-          return copyTo(from, variant);
-        })
-      );
+    // A nested member described or refined holds its arms as they are held
+    // flat, so each takes its own hop: whole, it would take one for all of
+    // them. Built again around them, it keeps its refinements.
+    const hop = (variant: Internal): Internal => {
+      if (B_unionHeld(variant, true)[0] !== variant) {
+        const held = unionFactory(variant.anyOf!.map(hop));
+        if (variant.refiner !== U) held.refiner = variant.refiner;
+        if (variant.inputRefiner !== U) held.inputRefiner = variant.inputRefiner;
+        return held;
+      }
+      // `null` for an undefined arm: JSON has no undefined.
+      const from = storedApart(variant) ?? (isOptional(variant) ? nullLiteral : U);
+      // A bare `.to`, not `codecTo`: the pair is this module's own - a
+      // schema and the very form it is stored as - so there is no
+      // reading for the content rules to be asked about.
+      return from === U ? variant : copyTo(from, variant);
+    };
+    if (anyOf !== U && anyOf.flatMap((variant) => B_unionHeld(variant, true)).some((variant) => storedApart(variant) !== U)) {
+      const stored = unionFactory(anyOf.map(hop));
       stored.flags = 64;
       // The target's steps after its dispatch (`S.shape`, `s.fieldOr`).
       stored.parser = target.parser;

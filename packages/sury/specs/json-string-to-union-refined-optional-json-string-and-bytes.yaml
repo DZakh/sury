@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.jsonString.with(S.to, S.union([S.optional(S.jsonString).with(S.refine, (v) => v !== "\"z\""), S.uint8Array]))
+  input: string
+  output: string | Uint8Array<ArrayBufferLike> | undefined
+  instantiations: 6020
+jsonSchema:
+  input: '{ type: "string", contentMediaType: "application/json" }'
+  output: Expected JSON, received JSON string | undefined
+  openapi-3.0:
+    input: '{ type: "string" }'
+isEqual:
+  input: strictEqual
+  output: (a,b)=>a===b||(typeof a==="string"?typeof b==="string"&&a===b:a===void 0?b===void 0:b instanceof e[0]&&e[1](a,b))
+compare:
+  input: strictCompare
+  output: "throws: [Sury] Can't compare JSON string | Uint8Array | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="string"||e[10](i);let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}let v1;for(;;){l2:{try{for(;;){if(typeof v0==="string"){try{JSON.parse(v0)}catch(t){v1=[v1,e[1],v0];break l2}break}if(v0===null){v0=void 0;break}v1=[v1,e[2](v0)];break l2}if(!(e[3](v0))){v1=[v1,e[4],v0];break l2}break}catch(x){v1=[v1,e[8](x)]}}if(typeof v0==="string"){l3:{try{if(!(e[6](v0))){v1=[v1,e[7],v0];break l3}v0=e[5](v0);break}catch(x){v1=[v1,e[8](x)]}}}throw e[9](v0,v1)}return v0}catch(v4){e[11](v4)}}
+    examples:
+      text:
+        input: '"\"a\""'
+        error: |-
+          Expected JSON string | base64 | null, received "a"
+          - Expected JSON string, received "a"
+          - Expected base64, received "a"
+      null-text:
+        input: '"\"null\""'
+        output: '"null"'
+      json-null:
+        input: '"null"'
+        output: undefined
+      base64:
+        input: '"\"AQI=\""'
+        output: new Uint8Array([1, 2])
+      refused:
+        input: '"\"z\""'
+        error: |-
+          Expected JSON string | base64 | null, received "z"
+          - Expected JSON string, received "z"
+          - Expected base64, received "z"
+      refused-text:
+        input: '"\"\\\"z\\\"\""'
+        error: |-
+          Expected JSON string | base64 | null, received ""z""
+          - Refinement failed
+          - Expected base64, received ""z""
+  decode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}let v1;for(;;){l2:{try{for(;;){if(typeof v0==="string"){try{JSON.parse(v0)}catch(t){v1=[v1,e[1],v0];break l2}break}if(v0===null){v0=void 0;break}v1=[v1,e[2](v0)];break l2}if(!(e[3](v0))){v1=[v1,e[4],v0];break l2}break}catch(x){v1=[v1,e[8](x)]}}if(typeof v0==="string"){l3:{try{if(!(e[6](v0))){v1=[v1,e[7],v0];break l3}v0=e[5](v0);break}catch(x){v1=[v1,e[8](x)]}}}throw e[9](v0,v1)}return v0}catch(v4){e[10](v4)}}
+    examples:
+      text:
+        input: '"\"a\""'
+        error: |-
+          Expected JSON string | base64 | null, received "a"
+          - Expected JSON string, received "a"
+          - Expected base64, received "a"
+      null-text:
+        input: '"\"null\""'
+        output: '"null"'
+      json-null:
+        input: '"null"'
+        output: undefined
+      base64:
+        input: '"\"AQI=\""'
+        output: new Uint8Array([1, 2])
+      refused:
+        input: '"\"z\""'
+        error: |-
+          Expected JSON string | base64 | null, received "z"
+          - Expected JSON string, received "z"
+          - Expected base64, received "z"
+  encode:
+    creationError: 'SuryError: Ambiguous Uint8Array -> JSON string. Should the bytes be packed or unpacked? Choose with S.to and "pack" or "unpack"'
