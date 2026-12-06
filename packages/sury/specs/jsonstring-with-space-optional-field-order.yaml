@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.schema({ k0: S.number, k1: S.optional(S.string), k2: S.schema({ x: S.string }) }).with(S.to, S.jsonStringWithSpace(2))"
+  input: "{ k0: number; k2: { x: string; }; k1?: string | undefined; }"
+  output: string
+  instantiations: 7417
+jsonSchema:
+  input: '{ type: "object", properties: { k0: { type: "number" }, k1: { type: "string" }, k2: { type: "object", properties: { x: { type: "string" } }, required: ["x"] } }, required: ["k0", "k2"] }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", properties: { k0: { type: "number" }, k1: { type: "string" }, k2: { type: "object", properties: { x: { type: "string" } }, required: ["x"] } }, required: ["k0", "k2"] }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>a===b||a.k0===b.k0&&a.k1===b.k1&&a.k2.x===b.k2.x
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { k0: number; k1: string | undefined; k2: { x: string; }; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[6](i);let v0=i.k0,v1=i.k1,v2=i.k2;typeof v0==="number"&&v0==v0||e[1](v0);(typeof v1==="string"||v1===void 0)||e[3](v1);typeof v2==="object"&&v2&&!Array.isArray(v2)||e[5](v2);let v3=v2.x;typeof v3==="string"||e[4](v3);let v4="{\"k0\":"+(Number.isFinite(v0)?v0:e[0](v0));if(v1!==void 0){v4+=",\"k1\":"+e[2](v1)}v4+=",\"k2\":{\"x\":"+e[2](v3)+"}";return JSON.stringify(JSON.parse(v4+"}"),null,2)}catch(v5){e[7](v5)}}
+    examples:
+      present:
+        input: '{ k0: 1, k1: "a", k2: { x: "b" } }'
+        output: '"{\n  \"k0\": 1,\n  \"k1\": \"a\",\n  \"k2\": {\n    \"x\": \"b\"\n  }\n}"'
+      absent:
+        input: '{ k0: 1, k2: { x: "b" } }'
+        output: '"{\n  \"k0\": 1,\n  \"k2\": {\n    \"x\": \"b\"\n  }\n}"'
+  decode:
+    expression: i=>{try{let v0=i.k2,v1=i.k0,v2=i.k1;let v3="{\"k0\":"+(Number.isFinite(v1)?v1:e[0](v1));if(v2!==void 0){v3+=",\"k1\":"+e[1](v2)}v3+=",\"k2\":{\"x\":"+e[1](v0.x)+"}";return JSON.stringify(JSON.parse(v3+"}"),null,2)}catch(v4){e[2](v4)}}
+    examples:
+      present:
+        input: '{ k0: 1, k1: "a", k2: { x: "b" } }'
+        output: '"{\n  \"k0\": 1,\n  \"k1\": \"a\",\n  \"k2\": {\n    \"x\": \"b\"\n  }\n}"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[5](v0);let v1=v0.k0,v2=v0.k1,v3=v0.k2;typeof v1==="number"&&v1==v1||e[1](v1);if(v2!==void 0){typeof v2==="string"||e[2](v2);}typeof v3==="object"&&v3&&!Array.isArray(v3)||e[4](v3);let v4=v3.x;typeof v4==="string"||e[3](v4);return {k0:v1,k1:v2,k2:{x:v4}}}catch(v5){e[6](v5)}}
+    examples:
+      present:
+        input: '"{\n  \"k0\": 1,\n  \"k1\": \"a\",\n  \"k2\": {\n    \"x\": \"b\"\n  }\n}"'
+        output: '{ k0: 1, k1: "a", k2: { x: "b" } }'

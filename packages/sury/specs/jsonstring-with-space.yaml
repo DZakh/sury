@@ -37,7 +37,7 @@ operations:
         input: '"{\"foo\":[1,2]}"'
         output: "{ foo: [1, 2] }"
   encode:
-    expression: i=>{let v0=i.foo;return JSON.stringify(i,null,2)}
+    expression: i=>{try{let v0=i.foo;return JSON.stringify(JSON.parse("{\"foo\":[1,"+(Number.isFinite(v0[1])?v0[1]:e[0](v0[1]))+"]}"),null,2)}catch(v1){e[1](v1)}}
     examples:
       pretty-prints:
         input: "{ foo: [1, 2] }"

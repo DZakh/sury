@@ -551,8 +551,7 @@ export const jsonString = /* @__PURE__ */ (() => {
     // its decode still owes on a typed source (a refiner, anywhere inside it)
     // makes the decoder emit a loop of its own, and the aggregate then walks
     // the same values a second time to render them. Bits 512 and 1024 say which reading
-    // the aggregate gets. A pretty-printed document goes through
-    // JSON.stringify whole. Fusion is a sync-operation optimization:
+    // the aggregate gets. Fusion is a sync-operation optimization:
     // the aggregate compiles the raw fields itself, so a field's async codec
     // would leave a promise in the concat, and whether one will is unknowable
     // before the fields are compiled - an operation permitting async (`g.o &
@@ -565,13 +564,10 @@ export const jsonString = /* @__PURE__ */ (() => {
     // fused only from a typed source, which is already valid, and only when
     // its items convert nothing. Nor is a fixed container with a tuple's rest
     // item, whose fixed slots and loop the aggregate validates separately.
-    // `container.to`, not `s`: `jsonStringWithSpace` copies this hook with
-    // the schema, and a pretty document goes through JSON.stringify whole.
     s.fuse = (input, container, item) => {
       const raw = input.s.additionalItems === unknown;
       if (
         container &&
-        !container.to!.space &&
         !(input.g.o & 1) &&
         // The aggregate validates while it renders, so it has no child scope
         // for a failure to leave: an operation that collects every failure
@@ -1233,52 +1229,32 @@ export const jsonString = /* @__PURE__ */ (() => {
       );
     } else if ((inputTagFlag & (64 | 128))) {
       const additionalItems = input.s.additionalItems;
-      // Pretty-printing keeps the whole-value JSON.stringify path - inlined
-      // aggregation has no indentation. (Promises never reach the aggregate:
-      // the container's decoder resolves async fields ahead of its `.to`
-      // continuation, and a fused container is sync by construction - `fuse`.)
-      // So does a dict or array whose dynamic values JSON.stringify already
+      // A dict or array whose dynamic values JSON.stringify already
       // serializes byte-identically (strings - nested json-format ones escape
-      // as strings too - booleans, null): a per-item loop built from JS string
-      // concat can't beat the native call. Number values stay compiled - the
-      // aggregate raises on non-finite where JSON.stringify demotes to null.
-      // `!items.length`: a tuple prefix serializes under its own item schemas,
-      // which the whole-value call would ignore.
+      // as strings too - booleans, null) keeps the whole-value call: a
+      // per-item loop built from JS string concat can't beat the native call.
+      // Number values stay compiled - the aggregate raises on non-finite where
+      // JSON.stringify demotes to null. `!items.length`: a tuple prefix
+      // serializes under its own item schemas, which the whole-value call
+      // would ignore. Unfused only: a fused container skipped upstream
+      // validation, and the whole-value path doesn't validate - only the
+      // aggregate loop does.
+      const space = expectedSchema.space;
       if (
-        (expectedSchema.space !== U && expectedSchema.space !== 0) ||
-        // Unfused only: a fused container skipped upstream validation, and the
-        // whole-value paths don't validate - only the aggregate loop does.
-        (!(input.s.flags & 1536) &&
-          !input.s.items?.length &&
-          typeof additionalItems === "object" &&
-          additionalItems.to === U &&
-          (tagFlags[additionalItems.type]! & ((2 | 8) | 32)))
+        !(input.s.flags & 1536) &&
+        !input.s.items?.length &&
+        typeof additionalItems === "object" &&
+        additionalItems.to === U &&
+        (tagFlags[additionalItems.type]! & ((2 | 8) | 32))
       ) {
         const jsonVal = parse(B_refine(input, U, U, json));
-        // An async field leaves a promise here, and `JSON.stringify` of one is
-        // `{}` - the serialization is what waits, not the caller.
-        if ((jsonVal.f & 1)) {
-          const resolvedVar = B_varWithoutAllocation(input.g);
-          const output = B_next(
-            jsonVal,
-            `${jsonVal.v()}.then(${resolvedVar}=>${B_stringifyCall(
-              resolvedVar,
-              expectedSchema.space,
-            )})`,
-            expectedSchema,
-            expectedSchema,
-          );
-          output.f |= 1;
-          return output;
-        }
-        return B_next(
-          jsonVal,
-          B_stringifyCall(jsonVal.i, expectedSchema.space),
-          expectedSchema,
-          expectedSchema,
-        );
+        return B_next(jsonVal, B_stringifyCall(jsonVal.i, space), expectedSchema, expectedSchema);
       }
-      return jsonStringAggregate(input, expectedSchema);
+      const text = jsonStringAggregate(input, expectedSchema);
+      // Indented from the compact text rather than from the value through
+      // S.json, whose document differs from the text: it stores an absent
+      // dict value as null and appends an absent-able field after the rest.
+      return space ? B_next(text, B_stringifyCall(B_parseCall(text.i), space), expectedSchema, expectedSchema) : text;
     } else {
       // Same fallback `json` uses: decode to string first (covers instances
       // with a string representation, e.g. Date), then serialize that.

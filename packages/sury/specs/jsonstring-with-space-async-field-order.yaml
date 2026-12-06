@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ k1: S.optional(S.string), k2: S.string.with(S.to, S.string, { decode: { async: async (x) => x }, encode: "auto" }) }).with(S.to, S.jsonStringWithSpace(2))'
+  input: "{ k2: string; k1?: string | undefined; }"
+  output: string
+  instantiations: 6484
+jsonSchema:
+  input: '{ type: "object", properties: { k1: { type: "string" }, k2: { type: "string" } }, required: ["k2"] }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", properties: { k1: { type: "string" }, k2: { type: "string" } }, required: ["k2"] }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>a===b||a.k1===b.k1&&a.k2===b.k2
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { k1: string | undefined; k2: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    isAsync: true
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[7](i);let v0=i.k1,v2=i.k2;(typeof v0==="string"||v0===void 0)||e[0](v0);typeof v2==="string"||e[5](v2);let v1;try{v1=e[3](e[1](v2),v1=>{typeof v1==="string"||e[4](v1);return v1},e[2])}catch(x){e[2](x)}return Promise.all([v1]).then(([v1])=>{let v3="";if(v0!==void 0){v3+="\"k1\":"+e[6](v0)}v3+=(v3?",":"")+"\"k2\":"+e[6](v1);return JSON.stringify(JSON.parse("{"+v3+"}"),null,2)}).catch(e[8])}catch(v4){return e[9](v4)}}
+    examples:
+      present:
+        input: '{ k1: "a", k2: "b" }'
+        output: '"{\n  \"k1\": \"a\",\n  \"k2\": \"b\"\n}"'
+      absent:
+        input: '{ k2: "b" }'
+        output: '"{\n  \"k2\": \"b\"\n}"'
+  decode:
+    isAsync: true
+    expression: i=>{try{let v1=i.k1;let v0;try{v0=e[2](e[0](i.k2),v0=>{typeof v0==="string"||e[3](v0);return v0},e[1])}catch(x){e[1](x)}return Promise.all([v0]).then(([v0])=>{let v2="";if(v1!==void 0){v2+="\"k1\":"+e[4](v1)}v2+=(v2?",":"")+"\"k2\":"+e[4](v0);return JSON.stringify(JSON.parse("{"+v2+"}"),null,2)}).catch(e[5])}catch(v3){return e[6](v3)}}
+    examples:
+      present:
+        input: '{ k1: "a", k2: "b" }'
+        output: '"{\n  \"k1\": \"a\",\n  \"k2\": \"b\"\n}"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[3](v0);let v1=v0.k1,v2=v0.k2;if(v1!==void 0){typeof v1==="string"||e[1](v1);}typeof v2==="string"||e[2](v2);return {k1:v1,k2:v0.k2}}catch(v3){e[4](v3)}}
+    examples:
+      present:
+        input: '"{\n  \"k1\": \"a\",\n  \"k2\": \"b\"\n}"'
+        output: '{ k1: "a", k2: "b" }'
