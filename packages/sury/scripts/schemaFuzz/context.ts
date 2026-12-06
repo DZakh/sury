@@ -33,7 +33,7 @@ export type Ctx = {
 // A family: the properties it holds. What is known not to hold lives in
 // `scripts/knownBugs.ts`, under the family's name.
 export type Family = {
-  check: (ctx: Ctx) => void;
+  check: (ctx: Ctx) => void | Promise<void>;
 };
 
 export const reason = (error: unknown): string => (error as Error).message.split("\n")[0]!;

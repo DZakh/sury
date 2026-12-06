@@ -393,10 +393,14 @@ export const KNOWN_BUGS: Known[] = [
     summary:
       "An `S.env` value linked into a JSON string is a representation: its text is read as the JSON it " +
       "holds, checked as JSON, and written in as that value (CONTENT_CODEC_SPEC.md, \"An entry source\"). A " +
-      "union's `S.env` member takes any string ahead of `S.string`, so the document holds what the text " +
-      "spells rather than the text, and the family reading back a string cannot tell that from a bug.",
+      "union's `S.env` member takes any string ahead of a later member that takes it (`S.string`, a format), " +
+      "so the document holds what the text spells rather than the text, and the family reading back a string " +
+      "cannot tell that from a bug.",
     fuzzers: ["jsonText"],
-    matches: (f) => f.fuzzer === "jsonText" && f.property.startsWith("value:") && some(f.shape, (node) => node.name === "env"),
+    matches: (f) =>
+      f.fuzzer === "jsonText" &&
+      f.property.startsWith("value:") &&
+      some(f.shape, (node) => node.name === "union" && node.args.flatMap(describedHolds).some((member) => member.name === "env")),
   },
   {
     id: "jsonstring-nullish-env-default-takes-null",
@@ -424,6 +428,30 @@ export const KNOWN_BUGS: Known[] = [
       f.fuzzer === "jsonText" &&
       f.property.startsWith("value:") &&
       some(f.shape, (node) => node.args.some((arg) => arg.name === "#value") && some(node, (held) => held.name === "renamed")),
+  },
+  {
+    id: "jsonstring-callback-default-over-undefined-member",
+    kind: "bug",
+    summary:
+      "A callback default over a union whose member takes an absent value of its own (its own default, an " +
+      "`S.env`, `S.nullish`) leaves two readings of that value, and a container rendered into a JSON string picks " +
+      "otherwise than the same operation without it: as a field, " +
+      "`S.optional(S.union([S.email, S.optional(S.schema({ a: S.string }), { a: \"d\" })]), () => \"q\")` is " +
+      "\"q\" bare and on parseAsResult, while parseOrThrow writes the member's default `{\"a\":\"d\"}`.",
+    spec: "jsonstring-field-callback-default-over-defaulted-member",
+    fuzzers: ["jsonText"],
+    matches: (f) =>
+      f.fuzzer === "jsonText" &&
+      f.property.startsWith("value:") &&
+      some(
+        f.shape,
+        (node) =>
+          node.name === "optional" &&
+          node.args[1]?.name === "#callback" &&
+          node.args[0]!.name === "union" &&
+          // An `S.env` reads an unset variable, so a link from one does too.
+          node.args[0]!.args.some((member) => admitsUndefined(member) || member.name === "envTo"),
+      ),
   },
 ];
 

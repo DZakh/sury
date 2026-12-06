@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ f: S.optional(S.union([S.email, S.optional(S.schema({ a: S.string }), { a: "d" })]), () => "q") }).with(S.to, S.jsonString)'
+  input: "{ f?: string | { a: string; } | undefined; }"
+  output: string
+  instantiations: 8785
+jsonSchema:
+  input: '{ type: "object", properties: { f: { anyOf: [{ type: "string", format: "email" }, { type: "object", properties: { a: { type: "string" } }, required: ["a"] }] } } }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", properties: { f: { anyOf: [{ type: "string", format: "email" }, { type: "object", properties: { a: { type: "string" } }, required: ["a"] }] } }, required: ["f"] }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>a===b||e[0](a.f,b.f)
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { f: email | { a: string; } | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[15](i);let v0=i.f;let v2;for(;;){if(typeof v0==="string"){e[0].test(v0)||e[1](v0);v0="\""+v0+"\"";break}if(v0===void 0){l3:{try{let v1=e[2]();let v6;for(;;){if(typeof v1==="string"){if(!(e[4].test(v1))){v2=[v2,e[5],v1];break l3}v1=e[3](v1);break}l7:{for(;;){if(typeof v1==="object"&&v1&&!Array.isArray(v1)){let v4=v1.a;if(!(typeof v4==="string")){v2=[v2,e[6],v4];break l3}v1="{\"a\":"+e[3](v4)+"}";break}if(v1===void 0){let v5=e[7];v1="{\"a\":"+e[3](v5.a)+"}";break}v6=[v6,e[8](v1)];break l7}break}v2=[v2,e[9](v1,v6)];break l3}v0=v1;break}catch(x){v2=[v2,e[13](x)]}}}l9:{for(;;){if(typeof v0==="object"&&v0&&!Array.isArray(v0)){let v8=v0.a;if(!(typeof v8==="string")){v2=[v2,e[10],v8];break l9}v0="{\"a\":"+e[3](v8)+"}";break}if(v0===void 0){let v10=e[11];v0="{\"a\":"+e[3](v10.a)+"}";break}v2=[v2,e[12](v0)];break l9}break}throw e[14](v0,v2)}let v11="";if(v0!==void 0){v11+="\"f\":"+v0}return "{"+v11+"}"}catch(v12){e[16](v12)}}
+    examples:
+      email:
+        input: '{ f: "x@y.io" }'
+        output: '"{\"f\":\"x@y.io\"}"'
+  decode:
+    expression: i=>{try{let v0=i.f;let v2;for(;;){if(typeof v0==="string"){e[0].test(v0)||e[1](v0);break}if(v0===void 0){try{v0=e[2]();break}catch(x){v2=[v2,e[6](x)]}}l3:{for(;;){if(typeof v0==="object"&&v0&&!Array.isArray(v0)){let v1=v0.a;if(!(typeof v1==="string")){v2=[v2,e[3],v1];break l3}v0={a:v1};break}if(v0===void 0){v0=e[4];break}v2=[v2,e[5](v0)];break l3}break}throw e[7](v0,v2)}for(;;){if(typeof v0==="string"){e[9].test(v0)||e[10](v0);v0=e[8](v0);break}if(typeof v0==="object"&&v0&&!Array.isArray(v0)){v0="{\"a\":"+e[8](v0.a)+"}";break}throw e[11](v0)}return "{\"f\":"+v0+"}"}catch(v4){e[12](v4)}}
+    examples:
+      # FIXME: known bug jsonstring-callback-default-over-undefined-member.
+      # The field is absent, and both the callback default and the member's
+      # own default take an absent value. Without the JSON string the callback
+      # wins and the field is "q", as parseAsResult and async parse write it.
+      # Decode renders from the union's output, where "q" meets the email
+      # member's check, and parseOrThrow writes the member's default
+      # `{"a":"d"}`, so parse has no example of it.
+      absent:
+        input: "{}"
+        error: 'Failed at f: Expected email, received "q"'
+      email:
+        input: '{ f: "x@y.io" }'
+        output: '"{\"f\":\"x@y.io\"}"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[6](v0);let v1=v0.f;let v2;for(;;){if(typeof v1==="string"){l3:{if(!(e[1].test(v1))){v2=[v2,e[2],v1];break l3}break}}l5:{if(typeof v1==="object"&&v1&&!Array.isArray(v1)){let v4=v1.a;if(!(typeof v4==="string")){v2=[v2,e[3],v4];break l5}v1={a:v4};}else{v2=[v2,e[4](v1)];break l5}break}throw e[5](v1,v2)}return {f:v1}}catch(v6){e[7](v6)}}
+    examples:
+      email:
+        input: '"{\"f\":\"x@y.io\"}"'
+        output: '{ f: "x@y.io" }'

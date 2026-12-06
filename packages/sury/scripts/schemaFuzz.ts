@@ -21,8 +21,10 @@
 //           copy holding the union under `S.meta`.
 //   refined a union held in another under `S.refine` answers as its copy
 //           holding the union's members flat, each refined.
-//   jsonText  a JSON string written from a union beside S.string is a
-//           document, and reads back as the value it was written from.
+//   jsonText  a JSON string written from the schema beside a member that
+//           writes text it vouches for, under a union, an optional or a
+//           callback default, is a document, and reads back as the value it
+//           was written from, on every operation, async and encode included.
 //
 // One more property belongs to the runner, since every family needs it first:
 //
@@ -107,97 +109,105 @@ const sury = S as unknown as Sury;
 let stream = seed;
 let next = rngFromSeed(stream);
 
-for (let c = 0; c < cases * seeds; c++) {
-  const at = c % cases;
-  if (c && !at) next = rngFromSeed(++stream);
+// A family's check may wait on an async operation, so the cases run one after
+// another inside an async function rather than as a top-level loop.
+const drive = async (): Promise<void> => {
+  for (let c = 0; c < cases * seeds; c++) {
+    const at = c % cases;
+    if (c && !at) next = rngFromSeed(++stream);
 
-  const member = generateSchema(sury, next);
-  // A default the library refused. The grammar built the shape without it and
-  // carried on, so the draw still lines up with any other build's.
-  for (const refusal of takeRefused()) findings.push(`creation: ${refusal}`);
-  const { id, schema } = member;
-  count("schemas");
+    const member = generateSchema(sury, next);
+    // A default the library refused. The grammar built the shape without it and
+    // carried on, so the draw still lines up with any other build's.
+    for (const refusal of takeRefused()) findings.push(`creation: ${refusal}`);
+    const { id, schema } = member;
+    count("schemas");
 
-  let reversed: unknown;
-  let isInput: (value: unknown) => unknown;
-  let isOutput: (value: unknown) => unknown;
-  try {
-    reversed = S.reverse(schema as never);
-    isInput = S.isInput(schema as never) as unknown as typeof isInput;
-    isOutput = S.isOutput(schema as never) as unknown as typeof isOutput;
-  } catch (error) {
-    // Without both validators there is no side to sample or hold an answer
-    // against, and a refusal that denied them is the schema's own contract.
-    if (
-      !refused(error) &&
-      !running.some(([name]) => knownFor(name as Fuzzer, member.shape, "setup", reason(error)))
-    )
-      findings.push(`${id}: setup: ${reason(error)}`);
-    continue;
-  }
+    let reversed: unknown;
+    let isInput: (value: unknown) => unknown;
+    let isOutput: (value: unknown) => unknown;
+    try {
+      reversed = S.reverse(schema as never);
+      isInput = S.isInput(schema as never) as unknown as typeof isInput;
+      isOutput = S.isOutput(schema as never) as unknown as typeof isOutput;
+    } catch (error) {
+      // Without both validators there is no side to sample or hold an answer
+      // against, and a refusal that denied them is the schema's own contract.
+      if (
+        !refused(error) &&
+        !running.some(([name]) => knownFor(name as Fuzzer, member.shape, "setup", reason(error)))
+      )
+        findings.push(`${id}: setup: ${reason(error)}`);
+      continue;
+    }
 
-  const inputs: [unknown, unknown][] = [];
-  const outputs: [unknown, unknown][] = [];
-  for (let slot = 0; slot < SAMPLES; slot++) {
-    const slotSeed = (stream + at * 97 + slot * 7919) | 0;
-    for (const [from, accepts, into] of [
-      [schema, isInput, inputs],
-      [reversed, isOutput, outputs],
-    ] as const) {
-      const first = sample(from, rngFromSeed(slotSeed));
-      const second = sample(from, rngFromSeed(slotSeed));
-      // A sample the side rejects is the sampler falling short of a bound or a
-      // pattern, which says nothing about the operations.
-      if (first !== NO_SAMPLE && accepts(first) === true && accepts(second) === true) {
-        into.push([first, second]);
-        count("values");
-      } else count("unfilled");
+    const inputs: [unknown, unknown][] = [];
+    const outputs: [unknown, unknown][] = [];
+    for (let slot = 0; slot < SAMPLES; slot++) {
+      const slotSeed = (stream + at * 97 + slot * 7919) | 0;
+      for (const [from, accepts, into] of [
+        [schema, isInput, inputs],
+        [reversed, isOutput, outputs],
+      ] as const) {
+        const first = sample(from, rngFromSeed(slotSeed));
+        const second = sample(from, rngFromSeed(slotSeed));
+        // A sample the side rejects is the sampler falling short of a bound or a
+        // pattern, which says nothing about the operations.
+        if (first !== NO_SAMPLE && accepts(first) === true && accepts(second) === true) {
+          into.push([first, second]);
+          count("values");
+        } else count("unfilled");
+      }
+    }
+
+    for (const [name, family] of running) {
+      const report = (property: string, detail: string, shape = member.shape): void => {
+        if (!knownFor(name as Fuzzer, shape, property, detail)) findings.push(`${id}: ${property}: ${detail}`);
+      };
+      const ctx: Ctx = {
+        S: sury,
+        id,
+        shape: member.shape,
+        schema,
+        reversed,
+        lossy: !!member.lossy,
+        inputs,
+        outputs,
+        isInput,
+        isOutput,
+        report,
+        compile: (property, build) => {
+          try {
+            return build() as never;
+          } catch (error) {
+            if (!refused(error)) report(property, `compiling threw - ${reason(error)}`);
+            return undefined;
+          }
+        },
+        count,
+      };
+      await family.check(ctx);
     }
   }
+};
 
-  for (const [name, family] of running) {
-    const report = (property: string, detail: string, shape = member.shape): void => {
-      if (!knownFor(name as Fuzzer, shape, property, detail)) findings.push(`${id}: ${property}: ${detail}`);
-    };
-    const ctx: Ctx = {
-      S: sury,
-      id,
-      shape: member.shape,
-      schema,
-      reversed,
-      lossy: !!member.lossy,
-      inputs,
-      outputs,
-      isInput,
-      isOutput,
-      report,
-      compile: (property, build) => {
-        try {
-          return build() as never;
-        } catch (error) {
-          if (!refused(error)) report(property, `compiling threw - ${reason(error)}`);
-          return undefined;
-        }
-      },
-      count,
-    };
-    family.check(ctx);
+const finish = (): void => {
+  if (gate) findings.push(...staleFor(running.map(([name]) => name as Fuzzer)));
+
+  console.log(
+    `${Object.entries(counts)
+      .map(([what, n]) => `${n} ${what}`)
+      .join(", ")} (${running.map(([name]) => name).join(" + ")}; ${cases} cases on ` +
+      `${seeds > 1 ? `seeds ${seed}-${seed + seeds - 1}` : `seed ${seed}`})`,
+  );
+  if (findings.length) {
+    console.log(`\n${findings.length} finding(s):`);
+    for (const finding of findings.slice(0, show)) console.log(`  ${finding}`);
+    if (findings.length > show) console.log(`  … ${findings.length - show} more (--show=N)`);
+    process.exitCode = 1;
+  } else {
+    console.log("No findings.");
   }
-}
+};
 
-if (gate) findings.push(...staleFor(running.map(([name]) => name as Fuzzer)));
-
-console.log(
-  `${Object.entries(counts)
-    .map(([what, n]) => `${n} ${what}`)
-    .join(", ")} (${running.map(([name]) => name).join(" + ")}; ${cases} cases on ` +
-    `${seeds > 1 ? `seeds ${seed}-${seed + seeds - 1}` : `seed ${seed}`})`,
-);
-if (findings.length) {
-  console.log(`\n${findings.length} finding(s):`);
-  for (const finding of findings.slice(0, show)) console.log(`  ${finding}`);
-  if (findings.length > show) console.log(`  … ${findings.length - show} more (--show=N)`);
-  process.exitCode = 1;
-} else {
-  console.log("No findings.");
-}
+void drive().then(finish);
