@@ -355,6 +355,32 @@ const unionNarrowSchema = (schema: Internal): Internal => {
   return narrow;
 };
 
+const unionOutArms = (schema: Internal): Internal[] => (schema.anyOf ? schema.anyOf.flatMap(unionOutArms) : [schema]);
+
+// A union's output is dispatched on again by tag alone (a container rendered
+// into a JSON string), so a string reaches its first arm that can hold one,
+// whichever case wrote it. The escape-free bit (schema flag 32) a case's
+// output carries - a format's narrow, a date or URL written as text, a
+// trimmed format - holds for what that case wrote, so it stays only on the
+// one arm, nested unions read flat, that can hold a string.
+const unionEscaped = (arms: Internal[]): Internal[] => {
+  if (arms.flatMap(unionOutArms).filter((arm) => tagFlags[arm.type]! & (1 | 2 | 512)).length < 2) return arms;
+  const strip = (arm: Internal): Internal => {
+    if (arm.anyOf) {
+      const anyOf = arm.anyOf.map(strip);
+      if (anyOf.every((held, idx) => held === arm.anyOf![idx])) return arm;
+      const mut = copySchema(arm);
+      mut.anyOf = anyOf;
+      return mut;
+    }
+    if (!(arm.flags & 32)) return arm;
+    const mut = copySchema(arm);
+    mut.flags = arm.flags & ~32;
+    return mut;
+  };
+  return arms.map(strip);
+};
+
 // Tag bits don't partition runtime values: every instance passes the object
 // narrow, so two such cases are only provably disjoint after widening each to
 // everything its narrow could also let through. Arrays and NaN need no widening -
@@ -1418,17 +1444,7 @@ const unionEmit = (
     } finally {
       input.g.o = options;
     }
-    // The escape-free bit a formatted string's narrow carries holds only inside
-    // the case, past its format check (unionNarrowSchema). The union's output
-    // is dispatched on again by tag alone (a container rendered into a JSON
-    // string), where any string reaches this member and would be spliced in
-    // unescaped.
-    let out = caseOut.s;
-    if (out === member.n && out.flags & 32) {
-      out = copySchema(out);
-      out.flags = out.flags & ~32;
-    }
-    if (member.o) outputBySource[member.i] = out;
+    if (member.o) outputBySource[member.i] = caseOut.s;
     const cond: HoistCond = { c: "", h: [] };
     // Hoist the type narrow even when the member can fall through. A value the
     // narrow rejects could never have been accepted by this member, so skipping
@@ -1647,7 +1663,7 @@ const unionEmit = (
   // the union may read it (builder.ts `B_merge`).
   if (g.kj !== collected) out.k = true;
   const outputAnyOf = outputBySource.filter((output) => output !== U && !(output.flags & 262144)) as Internal[];
-  out.s = outputAnyOf.length ? unionFactory(outputAnyOf) : never_;
+  out.s = outputAnyOf.length ? unionFactory(unionEscaped(outputAnyOf)) : never_;
   if (toPerCase !== U) {
     out.e = unionOutput(toPerCase);
     if (toPerCase.refiner !== U && !unionTargetOwns(toPerCase) && unionRefinesOnce(self, toPerCase)) return B_markOutput(out);

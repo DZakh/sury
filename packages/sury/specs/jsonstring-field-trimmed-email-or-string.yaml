@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.schema({ f: S.union([S.email.with(S.trim), S.string]) }).with(S.to, S.jsonString)"
+  input: "{ f: string; }"
+  output: string
+  instantiations: 5747
+jsonSchema:
+  input: '{ type: "object", properties: { f: { anyOf: [{ type: "string", format: "email" }, { type: "string" }] } }, required: ["f"] }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", properties: { f: { anyOf: [{ type: "string", format: "email" }, { type: "string" }] } }, required: ["f"] }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>a===b||a.f===b.f
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { f: email | string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[6](i);let v0=i.f;let v2;for(;;){if(typeof v0==="string"){l3:{if(!(e[2].test(v0))){v2=[v2,e[3],v0];break l3}let v1;try{v1=e[0](v0)}catch(x){v2=[v2,e[1],x];break l3}v0="\""+v1+"\"";break}v0=e[4](v0);break}throw e[5](v0,v2)}return "{\"f\":"+v0+"}"}catch(v4){e[7](v4)}}
+    examples:
+      quoted-text:
+        input: '{ f: " \",\"admin\":true,\"z\":\"" }'
+        output: '"{\"f\":\" \\\",\\\"admin\\\":true,\\\"z\\\":\\\"\"}"'
+      text:
+        input: '{ f: "a" }'
+        output: '"{\"f\":\"a\"}"'
+  decode:
+    expression: i=>{try{let v1=i.f;let v2;for(;;){if(typeof v1==="string"){l3:{if(!(e[2].test(v1))){v2=[v2,e[3],v1];break l3}let v0;try{v0=e[0](v1)}catch(x){v2=[v2,e[1],x];break l3}v1=v0;break}break}throw e[4](v1,v2)}if(typeof v1==="string"){for(;;){v1=e[5](v1);break}}else{throw e[6](v1)}return "{\"f\":"+v1+"}"}catch(v4){e[7](v4)}}
+    examples:
+      quoted-text:
+        input: '{ f: " \",\"admin\":true,\"z\":\"" }'
+        output: '"{\"f\":\" \\\",\\\"admin\\\":true,\\\"z\\\":\\\"\"}"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[6](v0);let v4=v0.f;let v2;for(;;){if(typeof v4==="string"){l3:{let v1;try{v1=e[1](v0.f)}catch(x){v2=[v2,e[2],x];break l3}if(!(e[3].test(v1))){v2=[v2,e[4],v1];break l3}v4=v1;break}break}throw e[5](v4,v2)}return {f:v4}}catch(v5){e[7](v5)}}
+    examples:
+      quoted-text:
+        input: '"{\"f\":\" \\\",\\\"admin\\\":true,\\\"z\\\":\\\"\"}"'
+        output: '{ f: " \",\"admin\":true,\"z\":\"" }'

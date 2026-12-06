@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.record(S.union([S.date.with(S.to, S.string), S.string])).with(S.to, S.jsonString)
+  input: "{ [x: string]: string | Date; }"
+  output: string
+  instantiations: 5776
+jsonSchema:
+  input: "Failed at []: Expected JSON, received Date | string"
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", additionalProperties: { anyOf: [{ type: "string", format: "date-time" }, { type: "string" }] } }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=0;for(const k in a){if(!(k in b)||!((a[k] instanceof e[0]?b[k] instanceof e[0]&&+a[k]===+b[k]:typeof b[k]==="string"&&a[k]===b[k])))return false;n++}for(const k in b)n--;return !n}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { [key: string]: Date | string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[4](i);let v1="";for(let v0 of Object.keys(i)){let v3=i[v0];for(;;){if(v3 instanceof e[2]){let v2;try{v2=v3.toISOString()}catch(_){e[1](v3,[v0])}v3="\""+v2+"\"";break}if(typeof v3==="string"){v3=e[0](v3);break}throw e[3](v3,void 0,[v0])}v1+=(v1?",":"")+e[0](v0)+":"+v3}return "{"+v1+"}"}catch(v4){e[5](v4)}}
+    examples:
+      quoted-text:
+        input: '{ k: "\",\"admin\":true,\"z\":\"" }'
+        output: '"{\"k\":\"\\\",\\\"admin\\\":true,\\\"z\\\":\\\"\"}"'
+      text:
+        input: '{ k: "a" }'
+        output: '"{\"k\":\"a\"}"'
+  decode:
+    expression: i=>{try{let v1="";for(let v0 of Object.keys(i)){let v3=i[v0];for(;;){if(v3 instanceof e[2]){let v2;try{v2=v3.toISOString()}catch(_){e[1](v3,[v0])}v3=v2;break}if(typeof v3==="string")break;throw e[3](v3,void 0,[v0])}if(typeof v3==="string"){for(;;){v3=e[0](v3);break}}else{throw e[4](v3,void 0,[v0])}v1+=(v1?",":"")+e[0](v0)+":"+v3}return "{"+v1+"}"}catch(v4){e[5](v4)}}
+    examples:
+      quoted-text:
+        input: '{ k: "\",\"admin\":true,\"z\":\"" }'
+        output: '"{\"k\":\"\\\",\\\"admin\\\":true,\\\"z\\\":\\\"\"}"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[3](v0);let v6={};for(let v1 in v0){let v3=v0[v1];let v4;for(;;){if(typeof v3==="string"){l5:{let v2=new Date(v3);if(!(!Number.isNaN(v2.getTime()))){v4=[v4,e[1],v3,[v1]];break l5}v3=v2;break}break}throw e[2](v3,v4,[v1])}v1==="__proto__"?v6={...v6,[v1]:v3}:v6[v1]=v3}return v6}catch(v7){e[4](v7)}}
+    examples:
+      quoted-text:
+        input: '"{\"k\":\"\\\",\\\"admin\\\":true,\\\"z\\\":\\\"\"}"'
+        output: '{ k: "\",\"admin\":true,\"z\":\"" }'

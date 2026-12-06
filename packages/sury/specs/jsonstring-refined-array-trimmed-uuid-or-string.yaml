@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.array(S.union([S.uuid.with(S.trim), S.string])).with(S.refine, (v) => v.length < 9).with(S.to, S.jsonString)
+  input: string[]
+  output: string
+  instantiations: 5984
+jsonSchema:
+  input: '{ items: { anyOf: [{ type: "string", format: "uuid" }, { type: "string" }] }, type: "array" }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { items: { anyOf: [{ type: "string", format: "uuid" }, { type: "string" }] }, type: "array" }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare (uuid | string)[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{Array.isArray(i)||e[9](i);let v5=new Array(i.length);for(let v0=0;v0<i.length;++v0){let v2=i[v0];let v3;for(;;){if(typeof v2==="string"){l4:{if(!(e[2].test(v2))){v3=[v3,e[3],v2,[v0]];break l4}let v1;try{v1=e[0](v2)}catch(x){v3=[v3,e[1],x,[v0]];break l4}v2=v1;break}break}throw e[4](v2,v3,[v0])}v5[v0]=v2}e[5](v5)||e[8](v5);let v7="";for(let v6=0;v6<v5.length;++v6){let v8=v5[v6];if(typeof v8==="string"){for(;;){v8=e[6](v8);break}}else{throw e[7](v8,void 0,[v6])}v7+=(v6?",":"")+v8}return "["+v7+"]"}catch(v9){e[10](v9)}}
+    examples:
+      quoted-text:
+        input: '[" \"a\""]'
+        output: '"[\" \\\"a\\\"\"]"'
+  decode:
+    expression: i=>{try{let v5=new Array(i.length);for(let v0=0;v0<i.length;++v0){let v2=i[v0];let v3;for(;;){if(typeof v2==="string"){l4:{if(!(e[2].test(v2))){v3=[v3,e[3],v2,[v0]];break l4}let v1;try{v1=e[0](v2)}catch(x){v3=[v3,e[1],x,[v0]];break l4}v2=v1;break}break}throw e[4](v2,v3,[v0])}v5[v0]=v2}e[5](v5)||e[8](v5);let v7="";for(let v6=0;v6<v5.length;++v6){let v8=v5[v6];if(typeof v8==="string"){for(;;){v8=e[6](v8);break}}else{throw e[7](v8,void 0,[v6])}v7+=(v6?",":"")+v8}return "["+v7+"]"}catch(v9){e[9](v9)}}
+    examples:
+      quoted-text:
+        input: '[" \"a\""]'
+        output: '"[\" \\\"a\\\"\"]"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}Array.isArray(v0)||e[8](v0);e[6](v0)||e[7](v0);let v6=new Array(v0.length);for(let v1=0;v1<v0.length;++v1){let v5=v0[v1];let v3;for(;;){if(typeof v5==="string"){l4:{let v2;try{v2=e[1](v0[v1])}catch(x){v3=[v3,e[2],x,[v1]];break l4}if(!(e[3].test(v2))){v3=[v3,e[4],v2,[v1]];break l4}v5=v2;break}break}throw e[5](v5,v3,[v1])}v6[v1]=v5}return v6}catch(v7){e[9](v7)}}
+    examples:
+      quoted-text:
+        input: '"[\" \\\"a\\\"\"]"'
+        output: '[" \"a\""]'
