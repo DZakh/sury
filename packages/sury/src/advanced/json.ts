@@ -325,7 +325,7 @@ export const jsonDecoderFn = (input: Val): Val => {
           });
         } else {
           itemVal.e = jsonItem(itemVal.s);
-          B_field(jsonVal, key, () => parse(itemVal));
+          B_field(jsonVal, key, () => (itemVal.e === itemVal.s ? itemVal : parse(itemVal)));
         }
       }
 
