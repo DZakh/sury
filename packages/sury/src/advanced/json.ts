@@ -150,13 +150,20 @@ export const jsonEncoderFn = (input: Val, target: Internal): Val => {
     if (only !== U) return copyVia(only);
     // A nested member described or refined holds its arms as they are held
     // flat, so each takes its own hop: whole, it would take one for all of
-    // them. Built again around them, it keeps its refinements.
+    // them. Built again around them, it keeps its refinements, both run on
+    // the value decoded: past the hop its input is the stored form, which an
+    // input refinement was never written for. A member read through has no
+    // link of its own, so the two read the same value.
     const hop = (variant: Internal): Internal => {
       if (B_unionHeld(variant, true)[0] !== variant) {
         const held = unionFactory(variant.anyOf!.map(hop));
-        if (variant.refiner !== U) held.refiner = variant.refiner;
-        if (variant.inputRefiner !== U) held.inputRefiner = variant.inputRefiner;
-        return held;
+        const { refiner, inputRefiner } = variant;
+        if (refiner === U && inputRefiner === U) return held;
+        // A copy: the union is new, but a field set on what a factory hands
+        // back must never reach a schema someone else holds.
+        const refined = copySchema(held);
+        refined.refiner = (input) => (inputRefiner ? inputRefiner(input) : []).concat(refiner ? refiner(input) : []);
+        return refined;
       }
       // `null` for an undefined arm: JSON has no undefined.
       const from = storedApart(variant) ?? (isOptional(variant) ? nullLiteral : U);

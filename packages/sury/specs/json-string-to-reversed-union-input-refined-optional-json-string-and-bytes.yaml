@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.jsonString.with(S.to, S.reverse(S.union([S.union([S.optional(S.jsonString), S.uint8Array]).with(S.refine, (v) => !(v instanceof Uint8Array && v.length === 2)), S.literal("w")])))
+  input: string
+  output: string | Uint8Array<ArrayBufferLike> | undefined
+  instantiations: 6888
+jsonSchema:
+  input: '{ type: "string", contentMediaType: "application/json" }'
+  output: Expected JSON, received JSON string | Uint8Array | undefined
+  openapi-3.0:
+    input: '{ type: "string" }'
+isEqual:
+  input: strictEqual
+  output: (a,b)=>a===b||(typeof a==="string"?typeof b==="string"&&a===b:a===void 0?b===void 0:a instanceof e[0]?b instanceof e[0]&&e[1](a,b):b==="w")
+compare:
+  input: strictCompare
+  output: "throws: [Sury] Can't compare JSON string | Uint8Array | \"w\" | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="string"||e[13](i);let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}let v7;for(;;){l8:{try{let v1;for(;;){if(typeof v0==="string"){l2:{try{try{JSON.parse(v0)}catch(t){v1=[v1,e[1],v0];break l2}if(!(e[2](v0))){v1=[v1,e[3],v0];break l2}break}catch(x){v1=[v1,e[9](x)]}}l4:{try{if(!(e[6](v0))){v1=[v1,e[7],v0];break l4}let v3=e[4](v0);if(!(e[2](v3))){v1=[v1,e[5],v3];break l4}v0=v3;break}catch(x){v1=[v1,e[9](x)]}}}if(v0===null){l6:{let v5=void 0;if(!(e[2](v5))){v1=[v1,e[8],v5];break l6}v0=v5;break}}v7=[v7,e[10](v0,v1)];break l8}break}catch(x){v7=[v7,e[11](x)]}}if(typeof v0==="string"&&v0==="w")break;throw e[12](v0,v7)}return v0}catch(v9){e[14](v9)}}
+    examples:
+      refused-bytes:
+        input: '"\"AQI=\""'
+        error: |-
+          Expected JSON string | base64 | "w" | null, received "AQI="
+          - Expected JSON string | base64 | null, received "AQI="
+            - Expected JSON string, received "AQI="
+            - Refinement failed
+      bytes:
+        input: '"\"AQID\""'
+        output: new Uint8Array([1, 2, 3])
+      w:
+        input: '"\"w\""'
+        output: '"w"'
+      json-null:
+        input: '"null"'
+        output: undefined
+  decode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}let v7;for(;;){l8:{try{let v1;for(;;){if(typeof v0==="string"){l2:{try{try{JSON.parse(v0)}catch(t){v1=[v1,e[1],v0];break l2}if(!(e[2](v0))){v1=[v1,e[3],v0];break l2}break}catch(x){v1=[v1,e[9](x)]}}l4:{try{if(!(e[6](v0))){v1=[v1,e[7],v0];break l4}let v3=e[4](v0);if(!(e[2](v3))){v1=[v1,e[5],v3];break l4}v0=v3;break}catch(x){v1=[v1,e[9](x)]}}}if(v0===null){l6:{let v5=void 0;if(!(e[2](v5))){v1=[v1,e[8],v5];break l6}v0=v5;break}}v7=[v7,e[10](v0,v1)];break l8}break}catch(x){v7=[v7,e[11](x)]}}if(typeof v0==="string"&&v0==="w")break;throw e[12](v0,v7)}return v0}catch(v9){e[13](v9)}}
+    examples:
+      refused-bytes:
+        input: '"\"AQI=\""'
+        error: |-
+          Expected JSON string | base64 | "w" | null, received "AQI="
+          - Expected JSON string | base64 | null, received "AQI="
+            - Expected JSON string, received "AQI="
+            - Refinement failed
+      bytes:
+        input: '"\"AQID\""'
+        output: new Uint8Array([1, 2, 3])
+      w:
+        input: '"\"w\""'
+        output: '"w"'
+      json-null:
+        input: '"null"'
+        output: undefined
+  encode:
+    creationError: "SuryError: Ambiguous JSON string | Uint8Array | undefined -> JSON string. Should undefined be decoded or ignored? Choose with S.to for undefined -> JSON string, or S.never -> undefined"
