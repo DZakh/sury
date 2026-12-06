@@ -51,14 +51,12 @@ const intoJsonString = (shape: Shape): boolean =>
   shape.name === "with" && shape.raw === "to" && (shape.args[0]?.args.length ?? 0) > 0;
 
 // The members the drawn union holds as the dispatch reads them flat: through
-// the nested unions and nullish wrappers it spreads, and nothing else.
-const flatArms = (shape: Shape): Shape[] =>
-  ["union", "optional", "nullable", "nullish"].includes(shape.name) || (shape.name === "recursive" && shape.form === "union")
-    ? shape.args.flatMap(flatArms)
+// the nested unions and nullish wrappers it spreads, with `recursive` a
+// recursive union's arms too, and nothing else.
+const flatArms = (shape: Shape, recursive?: boolean): Shape[] =>
+  ["union", "optional", "nullable", "nullish"].includes(shape.name) || (recursive && shape.name === "recursive" && shape.form === "union")
+    ? shape.args.flatMap((arm) => flatArms(arm, recursive))
     : [shape];
-
-const describedHolds = (shape: Shape): Shape[] =>
-  ["union", "optional", "nullable", "nullish"].includes(shape.name) ? shape.args.flatMap(describedHolds) : [shape];
 
 // An array of a union holding a refined member, linked into a JSON string
 // (schemaFuzz/refined.ts `composed`: the target is `with(to)`'s second
@@ -100,7 +98,7 @@ export const KNOWN_BUGS: Known[] = [
     matches: (f) =>
       f.fuzzer === "meta" &&
       f.detail.includes("but is refused with S.meta - ") &&
-      describedHolds(f.shape).some((node) => ["any", "unknown", "json"].includes(node.name)),
+      flatArms(f.shape).some((node) => ["any", "unknown", "json"].includes(node.name)),
   },
   {
     id: "union-described-object-field-missing-input",
@@ -159,7 +157,7 @@ export const KNOWN_BUGS: Known[] = [
         (f.property === "getOr" && f.detail.startsWith("getOr($nullAsOption(") && f.detail.includes("read undefined as undefined"))) &&
       // The arms the option reads flat, a recursive union's included, not one
       // nested where it answers `undefined` for its own container.
-      flatArms(f.shape).some((node) => ["any", "unknown", "env", "void"].includes(node.name)),
+      flatArms(f.shape, true).some((node) => ["any", "unknown", "env", "void"].includes(node.name)),
   },
   {
     id: "to-output-keeps-source-refinement",
@@ -409,7 +407,7 @@ export const KNOWN_BUGS: Known[] = [
     matches: (f) =>
       f.fuzzer === "jsonText" &&
       f.property.startsWith("value:") &&
-      some(f.shape, (node) => node.name === "union" && node.args.flatMap(describedHolds).some((member) => member.name === "env")),
+      some(f.shape, (node) => node.name === "union" && node.args.flatMap((arm) => flatArms(arm)).some((member) => member.name === "env")),
   },
   {
     id: "jsonstring-nullish-env-default-takes-null",

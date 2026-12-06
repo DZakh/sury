@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.optional(S.meta(S.union([S.meta(S.union([S.string.with(S.to, S.string, { decode: { async: async (v) => { if (v === "rej") { throw new Error("rejected") } return v + "!" } }, encode: (v) => v }).with(S.refine, (v) => v !== "bad!"), S.string]), { description: "n" }), S.array(S.string)]), { description: "d" }))'
+  input: string | string[] | undefined
+  output: string | string[] | undefined
+  instantiations: 6503
+jsonSchema:
+  input: Expected JSON, received string | string[] | undefined
+  output: Expected JSON, received string | string[] | undefined
+isEqual: (a,b)=>a===b||e[0](a,b)
+compare: "throws: [Sury] Can't compare string | string[] | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    isAsync: true
+    expression: i=>{try{return Promise.resolve((async(i)=>{let v5;for(;;){if(i===void 0)break;try{i=await Promise.resolve((async(i)=>{let v4;for(;;){if(Array.isArray(i)){for(let v0=0;v0<i.length;++v0){let v1=i[v0];typeof v1==="string"||e[0](v1,[v0]);}break}try{i=await Promise.resolve((async(i)=>{let v3;for(;;){if(typeof i==="string"){try{let v2;try{v2=e[3](e[1](i),v2=>{typeof v2==="string"||e[6](v2);e[4](v2)||e[5](v2);return v2},e[2])}catch(x){e[2](x)}i=await v2;break}catch(x){v3=[v3,e[7](x)]}break}v4=[v4,e[8](i,v3)];throw e[9]};return i})(i));break}catch(x){if(x!==e[9])throw x}v5=[v5,e[10](i,v4)];throw e[11]};return i})(i));break}catch(x){if(x!==e[11])throw x}throw e[12](i,v5)};return i})(i)).catch(e[13])}catch(v6){return e[14](v6)}}
+    examples:
+      array-with-non-string:
+        input: "[1]"
+        error: "Failed at [0]: Expected string, received 1"
+      array:
+        input: '["a"]'
+        output: '["a"]'
+      async-member:
+        input: '"a"'
+        output: '"a!"'
+      refined-out:
+        input: '"bad"'
+        output: '"bad"'
+      rejected:
+        input: '"rej"'
+        output: '"rej"'
+      number:
+        input: "1"
+        error: |-
+          Expected string | string[] | undefined, received 1
+          - Expected string | string[], received 1
+            - Expected string, received 1
+      unset:
+        input: undefined
+        output: undefined
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v7;for(;;){if(i===void 0)break;l8:{let v5;for(;;){if(Array.isArray(i)){for(let v0=0;v0<i.length;++v0){let v1=i[v0];typeof v1==="string"||e[0](v1,[v0]);}break}l6:{let v3;for(;;){if(typeof i==="string"){l4:{try{if(!(e[1](i))){v3=[v3,e[5],i];break l4}let v2;try{v2=e[2](i)}catch(x){v3=[v3,e[3],x];break l4}if(!(typeof v2==="string")){v3=[v3,e[4],v2];break l4}i=v2;break}catch(x){v3=[v3,e[6](x)]}}break}v5=[v5,e[7](i,v3)];break l6}break}v7=[v7,e[8](i,v5)];break l8}break}throw e[9](i,v7)}return i}catch(v9){e[10](v9)}}
+    examples:
+      array:
+        input: '["a"]'
+        output: '["a"]'
+      text:
+        input: '"a"'
+        output: '"a"'

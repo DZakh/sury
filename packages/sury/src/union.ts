@@ -273,7 +273,9 @@ type UnionExit = ((record?: Failure) => string | undefined) & {
 
 // What a union that can't jump raises in place of taking its case's refusal
 // exit, its record already kept: anything else raised in that case is as final
-// as it is where the jump is taken.
+// as it is where the jump is taken. Not builder.ts's `settledTag`: a Settled
+// raised in the case is a container's collected failures, which the case must
+// not catch.
 const unionRefused = {};
 
 // Whether a stretch of emitted code can raise is read off `g.t` (see
