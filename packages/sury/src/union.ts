@@ -379,7 +379,7 @@ export const unionUnescaped = (arm: Internal): Internal => {
 // A default arm (262144) is left out of the output, but a callback's value
 // lands on the arms beside it unchecked, and its arm says so by claiming no
 // escape-free string (modifiers.ts `getOrArms`).
-const unionEscaped = (arms: Internal[], defaults: Internal[]): Internal[] =>
+export const unionEscaped = (arms: Internal[], defaults: Internal[]): Internal[] =>
   arms.flatMap(unionOutArms).filter((arm) => tagFlags[arm.type]! & (1 | 2 | 512)).length < 2 &&
   defaults.every((arm) => unionUnescaped(arm) !== arm)
     ? arms

@@ -65,7 +65,7 @@ import {
 } from "./composites";
 import { getOutputSchema, parse, reverse, setDefault } from "./parse";
 import { Literal_parse, unit } from "./primitives";
-import { unionFactory, unionUnescaped } from "./union";
+import { unionEscaped, unionFactory, unionUnescaped } from "./union";
 
 type ShapedSerializerAcc = {
   val?: Val;
@@ -169,7 +169,9 @@ export const outputView = (schema: Internal): Internal => {
   if (view.items) view.items = view.items.map(viewOf);
   if (typeof view.additionalItems === "object") view.additionalItems = viewOf(view.additionalItems);
   if (view.anyOf) {
-    view.anyOf = view.anyOf.map(viewOf);
+    // Read back by tag alone, as the union's own output is (union.ts
+    // `unionEscaped`).
+    view.anyOf = unionEscaped(view.anyOf.map(viewOf), []);
     view.has = {};
     for (const member of view.anyOf) setHas(view.has, member);
   }
