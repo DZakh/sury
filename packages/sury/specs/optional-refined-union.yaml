@@ -32,7 +32,7 @@ operations:
         error: empty
   decode: eq-to-parse
   encode:
-    expression: i=>{try{let v4;for(;;){if(i===void 0)break;l5:{let v0;for(;;){if(typeof i==="string"){l1:{try{if(!(e[0](i))){v0=[v0,e[1],i];break l1}break}catch(x){v0=[v0,e[4](x)]}}l3:{let v2=+i;if(!(v2==v2&&(v2||i.trim()))){v0=[v0,e[2],i];break l3}if(!(e[0](i))){v0=[v0,e[3],i];break l3}i=v2;break}}v4=[v4,e[5](i,v0)];break l5}break}throw e[6](i,v4)}return i}catch(v6){e[7](v6)}}
+    expression: i=>{try{let v4;for(;;){if(i===void 0)break;l5:{let v0;for(;;){if(typeof i==="string"){l1:{try{if(!(e[0](i))){v0=[v0,e[1],i];break l1}break}catch(x){v0=[v0,e[4](x)]}}l3:{if(!(e[0](i))){v0=[v0,e[3],i];break l3}let v2=+i;if(!(v2==v2&&(v2||i.trim()))){v0=[v0,e[2],i];break l3}i=v2;break}}v4=[v4,e[5](i,v0)];break l5}break}throw e[6](i,v4)}return i}catch(v6){e[7](v6)}}
     examples:
       string:
         input: '"a"'

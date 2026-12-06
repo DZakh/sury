@@ -1885,10 +1885,17 @@ const unionMayConvert = (schema: Internal): boolean =>
   !!(tagFlags[schema.type]! & 512) ||
   [...(schema.anyOf || []), ...(schema.items || []), ...Object.values(schema.properties || {}), ...(typeof schema.additionalItems === "object" ? [schema.additionalItems] : [])].some(unionMayConvert);
 
+// An input refinement goes on the head of an arm, an output one on its tail:
+// an arm linked on reads a different value at each end.
 const unionRefinedPerArm = (schema: Internal): Internal => {
-  const attach = unionRefinerAttacher(schema);
+  const attachOut = unionRefinerAttacher({ refiner: schema.refiner } as Internal);
+  const attachIn = unionRefinerAttacher({ inputRefiner: schema.inputRefiner } as Internal);
   const mut = copySchema(schema);
-  mut.anyOf = schema.anyOf!.map((arm) => updateOutput<Internal>(arm, (out) => attach(out)));
+  mut.anyOf = schema.anyOf!.map((arm) => {
+    const head = copySchema(arm);
+    attachIn(head);
+    return updateOutput<Internal>(head, (out) => attachOut(out));
+  });
   mut.refiner = mut.inputRefiner = U;
   return mut;
 };

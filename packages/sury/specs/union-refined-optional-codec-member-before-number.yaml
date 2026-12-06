@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.union([S.optional(S.schema(null).with(S.to, S.number, { decode: () => 0, encode: () => null })).with(S.refine, (v) => v !== null && v !== undefined), S.number])"
+  input: number | null | undefined
+  output: number | undefined
+  instantiations: 6067
+jsonSchema:
+  input: Expected JSON, received null | undefined
+  output: Expected JSON, received number | undefined
+isEqual: strictEqual
+compare:
+  input: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
+  output: "throws: [Sury] Can't compare number | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v1;for(;;){if(typeof i==="number"&&i==i)break;l2:{for(;;){if(i===null){let v0;try{v0=e[0](i)}catch(x){e[1](x)}typeof v0==="number"&&v0==v0||e[4](v0);e[2](v0)||e[3](v0);i=v0;break}if(i===void 0){e[2](i)||e[5](i);break}v1=[v1,e[6](i)];break l2}break}throw e[7](i,v1)}return i}catch(v3){e[8](v3)}}
+    examples:
+      from-null:
+        input: "null"
+        output: "0"
+      number:
+        input: "1"
+        output: "1"
+      none:
+        input: undefined
+        error: Refinement failed
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v1;for(;;){l2:{try{for(;;){if(typeof i==="number"&&i==i){if(!(e[0](i))){v1=[v1,e[4],i];break l2}let v0;try{v0=e[1](i)}catch(x){v1=[v1,e[2],x];break l2}if(!(v0===null)){v1=[v1,e[3],v0];break l2}i=v0;break}if(i===void 0){if(!(e[0](i))){v1=[v1,e[5],i];break l2}break}v1=[v1,e[6](i)];break l2}break}catch(x){v1=[v1,e[7](x)]}}if(typeof i==="number"&&i==i)break;throw e[8](i,v1)}return i}catch(v3){e[9](v3)}}
+    examples:
+      number:
+        input: "1"
+        output: "null"
+      zero:
+        input: "0"
+        output: "null"
+      none:
+        input: undefined
+        error: |-
+          Expected number | undefined, received undefined
+          - Refinement failed
