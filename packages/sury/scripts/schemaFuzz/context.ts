@@ -21,7 +21,9 @@ export type Ctx = {
   outputs: [unknown, unknown][];
   isInput: (value: unknown) => unknown;
   isOutput: (value: unknown) => unknown;
-  report: (property: string, detail: string) => void;
+  // `shape`, when the finding is about a schema the family built around the
+  // drawn one, is that schema's: what a known bug's entry is matched against.
+  report: (property: string, detail: string, shape?: Shape) => void;
   // Compiles an operation. A Sury refusal is the schema's own contract and
   // comes back `undefined`; any other throw is reported under `property`.
   compile: <T extends Fn>(property: string, build: () => unknown) => T | undefined;

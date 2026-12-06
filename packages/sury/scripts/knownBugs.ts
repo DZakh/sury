@@ -55,6 +55,15 @@ const intoJsonString = (shape: Shape): boolean =>
 const describedHolds = (shape: Shape): Shape[] =>
   ["union", "optional", "nullable", "nullish"].includes(shape.name) ? shape.args.flatMap(describedHolds) : [shape];
 
+// An array of a union holding a refined member, linked into a JSON string
+// (schemaFuzz/refined.ts `composed`: the target is `with(to)`'s second argument).
+const refinedItemsIntoJsonString = (shape: Shape): boolean => {
+  const items = shape.name === "with" && shape.raw === "to" && shape.args[1]?.name === "jsonString" ? shape.args[0] : undefined;
+  const array = items?.name === "with" ? items.args[0] : items;
+  const union = array?.name === "array" ? array.args[0] : undefined;
+  return union?.name === "union" && union.args.some((member) => some(member, (n) => n.name === "with" && n.raw === "refine"));
+};
+
 export const KNOWN_BUGS: Known[] = [
   {
     id: "union-field-link-skips-refusal",
@@ -347,16 +356,19 @@ export const KNOWN_BUGS: Known[] = [
       "A container linked to a JSON string that is not fused (it carries a refinement on parse, its items " +
       "convert, it collects every failure, or it may be async) runs its decoder over the items, then the " +
       "aggregate renders them. An item union holding a refined member dispatches again to render it and " +
-      "calls that refinement a second time. Leaving the aggregate's arms unrefined is not sound as it " +
-      "stands: a union decoded from a typed source skips its members' refinements, so there the " +
-      "aggregate's call is the only one.",
+      "calls that refinement a second time, a field's inside an object member included. The aggregate " +
+      "can't leave them out: a union decoded from a typed source of its own type skips every refinement " +
+      "inside its members, so there the aggregate's call is the only one, and where it is not, the " +
+      "aggregate would have to dispatch on a copy of each member with every refinement inside it taken " +
+      "off.",
     spec: "jsonstring-refined-array-refined-union-items",
     fuzzers: ["refined"],
     matches: (f) =>
       f.fuzzer === "refined" &&
       f.property === "calls:list" &&
       !f.detail.includes(" encodeOrThrow ") &&
-      f.detail.includes(" twice by flat member "),
+      f.detail.includes(" twice by flat member ") &&
+      refinedItemsIntoJsonString(f.shape),
   },
   {
     id: "reversed-refinement-reads-ahead",

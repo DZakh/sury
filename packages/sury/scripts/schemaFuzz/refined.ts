@@ -42,6 +42,7 @@
 // compositions, refinements, peers and other sides.
 
 import { show, structural } from "../unionFuzz/sample";
+import { node, type Shape, valueNode } from "../unionFuzz/shape";
 import { type Ctx, type Family, reason } from "./context";
 
 type Op = (value: unknown) => unknown;
@@ -56,15 +57,15 @@ const KEEPS: [string, (value: unknown) => boolean][] = [
   ["not nullish", (value) => value !== null && value !== undefined],
   ["not an object", (value) => typeof value !== "object" || value === null],
 ];
-const PEERS: [string, (S: S) => unknown][] = [
-  ["boolean", (S) => S.boolean],
-  ["string", (S) => S.string],
-  ["number", (S) => S.number],
-  ["literal(2)", (S) => S.literal(2)],
-  ["uint8Array", (S) => S.uint8Array],
+const PEERS: [string, (S: S) => unknown, Shape][] = [
+  ["boolean", (S) => S.boolean, node("boolean")],
+  ["string", (S) => S.string, node("string")],
+  ["number", (S) => S.number, node("number")],
+  ["literal(2)", (S) => S.literal(2), node("literal", valueNode("2"))],
+  ["uint8Array", (S) => S.uint8Array, node("uint8Array")],
   // Takes an object a member strips whole, so a member that built it anew
   // before its refinement refused it shows.
-  ["record(unknown)", (S) => S.record(S.unknown)],
+  ["record(unknown)", (S) => S.record(S.unknown), node("record", node("unknown"))],
 ];
 // The third entry is the reading the link takes.
 const TARGETS: [string, (S: S, held: any, peer: unknown) => any, string?][] = [
@@ -94,6 +95,28 @@ const widened = (value: unknown): unknown[] =>
     : [value];
 
 type Key = "bare" | "from" | "into" | "list";
+
+const targetShape = (name: string, peer: Shape, held: Shape): Shape =>
+  name === "union"
+    ? node("union", peer, held)
+    : name === 'literal("a")'
+      ? node("literal", valueNode('"a"'))
+      : node(name.split(" ")[0]!);
+
+// The shape of the schema a composition builds around the drawn union, for
+// a known bug's entry to be matched against. The target is `with(to)`'s
+// second argument.
+const composed = (key: Key, held: Shape, peer: Shape, target: Shape): Shape => {
+  const union = node("union", { name: "with", args: [held], raw: "refine" }, peer);
+  const to = (from: Shape, into: Shape): Shape => ({ name: "with", args: [from, into], raw: "to" });
+  return key === "bare"
+    ? union
+    : key === "from"
+      ? to(union, target)
+      : key === "into"
+        ? to(target, union)
+        : to({ name: "with", args: [node("array", union)], raw: "refine" }, target);
+};
 // `held` is either the refined schema, or its members refined one by one.
 const COMPOSITIONS: [
   string,
@@ -140,7 +163,7 @@ const checkTurn = (ctx: Ctx, at: number): void => {
   };
   const [label, compose, key] = pick(COMPOSITIONS);
   const [keepName, keep] = pick(KEEPS);
-  const [peerName, makePeer] = pick(PEERS);
+  const [peerName, makePeer, peerShape] = pick(PEERS);
   const [targetName, other, reading] = pick(TARGETS);
   const peer = makePeer(S);
   const id = `${label.replace(/\b[xpt]\b/g, (name) =>
@@ -160,6 +183,7 @@ const checkTurn = (ctx: Ctx, at: number): void => {
   const flattens = build(() => S.union([schema, peer]).anyOf.length === members.length + 1, "the peer");
   if (!flattens.ok || flattens.schema !== true) return;
   const target = other(S, schema, peer);
+  const shape = composed(key, ctx.shape, peerShape, targetShape(targetName, peerShape, ctx.shape));
 
   // What each copy's refinement read, shown as it was handed, and the first
   // read of a value outside the union's Output type.
@@ -261,15 +285,15 @@ const checkTurn = (ctx: Ctx, at: number): void => {
       nestedReads = [];
       const y = settle(b.schema as Op, value);
       if (!agree(x, y)) {
-        report(`same:${key}`, `${id} ${op} read ${show(value)} as ${x.show} flat, as ${y.show} nested`);
+        report(`same:${key}`, `${id} ${op} read ${show(value)} as ${x.show} flat, as ${y.show} nested`, shape);
         break;
       }
       if (offType !== undefined) {
-        report(`type:${key}`, `${id} ${op} on ${show(value)} refined ${offType}, outside the union's Output type`);
+        report(`type:${key}`, `${id} ${op} on ${show(value)} refined ${offType}, outside the union's Output type`, shape);
         break;
       }
       if (twice !== undefined) {
-        report(`calls:${key}`, `${id} ${op} on ${show(value)} read ${twice} (reads ${flatReads.join(", ")})`);
+        report(`calls:${key}`, `${id} ${op} on ${show(value)} read ${twice} (reads ${flatReads.join(", ")})`, shape);
         break;
       }
       const left = [...flatReads];
@@ -283,6 +307,7 @@ const checkTurn = (ctx: Ctx, at: number): void => {
         report(
           `calls:${key}`,
           `${id} ${op} on ${show(value)} refined ${stray} nested (reads ${nestedReads.join(", ")}), flat read ${flatReads.join(", ") || "nothing"}`,
+          shape,
         );
         break;
       }
