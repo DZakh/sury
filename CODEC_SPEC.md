@@ -625,10 +625,14 @@ Such a schema outputs the empty value too, and that value does not survive a
 round trip: `S.optional(S.unknown, 5)` encodes `undefined` as `undefined`,
 which parses back to `5`.
 
-ReScript's `S.Option.getOr` answers as the option it wraps. Only an `undefined`
-reads as `None` there, so a `null` the item takes stays a value:
-`S.null(S.json)->S.Option.getOr(JSON.Number(5.))` parses `null` to `JSON.Null`
-(`option-null-json-getor-default`, `option-unknown-getor-default`).
+ReScript's `S.Option.getOr` answers as the option it wraps. A value the item
+takes is Some of what the item makes of it, so `None` is the option's own empty
+value, or an `undefined` the item passes through unchanged:
+
+- `S.null(S.string)->S.Option.getOr("d")` parses `null` to `"d"`.
+- `S.null(S.json)->S.Option.getOr(JSON.Number(5.))` parses `null` to
+  `JSON.Null`, since `S.json` takes it (`option-null-json-getor-default`,
+  `option-unknown-getor-default`).
 
 ## Spec coverage
 

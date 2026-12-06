@@ -64,11 +64,12 @@ export const recursiveDecoder: Builder = (input) => {
   // in parse.ts), on the newer of the pair as `getOp` stores them, so the two
   // sides find each other's work. On `def` alone, every schema built later
   // that reaches a shared definition (`S.json`) would leave a node there for
-  // as long as the process runs. `v === 0`
-  // means this def is mid-compilation - a circular reference - and the NODE
-  // is what gets embedded: it exists before the function it will hold, so
-  // generated code calls `.v` at runtime and every recompile lands there for
-  // free.
+  // as long as the process runs.
+  //
+  // `v === 0` means this def is mid-compilation - a circular reference - and
+  // the NODE is what gets embedded: it exists before the function it will
+  // hold, so generated code calls `.v` at runtime and every recompile lands
+  // there for free.
   const target = inputSchema.seq! > def.seq! ? inputSchema : def;
   let opNode = findOpNode(target, inputSchema, def, key);
   if (opNode) {

@@ -100,10 +100,18 @@ const check = async (ctx: Ctx): Promise<void> => {
       }
       let defaulted: Op | undefined;
       try {
-        // A default the item outputs changed is refused, and says so.
         const built = fallback && S.$Option_getOr(S[factory](item), fallback.value);
         defaulted = built && compile<Op>("getOr", () => S.parseOrThrow(built));
-      } catch {}
+      } catch (error) {
+        // A default the item outputs changed is refused, and says so, as is
+        // one behind a default the item already has. A Sury error is the
+        // item's own refusal to convert, as `compile` reads one.
+        if (
+          (error as { code?: unknown }).code === undefined &&
+          !/^\[Sury\] (Invalid|Can't set) default for /.test((error as Error).message)
+        )
+          report("getOr", `building getOr(${factory}(${label}item), ${show(fallback!.value)}) threw - ${reason(error)}`);
+      }
       if (defaulted) {
         for (const value of [...empties, ...inputs.map(([i]) => i)]) {
           const option = settle(parse, value);

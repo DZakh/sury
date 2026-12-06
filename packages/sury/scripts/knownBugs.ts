@@ -52,6 +52,11 @@ const intoJsonString = (shape: Shape): boolean =>
 
 // The members the drawn union holds as the dispatch reads them flat: through
 // the nested unions and nullish wrappers it spreads, and nothing else.
+const flatArms = (shape: Shape): Shape[] =>
+  ["union", "optional", "nullable", "nullish"].includes(shape.name) || (shape.name === "recursive" && shape.form === "union")
+    ? shape.args.flatMap(flatArms)
+    : [shape];
+
 const describedHolds = (shape: Shape): Shape[] =>
   ["union", "optional", "nullable", "nullish"].includes(shape.name) ? shape.args.flatMap(describedHolds) : [shape];
 
@@ -152,7 +157,9 @@ export const KNOWN_BUGS: Known[] = [
       f.fuzzer === "option" &&
       ((f.property === "some" && f.detail.includes("parsed undefined to undefined")) ||
         (f.property === "getOr" && f.detail.startsWith("getOr($nullAsOption(") && f.detail.includes("read undefined as undefined"))) &&
-      some(f.shape, (node) => ["any", "unknown", "env", "void"].includes(node.name)),
+      // The arms the option reads flat, a recursive union's included, not one
+      // nested where it answers `undefined` for its own container.
+      flatArms(f.shape).some((node) => ["any", "unknown", "env", "void"].includes(node.name)),
   },
   {
     id: "to-output-keeps-source-refinement",

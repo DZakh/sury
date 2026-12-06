@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "(S as any).$nullAsOption(S.json.with(S.to, S.json, { decode: (v: any) => v, encode: (v: any) => v })) as S.Schema<unknown, unknown>"
+  input: unknown
+  output: unknown
+  instantiations: 990
+jsonSchema:
+  input: '{ anyOf: [{}, { type: "null" }] }'
+  fromInputType: JSON
+  output: Expected JSON, received JSON | undefined
+  openapi-3.0:
+    input: "{ nullable: true }"
+isEqual: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare JSON | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare JSON | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v1;for(;;){if(i===null){i=void 0;break}l2:{try{e[0](i);let v0;try{v0=e[1](i)}catch(x){v1=[v1,e[2],x];break l2}e[3](v0);i=v0;break}catch(x){v1=[v1,e[4](x)]}}throw e[5](i,v1)}return i}catch(v3){e[6](v3)}}
+    examples:
+      null-is-none:
+        input: "null"
+        output: undefined
+      number:
+        input: "5"
+        output: "5"
+      nested-null:
+        input: "[null]"
+        output: "[null]"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v1;for(;;){if(i===void 0){i=null;break}l2:{try{e[0](i);let v0;try{v0=e[1](i)}catch(x){v1=[v1,e[2],x];break l2}e[3](v0);i=v0;break}catch(x){v1=[v1,e[4](x)]}}throw e[5](i,v1)}return i}catch(v3){e[6](v3)}}
+    examples:
+      none:
+        input: undefined
+        output: "null"
+      number:
+        input: "5"
+        output: "5"
