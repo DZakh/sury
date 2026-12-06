@@ -34,7 +34,7 @@ const unchecked = (input: Val): boolean => {
 
 const envDecoder = (input: Val): Val => {
   const flag = tagFlags[input.s.type]!;
-  if (input.s === input.e || input.s.format === "env" || flag & 16) {
+  if (input.s === input.e || input.s.format === "env") {
     return input;
   }
   if (flag & 1) {
@@ -53,7 +53,9 @@ const envDecoder = (input: Val): Val => {
     // The unset var a nullable target read as `null`.
     return B_next(input, "void 0", input.e);
   }
-  if (flag & 2) {
+  // An `undefined` is the unset var, and goes on as one, so the link out of
+  // the env reads it as unset rather than as text.
+  if (flag & (2 | 16)) {
     return B_refine(input, input.e);
   }
   if (flag & (4 | 8 | 1024)) {

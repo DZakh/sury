@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.string).with(S.to, S.env.with(S.to, S.nullable(S.string)))
+  input: string | undefined
+  output: string | null
+  instantiations: 5011
+jsonSchema:
+  input: Expected JSON, received string | undefined
+  output: '{ anyOf: [{ type: "string" }, { type: "null" }] }'
+  openapi-3.0:
+    output: '{ type: "string", nullable: true }'
+isEqual: strictEqual
+compare:
+  input: (a,b)=>a===b?0:(a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
+  output: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a<b?-1:a>b?1:0)
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="string"){if(!i){i=null}break}if(i===void 0){if(!i){i=null}break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      unset:
+        input: undefined
+        output: "null"
+      empty:
+        input: '""'
+        output: "null"
+      text:
+        input: '"a"'
+        output: '"a"'
+      "null":
+        input: "null"
+        error: Expected string | undefined, received null
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{for(;;){if(typeof i==="string"){i=i||void 0;break}if(i===null){let v0=void 0;v0=v0||void 0;i=v0;break}throw e[0](i)}return i}catch(v1){e[1](v1)}}
+    examples:
+      none:
+        input: "null"
+        output: undefined
+      text:
+        input: '"a"'
+        output: '"a"'
