@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.schema({ a: S.union([S.union([S.json, S.number]).with(S.refine, (v) => v !== null), S.string]) }).with(S.to, S.jsonString)"
+  input: "{ a: JSON; }"
+  output: string
+  instantiations: 6546
+jsonSchema:
+  input: '{ type: "object", properties: { a: { anyOf: [{ anyOf: [{}, { type: "number" }] }, { type: "string" }] } }, required: ["a"] }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", properties: { a: { anyOf: [{ anyOf: [{}, { type: "number" }] }, { type: "string" }] } }, required: ["a"] }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>a===b||e[0](a.a,b.a)
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { a: JSON | number | string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[11](i);let v0=i.a;let v5;for(;;){l6:{try{let v2;for(;;){l3:{try{try{e[0](v0);}catch(v1){e[1](v1,["a"])}if(!(e[2](v0))){v2=[v2,e[3],v0];break l3}break}catch(x){v2=[v2,e[5](x)]}}if(typeof v0==="number"&&v0==v0){l4:{if(!(e[2](v0))){v2=[v2,e[4],v0];break l4}break}}v5=[v5,e[6](v0,v2)];break l6}break}catch(x){v5=[v5,e[7](x)]}}if(typeof v0==="string")break;throw e[8](v0,v5)}let v8;if(v0!==void 0){try{e[9](v0);}catch(v7){e[10](v7,["a"])}v8=JSON.stringify(v0)}let v9="";if(v8!==void 0){v9+="\"a\":"+v8}return "{"+v9+"}"}catch(v10){e[12](v10)}}
+    examples:
+      document:
+        input: "{ a: [1] }"
+        output: '"{\"a\":[1]}"'
+      text:
+        input: '{ a: "x" }'
+        output: '"{\"a\":\"x\"}"'
+      refused:
+        input: "{ a: null }"
+        error: |-
+          Failed at a: Expected JSON | number | string, received null
+          - At a: Expected JSON | number, received null
+            - At a: Refinement failed
+  decode:
+    expression: i=>{try{let v1=i.a;let v5;for(;;){l6:{try{let v2;for(;;){l3:{try{try{e[0](i.a);}catch(v0){e[1](v0,["a"])}if(!(e[2](v1))){v2=[v2,e[3],v1];break l3}break}catch(x){v2=[v2,e[5](x)]}}if(typeof v1==="number"&&v1==v1){l4:{if(!(e[2](v1))){v2=[v2,e[4],v1];break l4}break}}v5=[v5,e[6](v1,v2)];break l6}break}catch(x){v5=[v5,e[7](x)]}}if(typeof v1==="string")break;throw e[8](v1,v5)}let v8;if(v1!==void 0){try{e[9](v1);}catch(v7){e[10](v7,["a"])}v8=JSON.stringify(v1)}let v9="";if(v8!==void 0){v9+="\"a\":"+v8}return "{"+v9+"}"}catch(v10){e[11](v10)}}
+    examples:
+      document:
+        input: "{ a: [1] }"
+        output: '"{\"a\":[1]}"'
+  encode:
+    creationError: "SuryError: Failed at a: Ambiguous JSON -> JSON | number | string. Should number be decoded or ignored? Choose with S.to for JSON -> number, or S.never -> number"

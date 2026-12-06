@@ -242,6 +242,14 @@ export const isJsonable = (schema: Internal): boolean => {
 // variants `keep` names stay as they are (an undefined one, so the object
 // rebuild omits the field - #311), the rest get `.to(target)` appended and
 // keep converting recursively.
+// A member rendering through `json` whole, nested in a union kept apart (a
+// refined or described one) as much as held flat: met piecewise, a ref reached
+// jsonPiece as JSON text and was written as a string holding it.
+const jsonOpaque = (variant: Internal): boolean => {
+  const output = getOutputSchema(variant);
+  return !!(tagFlags[output.type]! & (1 | 512)) || !!output.anyOf?.some(jsonOpaque);
+};
+
 const perVariantTo = (
   variants: Internal[],
   target: Internal,
@@ -771,11 +779,7 @@ export const jsonString = /* @__PURE__ */ (() => {
       // unknown branch treats its input as the JSON text) - take the guarded
       // validate-and-stringify path, which renders an undefined value by
       // omission/null.
-      if (
-        variants.some((variant) =>
-          (tagFlags[getOutputSchema(variant).type]! & (1 | 512))
-        )
-      ) {
+      if (variants.some(jsonOpaque)) {
         return guardedJsonPiece(validated());
       }
       const optional = !isArr && !!cur.has![undefinedTag];
@@ -944,9 +948,7 @@ export const jsonString = /* @__PURE__ */ (() => {
               // that carries one gives up this shortcut instead.
               item.refiner === U &&
               item.inputRefiner === U &&
-              !item.anyOf!.some((variant) =>
-                (tagFlags[getOutputSchema(variant).type]! & (1 | 512))
-              )
+              !item.anyOf!.some(jsonOpaque)
             ) {
               // One dispatch, not two: parsing straight to `union -> jsonString`
               // makes each case validate its fields and emit text in the same
