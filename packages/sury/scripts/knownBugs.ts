@@ -453,8 +453,11 @@ export const KNOWN_BUGS: Known[] = [
           node.name === "optional" &&
           node.args[1]?.name === "#callback" &&
           node.args[0]!.name === "union" &&
-          // An `S.env` reads an unset variable, so a link from one does too.
-          node.args[0]!.args.some((member) => admitsUndefined(member) || member.name === "envTo"),
+          // An `S.env` reads an unset variable, so a link from one does too,
+          // nullable or not.
+          node.args[0]!.args.some(
+            (member) => admitsUndefined(member) || member.name === "envTo" || (member.name === "nullable" && member.args[0]!.name === "envTo"),
+          ),
       ),
   },
 ];

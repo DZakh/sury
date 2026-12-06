@@ -8,6 +8,9 @@
 //          key only where the value did, which text built to close a string
 //          early would add. Reported as `closed:<key>`.
 //
+//   thrown an operation that answers without the JSON string answers with
+//          it too, or refuses with a Sury error. Reported as `thrown:<key>`.
+//
 //   value  that document holds the value it was written from: `v`, the same
 //          operation's answer without the link to the JSON string. A string,
 //          number, boolean or null is itself, an array and an object hold
@@ -16,13 +19,15 @@
 //          data and parse takes the value. Reported as `value:<key>`.
 //
 // The drawn schema goes in a wrap beside a member that writes a string it
-// vouches for (a format, a date or URL written as text, a trimmed format): a
+// vouches for (a format, a date or URL written as text, a trimmed format, one
+// read out of JSON text or through a custom codec): a
 // union with or without S.string to take the text that member leaves, or that
-// member alone under `S.optional`, `S.nullable`, `S.meta`, a refinement, or a
-// callback default whose text nobody checks. Values are the drawn schema's
+// member alone under `S.optional`, `S.nullable`, `S.meta`, a refinement, a
+// callback default whose text nobody checks, or a value default the schema has
+// to output unchanged or refuse. Values are the drawn schema's
 // samples, text built to close a JSON string early, and `undefined`. The wrap
-// goes in a container that renders it piece by piece: a field, a record value,
-// a list item, a tuple item, fused or not (refined), into `S.jsonString` or
+// goes in a container that renders it piece by piece: a field, a field with a
+// value default (`s.fieldOr`), a record value, a list item, a tuple item, fused or not (refined), into `S.jsonString` or
 // `S.jsonStringWithSpace`.
 //
 // Parse is asked about every value. Decode, sync and async, trusts its input
@@ -54,17 +59,34 @@ const BESIDE: [string, (S: S) => unknown, boolean, boolean][] = [
   ["isoDateTime", (S) => S.isoDateTime, true, false],
   ["ipv4", (S) => S.ipv4, true, false],
   ["httpUrl", (S) => S.httpUrl, true, false],
+  ["jsonString.with(to,email.with(trim))", (S) => S.jsonString.with(S.to, S.email.with(S.trim)), true, false],
+  [
+    "string.with(to,email.with(trim),{decode,encode})",
+    (S) => S.string.with(S.to, S.email.with(S.trim), { decode: (x: string) => x.replace(/!$/, ""), encode: (x: string) => `${x}!` }),
+    true,
+    false,
+  ],
+  // No encode leaves a value default nothing to be checked with.
+  [
+    "string.with(to,email,{decode,encode:never})",
+    (S) => S.string.with(S.to, S.email, { decode: (x: string) => x, encode: "never" }),
+    true,
+    false,
+  ],
   ['union(["a","b"])', (S) => S.union(["a", "b"]), false, true],
   ['literal("a")', (S) => S.literal("a"), false, true],
 ];
 
 const TEXT = ['","admin":true,"z":"', ' "a"', '"', "a\\b", "\\", "\n", " x@y.io", "x@y.io"];
 const CALLBACK = ['","admin":true,"z":"', 'a"b', undefined];
+// A value default is held to the Output type, and has to be one the schema
+// outputs unchanged: the text a trim or a URL would write otherwise.
+const VALUE = ["x@y.io\n", " x@y.io", "x@y.io", "http://a/b c", "2020-01-01T00:00:00Z", "a"];
 
 type Wrap = {
-  name: (x: string, b: string, cb: string) => string;
-  build: (S: S, x: unknown, b: unknown, cb: () => unknown) => unknown;
-  shape: (x: Shape, b: Shape, cb: Shape) => Shape;
+  name: (x: string, b: string, cb: string, value: string) => string;
+  build: (S: S, x: unknown, b: unknown, cb: () => unknown, value: string) => unknown;
+  shape: (x: Shape, b: Shape, cb: Shape, value: Shape) => Shape;
   // Whether text is a value of the wrap's Input type without the drawn
   // schema: it holds S.string, or the member beside takes a string.
   text: (bText: boolean) => boolean;
@@ -147,11 +169,26 @@ const WRAPS: Wrap[] = [
     absent: true,
     defaulted: true,
   },
+  {
+    name: (_, b, __, value) => `optional(${b}, ${value})`,
+    build: (S, _, b, __, value) => S.optional(b, value),
+    shape: (_, b, __, value) => node("optional", b, value),
+    text: onText,
+    absent: true,
+  },
+  {
+    name: (x, b, _, value) => `optional(union([${b}, ${x}]), ${value})`,
+    build: (S, x, b, _, value) => S.optional(S.union([b, x]), value),
+    shape: (x, b, _, value) => node("optional", node("union", b, x), value),
+    text: onText,
+    absent: true,
+  },
 ];
 
-type Key = "field" | "record" | "array" | "tuple";
-const COMPOSITIONS: [Key, (S: S, u: unknown) => unknown, (v: unknown) => unknown][] = [
+type Key = "field" | "fieldOr" | "record" | "array" | "tuple";
+const COMPOSITIONS: [Key, (S: S, u: unknown, fallback: string) => unknown, (v: unknown) => unknown][] = [
   ["field", (S, u) => S.schema({ f: u }), (v) => ({ f: v })],
+  ["fieldOr", (S, u, fallback) => S.object((s: any) => ({ f: s.fieldOr("f", u, fallback) })), (v) => ({ f: v })],
   ["record", (S, u) => S.record(u), (v) => ({ k: v })],
   ["array", (S, u) => S.array(u), (v) => [v]],
   ["tuple", (S, u) => S.tuple([u]), (v) => [v]],
@@ -190,12 +227,13 @@ const holds = (doc: unknown, value: unknown): boolean => {
 const keyed = (x: unknown): boolean =>
   typeof x === "object" && x !== null && (Object.hasOwn(x, "admin") || Object.values(x).some(keyed));
 
-const answer = async (op: string, fn: Op, value: unknown): Promise<{ ok: boolean; value?: unknown }> => {
+// `raw`: what it threw, when that is not a Sury error.
+const answer = async (S: S, op: string, fn: Op, value: unknown): Promise<{ ok: boolean; value?: unknown; raw?: unknown }> => {
   try {
     const out = (await fn(value)) as any;
     return op === "parseAsResult" ? { ok: out.success, value: out.value } : { ok: true, value: out };
-  } catch {
-    return { ok: false };
+  } catch (error) {
+    return error instanceof S.Error || (error as { code?: unknown })?.code !== undefined ? { ok: false } : { ok: false, raw: error };
   }
 };
 
@@ -215,8 +253,12 @@ const checkTurn = async (ctx: Ctx, at: number): Promise<void> => {
   const refine = pick([false, true]);
   const [targetName, target] = pick(TARGETS);
   const callback = pick(CALLBACK);
-  const id = `${key}(${wrap.name(ctx.id, besideName, `() => ${show(callback)}`)})${refine ? ".with(refine)" : ""} -> ${targetName}`;
-  const container: Shape = node(key, wrap.shape(ctx.shape, node(besideName), { name: "#callback", args: [], raw: show(callback) }));
+  const fallback = pick(VALUE);
+  const value: Shape = { name: "#value", args: [], raw: show(fallback) };
+  const wrapped = wrap.name(ctx.id, besideName, `() => ${show(callback)}`, show(fallback));
+  const id = `${key}(${key === "fieldOr" ? `${wrapped}, ${show(fallback)}` : wrapped})${refine ? ".with(refine)" : ""} -> ${targetName}`;
+  const inner = wrap.shape(ctx.shape, node(besideName), { name: "#callback", args: [], raw: show(callback) }, value);
+  const container: Shape = key === "fieldOr" ? node(key, inner, value) : node(key, inner);
   const shape: Shape = {
     name: "with",
     args: [refine ? { name: "with", args: [container], raw: "refine" } : container, node(targetName)],
@@ -224,7 +266,7 @@ const checkTurn = async (ctx: Ctx, at: number): Promise<void> => {
   };
   let bare: any, linked: any, reversed: any, takes: Op;
   try {
-    const held = contain(S, wrap.build(S, schema, beside(S), () => callback));
+    const held = contain(S, wrap.build(S, schema, beside(S), () => callback, fallback), fallback);
     bare = refine ? (held as any).with(S.refine, () => true) : held;
     linked = bare.with(S.to, target(S));
     reversed = (target(S) as any).with(S.to, bare);
@@ -248,23 +290,30 @@ const checkTurn = async (ctx: Ctx, at: number): Promise<void> => {
       if (!(error instanceof S.Error) && !reason(error).startsWith("[Sury] ")) report("compiles", `${id} ${op} threw - ${reason(error)}`, shape);
       continue;
     }
-    // [value, held to the value as well as to being a document]
-    const asked: [unknown, boolean][] = [];
+    // [value, held to the value as well as to being a document, whether the
+    // wrap's default stands in for it]
+    const asked: [unknown, boolean, boolean][] = [];
     for (const [raw, typed] of values) {
       const value = wrapValue(raw);
       if (op === "parseOrThrow" || op === "parseAsResult") {
-        asked.push([value, true]);
+        asked.push([value, true, raw === undefined]);
         continue;
       }
-      const parsed = await answer("parseOrThrow", takes, value);
+      const parsed = await answer(S, "parseOrThrow", takes, value);
       if (op !== "encodeOrThrow") {
-        if (parsed.ok || typed) asked.push([value, parsed.ok]);
-      } else if (parsed.ok) asked.push([parsed.value, false]);
+        if (parsed.ok || typed) asked.push([value, parsed.ok, raw === undefined]);
+      } else if (parsed.ok) asked.push([parsed.value, false, false]);
       // Every member beside writes text, so any text is an Output value.
-      else if (typeof raw === "string") asked.push([value, false]);
+      else if (typeof raw === "string") asked.push([value, false, false]);
     }
-    for (const [value, held] of asked) {
-      const text = await answer(op, a, value);
+    for (const [value, held, absent] of asked) {
+      const text = await answer(S, op, a, value);
+      // Only where the same operation without the JSON string does not throw:
+      // the drawn schema's own coders may throw what they like.
+      if (text.raw !== undefined && !(b && (await answer(S, op, b, value)).raw !== undefined)) {
+        report(`thrown:${key}`, `${id} ${op} threw ${reason(text.raw)} for ${show(value)}`, shape);
+        break;
+      }
       if (!text.ok || typeof text.value !== "string") continue;
       count("documents");
       let doc: unknown;
@@ -280,9 +329,9 @@ const checkTurn = async (ctx: Ctx, at: number): Promise<void> => {
       }
       // A callback's text outside a set of literals is the caller's type
       // error, which a literal answers with its own text: only `valid` and
-      // `closed` hold there.
-      if (!held || !b || (outside && wrap.defaulted)) continue;
-      const v = await answer(op, b, value);
+      // `closed` hold where it stands in for the value.
+      if (!held || !b || (outside && wrap.defaulted && absent)) continue;
+      const v = await answer(S, op, b, value);
       if (!v.ok || !plain(v.value)) continue;
       if (!holds(doc, v.value)) {
         report(`value:${key}`, `${id} ${op} wrote ${show(text.value)} for ${show(value)}, which reads back as ${show(doc)}, not ${show(v.value)}`, shape);

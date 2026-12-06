@@ -22,9 +22,10 @@
 //   refined a union held in another under `S.refine` answers as its copy
 //           holding the union's members flat, each refined.
 //   jsonText  a JSON string written from the schema beside a member that
-//           writes text it vouches for, under a union, an optional or a
-//           callback default, is a document, and reads back as the value it
-//           was written from, on every operation, async and encode included.
+//           writes text it vouches for, under a union, an optional, a
+//           callback default or a value default, is a document, reads back as
+//           the value it was written from, and fails as a Sury error if at
+//           all, on every operation, async and encode included.
 //
 // One more property belongs to the runner, since every family needs it first:
 //
