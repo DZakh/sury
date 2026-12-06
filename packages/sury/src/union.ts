@@ -1816,7 +1816,9 @@ export const unionDecoder: Builder = (input: Val) => {
         ? variant
         : updateOutput<Internal>(variant, (mut) => {
             if (attach !== U) {
-              attach(mut);
+              // Past the arm's own checks where it changes nothing, as
+              // `unionRefinedPerArm` says.
+              attach(mut, !unionMayConvert(variant));
             }
             if (handed !== U && to === perCase[idx] && unionOutput(variant).type !== neverTag) {
               handed(mut);
@@ -1890,14 +1892,17 @@ const unionMayConvert = (schema: Internal): boolean =>
   schema.to !== U || schema.parser !== U || !!(tagFlags[schema.type]! & (64 | 128 | 512)) || !!schema.anyOf?.some(unionMayConvert);
 
 // An input refinement goes on the head of an arm, an output one on its tail:
-// an arm linked on reads a different value at each end.
+// an arm linked on reads a different value at each end. On an arm that
+// changes nothing it runs past the arm's own checks, as it does on the arm
+// refined flat: input checks run first, and the arm's own may be output ones
+// (a reversed format), so it read values the arm then refused.
 const unionRefinedPerArm = (schema: Internal): Internal => {
   const attachOut = unionRefinerAttacher({ refiner: schema.refiner } as Internal);
   const attachIn = unionRefinerAttacher({ inputRefiner: schema.inputRefiner } as Internal);
   const mut = copySchema(schema);
   mut.anyOf = schema.anyOf!.map((arm) => {
     const head = copySchema(arm);
-    attachIn(head);
+    attachIn(head, !unionMayConvert(arm));
     return updateOutput<Internal>(head, (out) => attachOut(out));
   });
   mut.refiner = mut.inputRefiner = U;

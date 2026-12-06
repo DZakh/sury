@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.union([S.email, S.schema({ f: S.string })]).with(S.refine, (v) => typeof v !== "string" || v.split("@")[1]!.length > 1), S.number]).with(S.to, S.unknown)'
+  input: "string | number | { f: string; }"
+  output: unknown
+  instantiations: 8136
+jsonSchema:
+  input: '{ anyOf: [{ type: "string", format: "email" }, { type: "object", properties: { f: { type: "string" } }, additionalProperties: false, required: ["f"] }, { type: "number" }] }'
+  output: '{ anyOf: [{ type: "string", format: "email" }, { type: "object", properties: { f: { type: "string" } }, additionalProperties: false, required: ["f"] }, { type: "number" }] }'
+  fromOutputType: "string | number | { f: string; }"
+isEqual:
+  input: (a,b)=>a===b||!!(typeof a==="string"?typeof b==="string"&&a===b:typeof a==="object"&&a&&!Array.isArray(a)?typeof b==="object"&&b&&!Array.isArray(b)&&a.f===b.f:typeof b==="number"&&b==b&&a===b)
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare email | { f: string; } | number. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare unknown. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v2;for(;;){if(typeof i==="number"&&i==i)break;l3:{for(;;){if(typeof i==="string"){e[1].test(i)||e[2](i);e[0](i)||e[3](i);break}if(typeof i==="object"&&i&&!Array.isArray(i)){let v0=i.f;typeof v0==="string"||e[4](v0);let v1={f:v0};e[0](v1)||e[5](v1);i=v1;break}v2=[v2,e[6](i)];break l3}break}throw e[7](i,v2)}return i}catch(v4){e[8](v4)}}
+    examples:
+      email:
+        input: '"a@b.co"'
+        output: '"a@b.co"'
+      refused-email:
+        input: '"a@b"'
+        error: Expected email, received "a@b"
+      object:
+        input: '{ f: "y" }'
+        output: '{ f: "y" }'
+      number:
+        input: "1"
+        output: "1"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v1;for(;;){if(typeof i==="number"&&i==i)break;l2:{for(;;){if(typeof i==="string"){e[1].test(i)||e[2](i);e[0](i)||e[3](i);break}if(typeof i==="object"&&i&&!Array.isArray(i)){e[0](i)||e[5](i);let v0=i.f;typeof v0==="string"||e[4](v0);i={f:v0};break}v1=[v1,e[6](i)];break l2}break}throw e[7](i,v1)}return i}catch(v3){e[8](v3)}}
+    examples:
+      not-email:
+        input: '"x"'
+        error: Expected email, received "x"
+      email:
+        input: '"a@b.co"'
+        output: '"a@b.co"'
+      number:
+        input: "1"
+        output: "1"

@@ -36,7 +36,7 @@ operations:
         error: Refinement failed
   decode: eq-to-parse
   encode:
-    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}for(;;){if(typeof v0==="string"){e[3](v0)||e[4](v0);e[2](v0)||e[5](v0);break}if(v0===void 0){e[2](v0)||e[6](v0);v0=null;break}throw e[7](v0)}return v0}catch(v1){e[8](v1)}}
+    expression: i=>{try{let v0;try{v0=e[0](i)}catch(x){e[1](x)}for(;;){if(typeof v0==="string"){e[2](v0)||e[5](v0);e[3](v0)||e[4](v0);break}if(v0===void 0){e[3](v0)||e[6](v0);v0=null;break}throw e[7](v0)}return v0}catch(v1){e[8](v1)}}
     examples:
       none:
         input: new Uint8Array([0])
