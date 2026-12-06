@@ -9,17 +9,28 @@
 //          `same:bare` the union alone, `same:from` linked from it,
 //          `same:into` linked into it.
 //
+//   calls  the refinement the nested member runs reads only values the flat
+//          copy's reads, no more times than there: never a value no member
+//          took, nor what a member made of a value past the member. Reported
+//          per composition: `calls:bare`, `calls:from`, `calls:into`.
+//
+//   type   the refinement, in either copy, reads only what the drawn union's
+//          Output side accepts: it is written for that type. Encoding trusts
+//          the value it is handed to be of the whole union's Output type and
+//          may let an arm read a peer's, so that value as handed is exempt.
+//          Not a lossy schema, whose Output side also checks the value
+//          encodes. Reported per composition: `type:bare`, `type:from`,
+//          `type:into`.
+//
 //   compiles   every build and compile either succeeds or is a Sury
 //          refusal: anything else thrown is invalid generated code.
 //
 // Not held: the wording of a rejection both make, nor a refusal only one copy
 // makes. A refined const is not the const the ambiguity rule lets through
 // spelled exactly, so the flat copy is refused where the nested member, read
-// as the members it holds, is not; and the nested member meets its own copy
-// on the other side of a link whole, where the flat members could pair two
-// ways. A union `S.union` reshapes when it holds it flat, ending with other
-// than its members and the peer, has no flat copy with the same members, so it
-// is skipped.
+// as the members it holds, is not. A union `S.union` reshapes when it holds it
+// flat, ending with other than its members and the peer, has no flat copy with
+// the same members, so it is skipped.
 //
 // Each drawn union takes the next two turns of one rotation over the
 // compositions, refinements, peers and other sides.
@@ -37,6 +48,7 @@ const KEEPS: [string, (value: unknown) => boolean][] = [
   ["not text", (value) => typeof value !== "string"],
   ["not a number", (value) => typeof value !== "number"],
   ["not nullish", (value) => value !== null && value !== undefined],
+  ["not an object", (value) => typeof value !== "object" || value === null],
 ];
 const PEERS: [string, (S: S) => unknown][] = [
   ["boolean", (S) => S.boolean],
@@ -44,24 +56,40 @@ const PEERS: [string, (S: S) => unknown][] = [
   ["number", (S) => S.number],
   ["literal(2)", (S) => S.literal(2)],
   ["uint8Array", (S) => S.uint8Array],
+  // Takes an object a member strips whole, so a member that built it anew
+  // before its refinement refused it shows.
+  ["record(unknown)", (S) => S.record(S.unknown)],
 ];
-const TARGETS: [string, (S: S, held: unknown, peer: unknown) => any][] = [
+// The third entry is the reading the link takes.
+const TARGETS: [string, (S: S, held: any, peer: unknown) => any, string?][] = [
   ["string", (S) => S.string],
   ["number", (S) => S.number],
   ["boolean", (S) => S.boolean],
-  ["union", (S, held, peer) => S.union([peer, held])],
+  // A copy of the drawn union: one sharing its members' list is the refined
+  // member's own union, which it meets whole rather than member to member.
+  ["union", (S, held, peer) => S.union([peer, S.union([...held.anyOf])])],
   ['literal("a")', (S) => S.literal("a")],
   ["jsonString", (S) => S.jsonString],
+  ['jsonString "pack"', (S) => S.jsonString, "pack"],
+  ['jsonString "unpack"', (S) => S.jsonString, "unpack"],
   ["uint8Array", (S) => S.uint8Array],
 ];
 const PROBES = [undefined, null, true, false, 0, 1, 2, "", "a", "z", "true", "1", '"a"', "[]"];
 
+// A plain object again with a key no drawn object declares, which a member
+// strips and a record peer keeps. Parse only: decode and encode trust a value
+// to be of their side's type, which says nothing about a key it doesn't name.
+const widened = (value: unknown): unknown[] =>
+  value !== null && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype
+    ? [value, { ...value, zz: 1 }]
+    : [value];
+
 type Key = "bare" | "from" | "into";
 // `held` is either the refined schema, or its members refined one by one.
-const COMPOSITIONS: [string, (S: S, held: unknown[], peer: unknown, target: unknown) => unknown, Key][] = [
+const COMPOSITIONS: [string, (S: S, held: unknown[], peer: unknown, target: unknown, reading?: string) => unknown, Key][] = [
   ["union([x, p])", (S, held, peer) => S.union([...held, peer]), "bare"],
-  ["union([x, p]) -> t", (S, held, peer, target) => S.union([...held, peer]).with(S.to, target), "from"],
-  ["t -> union([x, p])", (S, held, peer, target) => (target as any).with(S.to, S.union([...held, peer])), "into"],
+  ["union([x, p]) -> t", (S, held, peer, target, reading) => S.union([...held, peer]).with(S.to, target, reading), "from"],
+  ["t -> union([x, p])", (S, held, peer, target, reading) => (target as any).with(S.to, S.union([...held, peer]), reading), "into"],
 ];
 
 let turn = 0;
@@ -93,7 +121,7 @@ const checkTurn = (ctx: Ctx, at: number): void => {
   const [label, compose, key] = pick(COMPOSITIONS);
   const [keepName, keep] = pick(KEEPS);
   const [peerName, makePeer] = pick(PEERS);
-  const [targetName, other] = pick(TARGETS);
+  const [targetName, other, reading] = pick(TARGETS);
   const peer = makePeer(S);
   const id = `${label.replace(/\b[xpt]\b/g, (name) =>
     name === "x" ? `${ctx.id}.with(refine)` : name === "p" ? peerName : targetName === "union" ? `union([${peerName}, ${ctx.id}])` : targetName,
@@ -102,7 +130,8 @@ const checkTurn = (ctx: Ctx, at: number): void => {
     try {
       return { ok: true, schema: make() };
     } catch (error) {
-      if (!(error instanceof S.Error) && (error as { code?: unknown }).code === undefined) {
+      // A reading the link can't take is refused with a `[Sury]` panic.
+      if (!(error instanceof S.Error) && (error as { code?: unknown }).code === undefined && !reason(error).startsWith("[Sury] ")) {
         report("compiles", `${id} ${what} threw - ${reason(error)}`);
       }
       return { ok: false, why: reason(error) };
@@ -112,8 +141,34 @@ const checkTurn = (ctx: Ctx, at: number): void => {
   if (!flattens.ok || flattens.schema !== true) return;
   const target = other(S, schema, peer);
 
-  const flat = build(() => compose(S, members.map((member) => S.refine(member, keep)), peer, target), "flat");
-  const nested = build(() => compose(S, [S.refine(schema, keep)], peer, target), "nested");
+  // What each copy's refinement read, shown as it was handed, and the first
+  // read of a value outside the union's Output type.
+  let flatReads: string[] = [];
+  let nestedReads: string[] = [];
+  let offType: string | undefined;
+  // The value an encode was handed, which an arm may read as it is.
+  let handed: { value: unknown } | undefined;
+  const reads =
+    (into: () => string[], copy: string) =>
+    (value: unknown): boolean => {
+      into().push(show(value));
+      if (
+        !ctx.lossy &&
+        offType === undefined &&
+        !(handed && structural(value, handed.value)) &&
+        ctx.isOutput(value) !== true
+      )
+        offType = `${show(value)} ${copy}`;
+      return keep(value);
+    };
+  const flat = build(
+    () => compose(S, members.map((member) => S.refine(member, reads(() => flatReads, "flat"))), peer, target, reading),
+    "flat",
+  );
+  const nested = build(
+    () => compose(S, [S.refine(schema, reads(() => nestedReads, "nested"))], peer, target, reading),
+    "nested",
+  );
   if (!flat.ok || !nested.ok) return;
 
   const values = [...inputs.map(([i]) => i), ...outputs.map(([o]) => o), ...PROBES];
@@ -133,13 +188,35 @@ const checkTurn = (ctx: Ctx, at: number): void => {
     const side = guard?.schema as Op | undefined;
     const takes = (value: unknown): boolean =>
       !side || (op === "decodeOrThrow" ? settle(side, value).ok : settle(side, value).value === true);
-    for (const value of values) {
+    for (const value of op === "parseOrThrow" ? values.flatMap(widened) : values) {
       if (!takes(value)) continue;
       count("results");
+      offType = undefined;
+      handed = op === "encodeOrThrow" ? { value } : undefined;
+      flatReads = [];
       const x = settle(a.schema as Op, value);
+      nestedReads = [];
       const y = settle(b.schema as Op, value);
       if (!agree(x, y)) {
         report(`same:${key}`, `${id} ${op} read ${show(value)} as ${x.show} flat, as ${y.show} nested`);
+        break;
+      }
+      if (offType !== undefined) {
+        report(`type:${key}`, `${id} ${op} on ${show(value)} refined ${offType}, outside the union's Output type`);
+        break;
+      }
+      const left = [...flatReads];
+      const stray = nestedReads.find((read) => {
+        const at = left.indexOf(read);
+        if (at < 0) return true;
+        left.splice(at, 1);
+        return false;
+      });
+      if (stray !== undefined) {
+        report(
+          `calls:${key}`,
+          `${id} ${op} on ${show(value)} refined ${stray} nested (reads ${nestedReads.join(", ")}), flat read ${flatReads.join(", ") || "nothing"}`,
+        );
         break;
       }
     }
