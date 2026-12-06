@@ -340,6 +340,37 @@ export const KNOWN_BUGS: Known[] = [
     fuzzers: ["issues"],
     matches: (f) => f.fuzzer === "issues" && f.property === "independent" && f.shape.name === "json",
   },
+  {
+    id: "jsonstring-any-member-skips-refinement",
+    kind: "bug",
+    summary:
+      "An item union holding `any` renders into a JSON string through the whole-document path, which calls " +
+      "none of its members' refinements: decode writes what a refined `any` member refuses, and on parse " +
+      "only the container's own pass calls it. A refined union holding the same members keeps its dispatch " +
+      "there and calls its refinement in the aggregate too.",
+    spec: "jsonstring-array-refined-any-member",
+    fuzzers: ["refined"],
+    matches: (f) =>
+      f.fuzzer === "refined" &&
+      f.property === "calls:list" &&
+      describedHolds(f.shape).some((node) => node.name === "any" || node.name === "unknown"),
+  },
+  {
+    id: "reversed-refinement-reads-ahead",
+    kind: "bug",
+    summary:
+      "Reversing a schema turns an output refinement into an input one, and an input refinement runs ahead " +
+      "of what its node checks and of the link converting into it. Encoded, " +
+      "`S.string.with(S.refine, f).with(S.to, S.number)` hands `f` the number rather than its text, and a " +
+      "refined member reads a value its own format or type check would refuse, so a later member reads it " +
+      "again.",
+    spec: "string-refined-length-to-number",
+    fuzzers: ["refined"],
+    matches: (f) =>
+      f.fuzzer === "refined" &&
+      (f.property === "calls:from" || f.property === "type:from") &&
+      f.detail.includes(" encodeOrThrow "),
+  },
 ];
 
 const matched = new Set<string>();

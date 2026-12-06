@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.array(S.union([S.any.with(S.refine, (v) => v !== 1), S.string])).with(S.to, S.jsonString)
+  input: any[]
+  output: string
+  instantiations: 5945
+jsonSchema:
+  input: '{ items: { anyOf: [{}, { type: "string" }] }, type: "array" }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { items: { anyOf: [{}, { type: "string" }] }, type: "array" }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(e[0](a[i],b[i])))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare (unknown | string)[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{Array.isArray(i)||e[6](i);let v1="";for(let v0=0;v0<i.length;++v0){let v2=i[v0];let v3;for(;;){l4:{try{if(!(e[0](v2,[v0]))){v3=[v3,e[1],v2,[v0]];break l4}break}catch(x){v3=[v3,e[2](x)]}}if(typeof v2==="string")break;throw e[3](v2,v3,[v0])}let v6="null";if(v2!==void 0){try{e[4](v2);}catch(v5){e[5](v5,[v0])}v6=JSON.stringify(v2)??"null"}v1+=(v0?",":"")+v6}return "["+v1+"]"}catch(v7){e[7](v7)}}
+    examples:
+      text:
+        input: '["x"]'
+        output: '"[\"x\"]"'
+      refused:
+        input: "[1]"
+        error: |-
+          Failed at [0]: Expected unknown | string, received 1
+          - At [0]: Refinement failed
+  decode:
+    expression: i=>{try{let v1="";for(let v0=0;v0<i.length;++v0){let v2=i[v0];let v4="null";if(v2!==void 0){try{e[0](v2);}catch(v3){e[1](v3,[v0])}v4=JSON.stringify(v2)??"null"}v1+=(v0?",":"")+v4}return "["+v1+"]"}catch(v5){e[2](v5)}}
+    examples:
+      text:
+        input: '["x"]'
+        output: '"[\"x\"]"'
+      # FIXME: known bug jsonstring-any-member-skips-refinement. The item union
+      # holds `any`, so the aggregate validates it as a whole document and
+      # never calls the member's refinement: decode writes 1 where parse
+      # refuses it. With S.number in place of S.any decode refuses it too.
+      refused:
+        input: "[1]"
+        output: '"[1]"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}Array.isArray(v0)||e[5](v0);for(let v1=0;v1<v0.length;++v1){let v2=v0[v1];let v3;for(;;){l4:{try{if(!(e[1](v2,[v1]))){v3=[v3,e[2],v2,[v1]];break l4}break}catch(x){v3=[v3,e[3](x)]}}if(typeof v2==="string")break;throw e[4](v2,v3,[v1])}}return v0}catch(v5){e[6](v5)}}
+    examples:
+      text:
+        input: '"[\"x\"]"'
+        output: '["x"]'

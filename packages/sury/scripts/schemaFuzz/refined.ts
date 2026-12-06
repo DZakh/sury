@@ -7,12 +7,14 @@
 //          both compile, parse, decode and encode give the same result or the
 //          same rejection for every value. Reported per composition:
 //          `same:bare` the union alone, `same:from` linked from it,
-//          `same:into` linked into it.
+//          `same:into` linked into it, `same:list` the items of a refined
+//          array linked on, each value in an array of one.
 //
 //   calls  the refinement the nested member runs reads only values the flat
 //          copy's reads, no more times than there: never a value no member
 //          took, nor what a member made of a value past the member. Reported
-//          per composition: `calls:bare`, `calls:from`, `calls:into`.
+//          per composition: `calls:bare`, `calls:from`, `calls:into`,
+//          `calls:list`.
 //
 //   type   the refinement, in either copy, reads only what the drawn union's
 //          Output side accepts: it is written for that type. Encoding trusts
@@ -20,7 +22,9 @@
 //          may let an arm read a peer's, so that value as handed is exempt.
 //          Not a lossy schema, whose Output side also checks the value
 //          encodes. Reported per composition: `type:bare`, `type:from`,
-//          `type:into`.
+//          `type:into`, `type:list`. Under `list` a refinement on the array
+//          holding the union is held to it too, item by item, against the
+//          Output type of the union with the peer.
 //
 //   compiles   every build and compile either succeeds or is a Sury
 //          refusal: anything else thrown is invalid generated code.
@@ -84,12 +88,24 @@ const widened = (value: unknown): unknown[] =>
     ? [value, { ...value, zz: 1 }]
     : [value];
 
-type Key = "bare" | "from" | "into";
+type Key = "bare" | "from" | "into" | "list";
 // `held` is either the refined schema, or its members refined one by one.
-const COMPOSITIONS: [string, (S: S, held: unknown[], peer: unknown, target: unknown, reading?: string) => unknown, Key][] = [
+// `list` refines the array in `list` compositions.
+const COMPOSITIONS: [
+  string,
+  (S: S, held: unknown[], peer: unknown, target: unknown, reading: string | undefined, list: (items: unknown[]) => boolean) => unknown,
+  Key,
+][] = [
   ["union([x, p])", (S, held, peer) => S.union([...held, peer]), "bare"],
   ["union([x, p]) -> t", (S, held, peer, target, reading) => S.union([...held, peer]).with(S.to, target, reading), "from"],
   ["t -> union([x, p])", (S, held, peer, target, reading) => (target as any).with(S.to, S.union([...held, peer]), reading), "into"],
+  // A refined container linked on: one rendered straight into a JSON string
+  // read its source unchecked.
+  [
+    "array(union([x, p])).with(refine) -> t",
+    (S, held, peer, target, reading, list) => S.array(S.union([...held, peer])).with(S.refine, list).with(S.to, target, reading),
+    "list",
+  ],
 ];
 
 let turn = 0;
@@ -161,12 +177,24 @@ const checkTurn = (ctx: Ctx, at: number): void => {
         offType = `${show(value)} ${copy}`;
       return keep(value);
     };
+  const itemOutput = key === "list" ? build(() => S.isOutput(S.union([schema, peer])), "isOutput item") : undefined;
+  const list = (items: unknown[]): boolean => {
+    if (
+      itemOutput?.ok &&
+      !ctx.lossy &&
+      offType === undefined &&
+      !(handed && structural(items, handed.value)) &&
+      items.some((item) => (itemOutput.schema as Op)(item) !== true)
+    )
+      offType = `${show(items)} as an array`;
+    return true;
+  };
   const flat = build(
-    () => compose(S, members.map((member) => S.refine(member, reads(() => flatReads, "flat"))), peer, target, reading),
+    () => compose(S, members.map((member) => S.refine(member, reads(() => flatReads, "flat"))), peer, target, reading, list),
     "flat",
   );
   const nested = build(
-    () => compose(S, [S.refine(schema, reads(() => nestedReads, "nested"))], peer, target, reading),
+    () => compose(S, [S.refine(schema, reads(() => nestedReads, "nested"))], peer, target, reading, list),
     "nested",
   );
   if (!flat.ok || !nested.ok) return;
@@ -188,7 +216,8 @@ const checkTurn = (ctx: Ctx, at: number): void => {
     const side = guard?.schema as Op | undefined;
     const takes = (value: unknown): boolean =>
       !side || (op === "decodeOrThrow" ? settle(side, value).ok : settle(side, value).value === true);
-    for (const value of op === "parseOrThrow" ? values.flatMap(widened) : values) {
+    const pool = op === "parseOrThrow" ? values.flatMap(widened) : values;
+    for (const value of key === "list" ? pool.map((item) => [item]) : pool) {
       if (!takes(value)) continue;
       count("results");
       offType = undefined;

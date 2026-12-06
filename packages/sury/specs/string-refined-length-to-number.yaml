@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.string.with(S.refine, (v) => v.length > 1).with(S.to, S.number)
+  input: string
+  output: number
+  instantiations: 4830
+jsonSchema:
+  input: '{ type: "string" }'
+  output: '{ type: "number" }'
+isEqual: strictEqual
+compare: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="string"||e[3](i);e[0](i)||e[2](i);let v0=+i;v0==v0&&(v0||i.trim())||e[1](i);return v0}catch(v1){e[4](v1)}}
+    examples:
+      long:
+        input: '"12"'
+        output: "12"
+      short:
+        input: '"1"'
+        error: Refinement failed
+  decode:
+    expression: i=>{try{e[0](i)||e[2](i);let v0=+i;v0==v0&&(v0||i.trim())||e[1](i);return v0}catch(v1){e[3](v1)}}
+    examples:
+      long:
+        input: '"12"'
+        output: "12"
+  encode:
+    expression: i=>{try{e[0](i)||e[1](i);return ""+i}catch(v0){e[2](v0)}}
+    examples:
+      # FIXME: known bug reversed-refinement-reads-ahead. Reversed, the
+      # refinement becomes an input one, which runs ahead of the conversion
+      # into the string: it reads 12 rather than "12", whose length is
+      # undefined, and refuses every number.
+      long:
+        input: "12"
+        error: Refinement failed
