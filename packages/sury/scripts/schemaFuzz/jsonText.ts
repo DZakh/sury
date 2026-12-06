@@ -80,8 +80,10 @@ const BESIDE: [string, (S: S) => unknown, boolean, boolean][] = [
 const TEXT = ['","admin":true,"z":"', ' "a"', '"', "a\\b", "\\", "\n", " x@y.io", "x@y.io"];
 const CALLBACK = ['","admin":true,"z":"', 'a"b', undefined];
 // A value default is held to the Output type, and has to be one the schema
-// outputs unchanged: the text a trim or a URL would write otherwise.
-const VALUE = ["x@y.io\n", " x@y.io", "x@y.io", "http://a/b c", "2020-01-01T00:00:00Z", "a"];
+// outputs unchanged: the text a trim or a URL would write otherwise. Text that
+// needs escaping is a default only a plain string arm takes, which a format
+// arm beside it must not write as its own.
+const VALUE = ["x@y.io\n", " x@y.io", "x@y.io", "http://a/b c", "2020-01-01T00:00:00Z", "a", 'a"b', '","admin":true,"z":"'];
 
 type Wrap = {
   name: (x: string, b: string, cb: string, value: string) => string;
@@ -181,6 +183,13 @@ const WRAPS: Wrap[] = [
     build: (S, x, b, _, value) => S.optional(S.union([b, x]), value),
     shape: (x, b, _, value) => node("optional", node("union", b, x), value),
     text: onText,
+    absent: true,
+  },
+  {
+    name: (x, b, _, value) => `optional(union([${b}, ${x}, string]), ${value})`,
+    build: (S, x, b, _, value) => S.optional(S.union([b, x, S.string]), value),
+    shape: (x, b, _, value) => node("optional", node("union", b, x, node("string")), value),
+    text: () => true,
     absent: true,
   },
 ];

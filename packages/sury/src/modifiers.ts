@@ -63,6 +63,7 @@ import {
  unit
 } from "./primitives";
 import {
+ unionEscaped,
  unionFactory,
  unionUnescaped,
  unionWrap
@@ -547,12 +548,16 @@ const getOrArms = (schema: Internal, default_: OptionDefault, peel?: Peel): Inte
       }
     }
 
+    // The default is read back by tag alone, as the union's own output is
+    // (union.ts `unionEscaped`): a round trip through a plain string arm
+    // proves nothing about a format arm beside it that would claim the value.
+    const escaped = unionEscaped(outputItems, []);
     const item: Internal =
-      outputItems.length === 0
+      escaped.length === 0
         ? panic(`Can't set default for ${inputExpression(mut)}`)
-        : outputItems.length === 1
-          ? outputItems[0]!
-          : unionFactory(outputItems);
+        : escaped.length === 1
+          ? escaped[0]!
+          : unionFactory(escaped);
 
     const proven =
       default_.type === "value" &&
@@ -586,9 +591,9 @@ const getOrArms = (schema: Internal, default_: OptionDefault, peel?: Peel): Inte
     };
     mut.anyOf = anyOf.map((variant, idx) => {
       if (getOutputSchema(variant).type !== undefinedTag) return items[idx]!;
-      // The default holds a format's escape-free claim (union.ts
-      // `unionEscaped`) only where setDefault saw the schema output it
-      // unchanged. A callback's value is never checked.
+      // Past the tag dispatch above, the default holds a format's escape-free
+      // claim only where setDefault saw the schema output it unchanged. A
+      // callback's value is never checked.
       const arm = codecTo(variant, proven ? item : unionUnescaped(item), decodeB, B_neverSlot);
       // The never slot makes codecTo copy the item, so the flag lands on this
       // arm's link alone.
