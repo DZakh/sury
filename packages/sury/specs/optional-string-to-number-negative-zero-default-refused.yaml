@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.string.with(S.to, S.number), -0)
+  constructionError: "[Sury] Invalid default for string | undefined: the schema outputs -0 as 0. Write it as 0, or as () => -0 to use it unchecked"
+  input:
+    _skip: not-applicable
+  output:
+    _skip: not-applicable
+  instantiations:
+    _skip: not-applicable
+jsonSchema:
+  input: ""
+  output: ""
+isEqual:
+  _skip: not-applicable
+compare:
+  _skip: not-applicable
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: ""
+  decode: eq-to-parse
+  encode: eq-to-parse

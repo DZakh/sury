@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: (S as any).$Option_getOr((S as any).$Option_getOr((S as any).$option((S as any).$option(S.string)), "x"), "y")
+  constructionError: "[Sury] Can't set default for string | undefined: an earlier default already takes undefined. Set one default"
+  input:
+    _skip: not-applicable
+  output:
+    _skip: not-applicable
+  instantiations:
+    _skip: not-applicable
+jsonSchema:
+  input: ""
+  output: ""
+isEqual:
+  _skip: not-applicable
+compare:
+  _skip: not-applicable
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: ""
+  decode: eq-to-parse
+  encode: eq-to-parse

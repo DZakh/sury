@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.date.with(S.to, S.string), "2020-01-01T00:00:00Z")
+  constructionError: '[Sury] Invalid default for Date | undefined: the schema outputs "2020-01-01T00:00:00Z" as "2020-01-01T00:00:00.000Z". Write it as "2020-01-01T00:00:00.000Z", or as () => "2020-01-01T00:00:00Z" to use it unchecked'
+  input:
+    _skip: not-applicable
+  output:
+    _skip: not-applicable
+  instantiations:
+    _skip: not-applicable
+jsonSchema:
+  input: ""
+  output: ""
+isEqual:
+  _skip: not-applicable
+compare:
+  _skip: not-applicable
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: ""
+  decode: eq-to-parse
+  encode: eq-to-parse

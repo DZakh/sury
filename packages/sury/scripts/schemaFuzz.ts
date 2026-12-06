@@ -16,7 +16,8 @@
 //   seam    a ReScript `~custom` coder in front of the schema: the Output it
 //           hands over comes back untouched, both ways.
 //   option  the ReScript options around the schema, and around a coder from it
-//           to an optional: the empty value is None, everything else Some.
+//           to an optional: the empty value is None, everything else Some, and
+//           `S.Option.getOr` answers as the option it wraps.
 //   meta    a union held in another, linked or under a field answers as its
 //           copy holding the union under `S.meta`.
 //   refined a union held in another under `S.refine` answers as its copy

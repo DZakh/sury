@@ -601,7 +601,7 @@ const getOrArms = (schema: Internal, default_: OptionDefault, peel?: Peel): Inte
       // The never slot makes codecTo copy the item, so the flag lands on this
       // arm's link alone.
       getOutputSchema(arm).flags |= 262144;
-      unionPlaceDefault(arms, arm, variant.type);
+      unionPlaceDefault(arms, arm, variant.type, !!peel);
     });
     mut.anyOf = arms;
   });

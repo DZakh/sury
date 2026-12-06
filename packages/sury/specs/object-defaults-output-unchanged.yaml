@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ email: S.optional(S.email.with(S.trim), "a@b.co"), date: S.optional(S.date, new Date(5)), list: S.optional(S.array(S.string.with(S.to, S.number)), [1, 2]), url: S.optional(S.url.with(S.to, S.string), "http://a/b%20c"), lazy: S.optional(S.schema(null).with(S.to, S.number, { decode: () => 0, encode: () => null }), () => 2) })'
+  input: "{ email?: string | undefined; date?: Date | undefined; list?: string[] | undefined; url?: URL | undefined; lazy?: null | undefined; }"
+  output: "{ email: string; date: Date; list: number[]; url: string; lazy: number; }"
+  instantiations: 8977
+jsonSchema:
+  input: "Failed at date: Expected JSON, received Date | undefined"
+  output: "Failed at date: Expected JSON, received Date"
+isEqual:
+  input: (a,b)=>a===b||a.email===b.email&&(a.date===void 0?b.date===void 0:b.date!==void 0&&+a.date===+b.date)&&(a.list===void 0?b.list===void 0:b.list!==void 0&&e[1](a.list,b.list))&&(a.url===void 0?b.url===void 0:b.url!==void 0&&a.url.href===b.url.href)&&a.lazy===b.lazy
+  output: (a,b)=>a===b||a.email===b.email&&(a.date instanceof e[0]?b.date instanceof e[0]&&+a.date===+b.date:b.date instanceof e[1]&&+a.date===+b.date)&&e[2](a.list,b.list)&&a.url===b.url&&a.lazy===b.lazy
+compare:
+  input: "throws: [Sury] Can't compare { email: email | undefined; date: Date | undefined; list: string[] | undefined; url: URL | undefined; lazy: null | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { email: email; date: Date; list: number[]; url: string; lazy: number; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[21](i);let v1=i.email,v2=i.date,v3=i.list,v9=i.url,v11=i.lazy;for(;;){if(typeof v1==="string"){e[2].test(v1)||e[3](v1);let v0;try{v0=e[0](v1)}catch(x){e[1](x)}v1=v0;break}if(v1===void 0){v1="a@b.co";break}throw e[4](v1)}for(;;){if(v2 instanceof e[5])break;if(v2===void 0){v2=e[6];break}throw e[7](v2)}for(;;){if(Array.isArray(v3)){let v7=new Array(v3.length);for(let v4=0;v4<v3.length;++v4){let v6=v3[v4];typeof v6==="string"||e[9](v6,["list",v4]);let v5=+v6;v5==v5&&(v5||v6.trim())||e[8](v6,["list",v4]);v7[v4]=v5}v3=v7;break}if(v3===void 0){v3=e[10];break}throw e[11](v3)}for(;;){if(v9 instanceof e[14]){let v8;try{v8=e[12](v9)}catch(_){e[13](v9)}v9=v8;break}if(v9===void 0){v9="http://a/b%20c";break}throw e[15](v9)}for(;;){if(v11===null){let v10;try{v10=e[16](i.lazy)}catch(x){e[17](x)}typeof v10==="number"&&v10==v10||e[18](v10);v11=v10;break}if(v11===void 0){v11=e[19]();break}throw e[20](v11)}return {email:v1,date:v2,list:v3,url:v9,lazy:v11}}catch(v12){e[22](v12)}}
+    examples:
+      all-absent:
+        input: "{}"
+        output: '{ email: "a@b.co", date: new Date("1970-01-01T00:00:00.005Z"), list: [1, 2], url: "http://a/b%20c", lazy: 2 }'
+  decode:
+    expression: i=>{try{let v1=i.email,v2=i.date,v3=i.list,v9=i.url,v11=i.lazy;for(;;){if(typeof v1==="string"){e[2].test(v1)||e[3](v1);let v0;try{v0=e[0](v1)}catch(x){e[1](x)}v1=v0;break}if(v1===void 0){v1="a@b.co";break}throw e[4](v1)}for(;;){if(v2 instanceof e[5])break;if(v2===void 0){v2=e[6];break}throw e[7](v2)}for(;;){if(Array.isArray(v3)){let v7=new Array(v3.length);for(let v4=0;v4<v3.length;++v4){let v6=v3[v4];let v5=+v6;v5==v5&&(v5||v6.trim())||e[8](v6,["list",v4]);v7[v4]=v5}v3=v7;break}if(v3===void 0){v3=e[9];break}throw e[10](v3)}for(;;){if(v9 instanceof e[13]){let v8;try{v8=e[11](v9)}catch(_){e[12](v9)}v9=v8;break}if(v9===void 0){v9="http://a/b%20c";break}throw e[14](v9)}for(;;){if(v11===null){let v10;try{v10=e[15](i.lazy)}catch(x){e[16](x)}typeof v10==="number"&&v10==v10||e[17](v10);v11=v10;break}if(v11===void 0){v11=e[18]();break}throw e[19](v11)}return {email:v1,date:v2,list:v3,url:v9,lazy:v11}}catch(v12){e[20](v12)}}
+    examples:
+      all-absent:
+        input: "{}"
+        output: '{ email: "a@b.co", date: new Date("1970-01-01T00:00:00.005Z"), list: [1, 2], url: "http://a/b%20c", lazy: 2 }'
+  encode:
+    expression: i=>{try{let v1=i.email,v2=i.date,v3=i.list,v7=i.url,v9=i.lazy;if(typeof v1==="string"){let v0;try{v0=e[0](i.email)}catch(x){e[1](x)}e[2].test(v0)||e[3](v0);v1=v0;}else{throw e[4](v1)}v2 instanceof e[5]||e[6](v2);if(Array.isArray(v3)){let v5=new Array(v3.length);for(let v4=0;v4<v3.length;++v4){v5[v4]=""+v3[v4]}v3=v5;}else{throw e[7](v3)}if(typeof v7==="string"){let v6=e[8](i.url);v6||e[9](v7);v7=v6;}else{throw e[10](v7)}if(typeof v9==="number"&&v9==v9){let v8;try{v8=e[11](i.lazy)}catch(x){e[12](x)}v8===null||e[13](v8);v9=v8;}else{throw e[14](v9)}return {email:v1,date:v2,list:v3,url:v7,lazy:v9}}catch(v10){e[15](v10)}}
+    examples:
+      all-set:
+        input: '{ email: "a@b.co", date: new Date("1970-01-01T00:00:00.005Z"), list: [1, 2], url: "http://a/b%20c", lazy: 2 }'
+        output: '{ email: "a@b.co", date: new Date("1970-01-01T00:00:00.005Z"), list: ["1", "2"], url: new URL("http://a/b%20c"), lazy: null }'

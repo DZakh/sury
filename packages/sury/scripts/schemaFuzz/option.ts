@@ -8,6 +8,9 @@
 //          `{BS_PRIVATE_NESTED_SOME_NONE: n}`, one level deeper per option.
 //   peel   `S.Option.getOr(None)` takes one option back off: over the factory
 //          applied twice it answers every value as the factory applied once.
+//   getOr  `S.Option.getOr(v)` answers as the option it wraps, with None read
+//          as `v` and Some taken off: where the option keeps a value, so does
+//          getOr. The default is the first value the item decodes to.
 
 import { show, structural } from "../unionFuzz/sample";
 import { type Ctx, type Family, reason } from "./context";
@@ -25,6 +28,11 @@ const some = (value: unknown): unknown => {
   if (value === undefined) return { [NESTED]: 0 };
   const depth = (value as Record<string, unknown> | null)?.[NESTED];
   return typeof depth === "number" ? { [NESTED]: depth + 1 } : value;
+};
+
+const unsome = (value: unknown): unknown => {
+  const depth = (value as Record<string, unknown> | null)?.[NESTED];
+  return typeof depth !== "number" ? value : depth ? { [NESTED]: depth - 1 } : undefined;
 };
 
 const settle = (op: Op, value: unknown) => {
@@ -76,6 +84,32 @@ const check = (ctx: Ctx): void => {
         }
       }
       if (!decode) continue;
+      let fallback: { value: unknown } | undefined;
+      for (const [i] of inputs) {
+        try {
+          fallback = { value: decode(i) };
+          break;
+        } catch {}
+      }
+      let defaulted: Op | undefined;
+      try {
+        // A default the item outputs changed is refused, and says so.
+        const built = fallback && S.$Option_getOr(S[factory](item), fallback.value);
+        defaulted = built && compile<Op>("getOr", () => S.parseOrThrow(built));
+      } catch {}
+      if (defaulted) {
+        for (const value of [...empties, ...inputs.map(([i]) => i)]) {
+          const option = settle(parse, value);
+          const got = settle(defaulted, value);
+          const expected = option.value === undefined ? fallback!.value : unsome(option.value);
+          if (option.ok !== got.ok || (option.ok && !structural(got.value, expected))) {
+            report(
+              "getOr",
+              `getOr(${factory}(${label}item), ${show(fallback!.value)}) read ${show(value)} as ${got.show}, not ${option.ok ? show(expected) : option.show}`,
+            );
+          }
+        }
+      }
       for (const [i] of inputs) {
         if ((empties as readonly unknown[]).includes(i)) continue;
         let expected: unknown;

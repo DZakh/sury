@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.optional(S.union([S.string, S.number.with(S.to, S.string)]).with(S.refine, (value) => value !== "", { error: "empty" }), "")'
+  constructionError: "[Sury] Invalid default for string | number | undefined: empty"
+  input:
+    _skip: not-applicable
+  output:
+    _skip: not-applicable
+  instantiations:
+    _skip: not-applicable
+jsonSchema:
+  input: ""
+  output: ""
+isEqual:
+  _skip: not-applicable
+compare:
+  _skip: not-applicable
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: ""
+  decode: eq-to-parse
+  encode: eq-to-parse

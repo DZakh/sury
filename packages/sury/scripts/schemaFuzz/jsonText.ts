@@ -99,7 +99,6 @@ type Wrap = {
   absent: boolean;
   // Whether the callback default writes the drawn member.
   defaulted?: true;
-  // Whether the wrap has a value default.
   valued?: true;
 };
 const onText = (bText: boolean): boolean => bText;

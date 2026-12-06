@@ -578,7 +578,8 @@ export const decodeOutput = (output: Internal): ((v: unknown) => unknown) | unde
 // both languages share and which has no unchecked form, 1 the JS `S.optional`
 // family, 2 ReScript's `S.Option.getOr`.
 export const setDefault = (owner: Internal, original: Internal, v: unknown, by: number): boolean => {
-  const decode = decodeOutput(reverse(original));
+  const output = reverse(original);
+  const decode = decodeOutput(output);
   const parse = decode && decodeOutput(original);
   let reason: string | undefined;
   let stage = "";
@@ -589,7 +590,18 @@ export const setDefault = (owner: Internal, original: Internal, v: unknown, by: 
         stage = "parsing it back failed: ";
         const parsed = parse(stored);
         if (!sameDefault(parsed, v)) {
-          const fix = pastes(parsed, by) ? `as ${shown(parsed)}` : "";
+          // Over an option ReScript writes the default as `Some(v)`, which
+          // runs as the bare value. `s.fieldOr` can't tell which language
+          // called it, so it shows no spelling there. A value that reads back
+          // as yet another one (a codec appending a suffix) is no fix either.
+          const option = by !== 1 && (output.type === undefinedTag || !!output.has?.[undefinedTag]);
+          let fix = "";
+          if ((!option || by > 1) && pastes(parsed, by)) {
+            try {
+              if (sameDefault(parse(decode(parsed)), parsed))
+                fix = `as ${option ? `Some(${shown(parsed)})` : shown(parsed)}`;
+            } catch {}
+          }
           const loose = by > 1 ? "with S.Option.getOrWith" : by && pastes(v, by) ? `as () => ${shown(v)}` : "";
           reason =
             `the schema outputs ${shown(v)} as ${shown(parsed)}` +
@@ -656,7 +668,7 @@ export const outputExpression = (schema: Internal): string =>
 // ever asked of the schema.
 //
 // recursiveDecoder (advanced/recursive.ts) shares this storage; its lookup
-// triple (inputSchema, def, flag) is a two-schema node stored on `def`. That
+// triple (inputSchema, def, flag) is a two-schema node stored the same way. That
 // is why `v` admits 0: a def mid-compilation holds the sentinel so inner
 // circular references embed the NODE and call `.v` at runtime - the node
 // exists before the function it will hold, and a recompile under corrected

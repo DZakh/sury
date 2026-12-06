@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.object((s) => ({ f: s.fieldOr("f", S.union([S.string, S.number.with(S.to, S.string)]).with(S.refine, (value) => value !== "", { error: "empty" }), "x") }))'
+  input: "{ [x: string]: unknown; }"
+  output: "{ f: string; }"
+  instantiations: 6165
+jsonSchema:
+  input: '{ type: "object", properties: { f: { default: "x", anyOf: [{ type: "string" }, { type: "number" }] } } }'
+  output: '{ type: "object", properties: { f: { type: "string" } }, required: ["f"] }'
+isEqual: (a,b)=>a===b||a.f===b.f
+compare:
+  input: "throws: [Sury] Can't compare { f: string | number | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { f: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[3](i);let v0=i.f;if(v0===void 0){v0="x"}else{for(;;){if(typeof v0==="string")break;if(typeof v0==="number"&&v0==v0){v0=""+v0;break}throw e[0](v0)}e[1](v0)||e[2](v0);}return {f:v0}}catch(v1){e[4](v1)}}
+    examples:
+      absent-takes-the-default:
+        input: "{}"
+        output: '{ f: "x" }'
+      number:
+        input: "{ f: 1 }"
+        output: '{ f: "1" }'
+      empty-is-refused:
+        input: '{ f: "" }'
+        error: "Failed at f: empty"
+  decode:
+    expression: i=>{try{let v0=i.f;if(v0===void 0){v0="x"}else{for(;;){if(typeof v0==="string")break;if(typeof v0==="number"&&v0==v0){v0=""+v0;break}throw e[0](v0)}e[1](v0)||e[2](v0);}return {f:v0}}catch(v1){e[3](v1)}}
+    examples:
+      absent-takes-the-default:
+        input: "{}"
+        output: '{ f: "x" }'
+  encode:
+    expression: i=>{try{let v0=i.f;e[2](v0)||e[3](v0);for(;;){if(typeof v0==="string")break;throw e[1](v0)}return {f:v0}}catch(v2){e[4](v2)}}
+    examples:
+      text:
+        input: '{ f: "y" }'
+        output: '{ f: "y" }'

@@ -607,12 +607,28 @@ operation, and a union whose every variant yields is rejected as well
 (`codec-custom-never`, `codec-custom-never-union`). That single-direction reach
 is what `S.optional(schema, default)` is built from - the default arm decodes
 `undefined` and takes the never slot on encode. It sits ahead of a member that
-takes the empty value only as one of many (`S.unknown`, an env var), which would
-otherwise read it before the default applies, unless a member names the value
-(`S.nullable(S.nullable(x), v)` keeps the inner `null`, `x` an `S.unknown` too)
-(`optional-unknown-default`, `nullable-unknown-default`,
+takes the empty value only as one of many (`S.unknown`, `S.any`, `S.json`, an
+env var), so the default reads it first:
+
+```ts
+S.parseOrThrow(undefined, S.optional(S.unknown, 5)); // 5
+S.parseOrThrow(null, S.nullable(S.json, 5)); // 5, not JSON's null
+S.parseOrThrow(null, S.nullable(S.nullable(S.unknown), 5)); // null
+```
+
+The last keeps `null`: a member that names the empty value owns it
+(`optional-unknown-default`, `nullable-unknown-default`, `nullable-json-default`,
 `optional-env-value-default`, `nullable-inner-keeps-null`,
 `nullable-nullable-unknown-default`).
+
+Such a schema outputs the empty value too, and that value does not survive a
+round trip: `S.optional(S.unknown, 5)` encodes `undefined` as `undefined`,
+which parses back to `5`.
+
+ReScript's `S.Option.getOr` answers as the option it wraps. Only an `undefined`
+reads as `None` there, so a `null` the item takes stays a value:
+`S.null(S.json)->S.Option.getOr(JSON.Number(5.))` parses `null` to `JSON.Null`
+(`option-null-json-getor-default`, `option-unknown-getor-default`).
 
 ## Spec coverage
 

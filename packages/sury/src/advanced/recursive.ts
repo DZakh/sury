@@ -61,14 +61,16 @@ export const recursiveDecoder: Builder = (input) => {
   let recOperation = "";
 
   // The def's operations live in the same node cache `getOp` uses (see OpNode
-  // in parse.ts), stored on `def`; `getOp` stores on its newest-seq argument,
-  // so the two sides find each other's work whenever `def` is the newer of the
-  // pair - otherwise the pair just compiles twice. `v === 0`
+  // in parse.ts), on the newer of the pair as `getOp` stores them, so the two
+  // sides find each other's work. On `def` alone, every schema built later
+  // that reaches a shared definition (`S.json`) would leave a node there for
+  // as long as the process runs. `v === 0`
   // means this def is mid-compilation - a circular reference - and the NODE
   // is what gets embedded: it exists before the function it will hold, so
   // generated code calls `.v` at runtime and every recompile lands there for
   // free.
-  let opNode = findOpNode(def, inputSchema, def, key);
+  const target = inputSchema.seq! > def.seq! ? inputSchema : def;
+  let opNode = findOpNode(target, inputSchema, def, key);
   if (opNode) {
     recOperation =
       opNode.v === 0 ? B_embed(input, opNode) + ".v" : B_embed(input, opNode.v);
@@ -79,7 +81,7 @@ export const recursiveDecoder: Builder = (input) => {
     let assumedHasTransform: boolean = false;
     let assumedIsAsync: boolean = false;
     let compileNeeded = true;
-    const node = addOpNode(def, [inputSchema, def], key, 0);
+    const node = addOpNode(target, [inputSchema, def], key, 0);
 
     try {
       while (compileNeeded) {
@@ -108,7 +110,7 @@ export const recursiveDecoder: Builder = (input) => {
     } catch (exn) {
       // A throw leaves `v === 0` behind; unlinked, so a retry recompiles and
       // reports the schema bug instead of embedding a dead sentinel.
-      removeOpNode(def, node);
+      removeOpNode(target, node);
       throw exn;
     }
 

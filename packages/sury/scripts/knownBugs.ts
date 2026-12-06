@@ -145,12 +145,13 @@ export const KNOWN_BUGS: Known[] = [
       "An arm that takes `undefined` itself - `any`, `unknown`, `env`, `void` - answers it before " +
       "the option's own `undefined` arm, so `S.nullAsOption(S.option(S.unknown))` reads `undefined` as the " +
       "inner value rather than Some(None). The first member that accepts a value wins, which is the documented " +
-      "rule, and the type cannot tell the two apart either.",
+      "rule, and the type cannot tell the two apart either. `S.Option.getOr` over an option of `null` then " +
+      "keeps that `undefined`, since the option never read it as its own None.",
     fuzzers: ["option"],
     matches: (f) =>
       f.fuzzer === "option" &&
-      f.property === "some" &&
-      f.detail.includes("parsed undefined to undefined") &&
+      ((f.property === "some" && f.detail.includes("parsed undefined to undefined")) ||
+        (f.property === "getOr" && f.detail.startsWith("getOr($nullAsOption(") && f.detail.includes("read undefined as undefined"))) &&
       some(f.shape, (node) => ["any", "unknown", "env", "void"].includes(node.name)),
   },
   {

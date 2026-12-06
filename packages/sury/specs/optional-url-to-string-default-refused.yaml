@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.url.with(S.to, S.string), "http://a/b c")
+  constructionError: '[Sury] Invalid default for URL | undefined: the schema outputs "http://a/b c" as "http://a/b%20c". Write it as "http://a/b%20c", or as () => "http://a/b c" to use it unchecked'
+  input:
+    _skip: not-applicable
+  output:
+    _skip: not-applicable
+  instantiations:
+    _skip: not-applicable
+jsonSchema:
+  input: ""
+  output: ""
+isEqual:
+  _skip: not-applicable
+compare:
+  _skip: not-applicable
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: ""
+  decode: eq-to-parse
+  encode: eq-to-parse

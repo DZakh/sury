@@ -2402,6 +2402,7 @@ const unionPassesThrough = (matched: Internal, sourceOut: Internal): boolean =>
 // wrapper's own empty arm is surely tried ahead of it.
 const unionChanges = (s: Internal, tag: Tag, refs?: Internal[]): boolean => {
   if (!(unionMask(s, 1, 0) & tagFlags[tag]!)) return false;
+  if (s.to !== U) return true;
   if (s.type === refTag) {
     if (refs?.includes(s)) return false;
     const def = s.definition!();
@@ -2409,7 +2410,7 @@ const unionChanges = (s: Internal, tag: Tag, refs?: Internal[]): boolean => {
     return def === U || unionChanges(def, tag, [...(refs || []), s]);
   }
   if (s.type !== anyOfTag) return !!(unionTraits(s) & 12);
-  if (s.to !== U || s.parser !== U) return true;
+  if (s.parser !== U) return true;
   // In order: an arm that surely passes the value through settles it, one
   // that may reject it hands it on.
   for (const arm of s.anyOf!) {
@@ -2427,10 +2428,17 @@ const unionChanges = (s: Internal, tag: Tag, refs?: Internal[]): boolean => {
 // `s.fieldOr` never lets it. Where an arm names the empty value, itself or as a
 // member (`S.nullable(S.nullable(x), v)`'s inner null), the inner schema owns
 // that value, and the default stays behind it.
-export const unionPlaceDefault = (arms: Internal[], arm: Internal, tag: Tag): void => {
+//
+// ReScript's `getOr` (`peel`) answers as the option it wraps, which reads a
+// value an earlier arm takes as Some of what that arm makes of it. Only an
+// `undefined` the arm passes through unchanged is None there.
+export const unionPlaceDefault = (arms: Internal[], arm: Internal, tag: Tag, peel: boolean): void => {
   const names = (other: Internal): boolean => other.type === tag || !!other.anyOf?.some(names);
-  const at = arms.some(names) ? -1 : arms.findIndex((other) => unionMask(other, 2, 0) & tagFlags[tag]!);
-  at < 0 ? arms.push(arm) : arms.splice(at, 0, arm);
+  const at =
+    arms.some(names) || (peel && tag !== undefinedTag)
+      ? -1
+      : arms.findIndex((other) => unionMask(other, 2, 0) & tagFlags[tag]!);
+  at < 0 || (peel && unionChanges(arms[at]!, tag)) ? arms.push(arm) : arms.splice(at, 0, arm);
 };
 
 // `S.optional`, `S.nullable` and their kin own their empty value. The order

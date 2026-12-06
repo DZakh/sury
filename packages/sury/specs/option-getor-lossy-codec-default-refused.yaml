@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "(S as any).$Option_getOr((S as any).$option(S.schema(null).with(S.to, S.number, { decode: () => 0, encode: () => null })), 2)"
+  constructionError: "[Sury] Invalid default for null | undefined: the schema outputs 2 as 0. Write it with S.Option.getOrWith to use it unchecked"
+  input:
+    _skip: not-applicable
+  output:
+    _skip: not-applicable
+  instantiations:
+    _skip: not-applicable
+jsonSchema:
+  input: ""
+  output: ""
+isEqual:
+  _skip: not-applicable
+compare:
+  _skip: not-applicable
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: ""
+  decode: eq-to-parse
+  encode: eq-to-parse
