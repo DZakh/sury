@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.record(S.schema({ a: S.string })).with(S.refine, (v) => Object.values(v).every((x) => x.a.length > 0)).with(S.to, S.jsonString)"
+  input: "{ [x: string]: { a: string; }; }"
+  output: string
+  instantiations: 6624
+jsonSchema:
+  input: '{ type: "object", additionalProperties: { type: "object", properties: { a: { type: "string" } }, required: ["a"] } }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", additionalProperties: { type: "object", properties: { a: { type: "string" } }, required: ["a"] } }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=0;for(const k in a){if(!(k in b)||!(a[k].a===b[k].a))return false;n++}for(const k in b)n--;return !n}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { [key: string]: { a: string; }; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[5](i);let v3={};for(let v0 in i){let v1=i[v0];typeof v1==="object"&&v1&&!Array.isArray(v1)||e[1](v1,[v0]);let v2=v1.a;typeof v2==="string"||e[0](v2,[v0,"a"]);v0==="__proto__"?v3={...v3,[v0]:{a:v2}}:v3[v0]={a:v2}}e[2](v3)||e[4](v3);let v5="";for(let v4 of Object.keys(v3)){let v6=v3[v4];v5+=(v5?",":"")+e[3](v4)+":{\"a\":"+e[3](v6.a)+"}"}return "{"+v5+"}"}catch(v7){e[6](v7)}}
+    examples:
+      record:
+        input: '{ k: { a: "x" } }'
+        output: '"{\"k\":{\"a\":\"x\"}}"'
+      missing-field:
+        input: "{ k: {} }"
+        error: "Failed at k.a: Expected string, received undefined"
+      refused:
+        input: '{ k: { a: "" } }'
+        error: Refinement failed
+  decode:
+    expression: i=>{try{e[0](i)||e[2](i);let v1="";for(let v0 of Object.keys(i)){let v2=i[v0];v1+=(v1?",":"")+e[1](v0)+":{\"a\":"+e[1](v2.a)+"}"}return "{"+v1+"}"}catch(v3){e[3](v3)}}
+    examples:
+      record:
+        input: '{ k: { a: "x" } }'
+        output: '"{\"k\":{\"a\":\"x\"}}"'
+      refused:
+        input: '{ k: { a: "" } }'
+        error: Refinement failed
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[5](v0);e[3](v0)||e[4](v0);let v4={};for(let v1 in v0){let v2=v0[v1];typeof v2==="object"&&v2&&!Array.isArray(v2)||e[2](v2,[v1]);let v3=v2.a;typeof v3==="string"||e[1](v3,[v1,"a"]);v1==="__proto__"?v4={...v4,[v1]:{a:v3}}:v4[v1]={a:v3}}return v4}catch(v5){e[6](v5)}}
+    examples:
+      text:
+        input: '"{\"k\":{\"a\":\"x\"}}"'
+        output: '{ k: { a: "x" } }'

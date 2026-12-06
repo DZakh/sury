@@ -100,8 +100,11 @@ const B_stringifyCall = (i: string, space: number | undefined): string =>
 // "is this valid JSON text" guard in jsonString's string piece.
 const B_parseCall = (i: string): string => `JSON.parse(${i})`;
 
-// Nothing inside converts, so the value reads the same on either side. A ref
-// may resolve to anything.
+// Nothing inside converts, so the value reads the same on either side. Not
+// union.ts's unionMayConvert, which counts every object as converting: a
+// typed plain object here is the object its decoder would rebuild, and
+// refusing it fusion has its decoder check the items and the aggregate check
+// them again. A ref may resolve to anything.
 const jsonKeeps = (schema: Internal): boolean =>
   schema.to === U &&
   schema.parser === U &&
@@ -543,11 +546,10 @@ export const jsonString = /* @__PURE__ */ (() => {
     // serializes byte-identically (strings, booleans, null) stay on the
     // whole-value path, where a per-item loop can't beat the native call. A
     // container carrying a refiner reads its source where the aggregate
-    // starts, so a dynamic one is fused only when its items convert nothing
-    // (a renamed field, read there, is still the field it was), and a fixed
-    // one never (it would read unvalidated fields). Nor is a fixed one with a
-    // tuple's rest item, whose fixed slots and loop the aggregate validates
-    // separately.
+    // starts, before an item is checked, stripped or converted, so it is
+    // fused only from a typed source, which is already valid, and only when
+    // its items convert nothing. Nor is a fixed container with a tuple's rest
+    // item, whose fixed slots and loop the aggregate validates separately.
     // `container.to`, not `s`: `jsonStringWithSpace` copies this hook with
     // the schema, and a pretty document goes through JSON.stringify whole.
     s.fuse = (input, container, item) => {
@@ -562,7 +564,7 @@ export const jsonString = /* @__PURE__ */ (() => {
         !B_collects(input.g) &&
         (item !== U
           ? !(item.to === U && (tagFlags[item.type]! & ((2 | 8) | 32))) &&
-            ((container.refiner === U && container.inputRefiner === U) || jsonKeeps(item))
+            ((container.refiner === U && container.inputRefiner === U) || (!raw && jsonKeeps(item)))
           : raw &&
             container.refiner === U &&
             container.inputRefiner === U &&
