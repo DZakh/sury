@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.jsonString.with(S.to, S.schema({ f: S.union(["a", "b"]) }))'
+  input: string
+  output: '{ f: "a" | "b"; }'
+  instantiations: 5750
+jsonSchema:
+  input: '{ type: "string", contentMediaType: "application/json" }'
+  output: '{ type: "object", properties: { f: { enum: ["a", "b"] } }, required: ["f"] }'
+  draft-2020-12:
+    input: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", properties: { f: { enum: ["a", "b"] } }, required: ["f"] }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    input: '{ type: "string" }'
+isEqual:
+  input: strictEqual
+  output: (a,b)=>a===b||a.f===b.f
+compare:
+  input: strictCompare
+  output: "throws: [Sury] Can't compare { f: \"a\" | \"b\"; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="string"||e[3](i);let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[2](v0);let v1=v0.f;typeof v1==="string"&&(v1==="a"||v1==="b")||e[1](v1);return {f:v1}}catch(v2){e[4](v2)}}
+    examples:
+      member:
+        input: '"{\"f\":\"a\"}"'
+        output: '{ f: "a" }'
+  decode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[2](v0);let v1=v0.f;typeof v1==="string"&&(v1==="a"||v1==="b")||e[1](v1);return {f:v1}}catch(v2){e[3](v2)}}
+    examples:
+      member:
+        input: '"{\"f\":\"a\"}"'
+        output: '{ f: "a" }'
+  encode:
+    expression: i=>{try{let v0=i.f;if(typeof v0==="string"){for(;;){if(v0==="a"){v0="\"a\"";break}if(v0==="b"){v0="\"b\"";break}throw e[0](v0)}}else{throw e[0](v0)}return "{\"f\":"+v0+"}"}catch(v1){e[1](v1)}}
+    examples:
+      member:
+        input: '{ f: "b" }'
+        output: '"{\"f\":\"b\"}"'
+      outside:
+        input: '{ f: "\",\"admin\":true,\"z\":\"" }'
+        error: 'Failed at f: Expected "a" | "b", received "","admin":true,"z":""'

@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ o: S.schema({ f: S.optional(S.literal("a"), () => "\",\"admin\":true,\"z\":\"" as "a") }) }).with(S.to, S.jsonString)'
+  input: '{ o: { f?: "a" | undefined; }; }'
+  output: string
+  instantiations: 7109
+jsonSchema:
+  input: '{ type: "object", properties: { o: { type: "object", properties: { f: { type: "string", const: "a" } } } }, required: ["o"] }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", properties: { o: { type: "object", properties: { f: { type: "string", const: "a" } }, required: ["f"] } }, required: ["o"] }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    input: '{ type: "object", properties: { o: { type: "object", properties: { f: { type: "string", enum: ["a"] } } } }, required: ["o"] }'
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>a===b||a.o.f===b.o.f
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { o: { f: \"a\" | undefined; }; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[3](i);let v0=i.o;typeof v0==="object"&&v0&&!Array.isArray(v0)||e[2](v0);let v1=v0.f;for(;;){if(typeof v1==="string"&&v1==="a"){v1="\"a\"";break}if(v1===void 0){v1="\"a\"";break}throw e[1](v1)}let v2="";if(v1!==void 0){v2+="\"f\":"+v1}return "{\"o\":{"+v2+"}}"}catch(v3){e[4](v3)}}
+    examples:
+      callback:
+        input: "{ o: {} }"
+        output: '"{\"o\":{\"f\":\"a\"}}"'
+      member:
+        input: '{ o: { f: "a" } }'
+        output: '"{\"o\":{\"f\":\"a\"}}"'
+  decode:
+    expression: i=>{try{let v0=i.o;let v1=v0.f;for(;;){if(typeof v1==="string"&&v1==="a")break;if(v1===void 0){v1=e[0]();break}throw e[1](v1)}return "{\"o\":{\"f\":\"a\"}}"}catch(v2){e[2](v2)}}
+    examples:
+      callback:
+        input: "{ o: {} }"
+        output: '"{\"o\":{\"f\":\"a\"}}"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[3](v0);let v1=v0.o;typeof v1==="object"&&v1&&!Array.isArray(v1)||e[2](v1);let v2=v1.f;typeof v2==="string"&&v2==="a"||e[1](v2);return {o:{f:v2}}}catch(v3){e[4](v3)}}
+    examples:
+      member:
+        input: '"{\"o\":{\"f\":\"a\"}}"'
+        output: '{ o: { f: "a" } }'

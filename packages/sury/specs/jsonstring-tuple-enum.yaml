@@ -37,7 +37,7 @@ operations:
         input: '["c", 1]'
         error: 'Failed at [0]: Expected "a" | "b", received "c"'
   decode:
-    expression: i=>{try{let v0=i[1];return "[\""+i[0]+"\","+(Number.isFinite(v0)?v0:e[0](v0))+"]"}catch(v1){e[1](v1)}}
+    expression: i=>{try{let v0=i[0],v1=i[1];if(typeof v0==="string"){for(;;){if(v0==="a"){v0="\"a\"";break}if(v0==="b"){v0="\"b\"";break}throw e[0](v0)}}else{throw e[0](v0)}return "["+v0+","+(Number.isFinite(v1)?v1:e[1](v1))+"]"}catch(v2){e[2](v2)}}
     examples:
       b:
         input: '["b", 2]'

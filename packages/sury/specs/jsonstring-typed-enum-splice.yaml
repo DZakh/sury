@@ -22,7 +22,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[9](i);let v0=i.plain,v1=i.quoted,v2=i.three,v3=i.nested,v5=i.items,v10=i.opt;typeof v0==="string"&&(v0==="a"||v0==="b")||e[0](v0);if(typeof v1==="string"){for(;;){if(v1==="a\"q"){v1="\"a\\\"q\"";break}if(v1==="b"){v1="\"b\"";break}throw e[1](v1)}}else{throw e[1](v1)}typeof v2==="string"&&(v2==="a"||v2==="b"||v2==="c")||e[2](v2);typeof v3==="object"&&v3&&!Array.isArray(v3)||e[4](v3);let v4=v3.f;typeof v4==="string"&&(v4==="a"||v4==="b")||e[3](v4);Array.isArray(v5)||e[7](v5);let v7="";for(let v6=0;v6<v5.length;++v6){let v8=v5[v6];typeof v8==="object"&&v8&&!Array.isArray(v8)||e[6](v8,["items",v6]);let v9=v8.f;typeof v9==="string"&&(v9==="a"||v9==="b")||e[5](v9,["items",v6,"f"]);v7+=(v6?",":"")+"{\"f\":\""+v9+"\"}"}(typeof v10==="string"&&(v10==="a"||v10==="b")||v10===void 0)||e[8](v10);let v11="{\"plain\":\""+v0+"\",\"quoted\":"+v1+",\"three\":\""+v2+"\",\"nested\":{\"f\":\""+v4+"\"},\"items\":["+v7+"]";if(v10!==void 0){v11+=",\"opt\":\""+v10+"\""}return v11+"}"}catch(v12){e[10](v12)}}
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[10](i);let v0=i.plain,v1=i.quoted,v2=i.three,v3=i.nested,v5=i.items,v10=i.opt;typeof v0==="string"&&(v0==="a"||v0==="b")||e[0](v0);if(typeof v1==="string"){for(;;){if(v1==="a\"q"){v1="\"a\\\"q\"";break}if(v1==="b"){v1="\"b\"";break}throw e[1](v1)}}else{throw e[1](v1)}typeof v2==="string"&&(v2==="a"||v2==="b"||v2==="c")||e[2](v2);typeof v3==="object"&&v3&&!Array.isArray(v3)||e[4](v3);let v4=v3.f;typeof v4==="string"&&(v4==="a"||v4==="b")||e[3](v4);Array.isArray(v5)||e[8](v5);let v7="";for(let v6=0;v6<v5.length;++v6){let v8=v5[v6];typeof v8==="object"&&v8&&!Array.isArray(v8)||e[7](v8,["items",v6]);let v9=v8.f;typeof v9==="string"&&(v9==="a"||v9==="b")||e[5](v9,["items",v6,"f"]);if(typeof v9==="string"){for(;;){if(v9==="a"){v9="\"a\"";break}if(v9==="b"){v9="\"b\"";break}throw e[6](v9,void 0,["items",v6,"f"])}}else{throw e[6](v9,void 0,["items",v6,"f"])}v7+=(v6?",":"")+"{\"f\":"+v9+"}"}(typeof v10==="string"&&(v10==="a"||v10==="b")||v10===void 0)||e[9](v10);let v11="{\"plain\":\""+v0+"\",\"quoted\":"+v1+",\"three\":\""+v2+"\",\"nested\":{\"f\":\""+v4+"\"},\"items\":["+v7+"]";if(v10!==void 0){v11+=",\"opt\":\""+v10+"\""}return v11+"}"}catch(v12){e[11](v12)}}
     examples:
       in-contract:
         input: '{ plain: "a", quoted: "a\"q", three: "c", nested: { f: "b" }, items: [{ f: "a" }], opt: "b" }'
@@ -49,7 +49,7 @@ operations:
         input: '{ plain: "a", quoted: "a\"q", three: "c", nested: { f: "b" }, items: [{ f: "a" }], opt: "x\"y" }'
         error: 'Failed at opt: Expected "a" | "b" | undefined, received "x"y"'
   decode:
-    expression: i=>{try{let v0=i.nested,v1=i.items,v4=i.quoted,v8=i.opt;if(typeof v4==="string"){for(;;){if(v4==="a\"q"){v4="\"a\\\"q\"";break}if(v4==="b"){v4="\"b\"";break}throw e[0](v4)}}else{throw e[0](v4)}let v6="";for(let v5=0;v5<v1.length;++v5){let v7=v1[v5];v6+=(v5?",":"")+"{\"f\":\""+v7.f+"\"}"}let v9="{\"plain\":\""+i.plain+"\",\"quoted\":"+v4+",\"three\":\""+i.three+"\",\"nested\":{\"f\":\""+v0.f+"\"},\"items\":["+v6+"]";if(v8!==void 0){v9+=",\"opt\":\""+v8+"\""}return v9+"}"}catch(v10){e[1](v10)}}
+    expression: i=>{try{let v0=i.nested,v1=i.items,v4=i.plain,v5=i.quoted,v6=i.three,v12=i.opt;if(typeof v4==="string"){for(;;){if(v4==="a"){v4="\"a\"";break}if(v4==="b"){v4="\"b\"";break}throw e[0](v4)}}else{throw e[0](v4)}if(typeof v5==="string"){for(;;){if(v5==="a\"q"){v5="\"a\\\"q\"";break}if(v5==="b"){v5="\"b\"";break}throw e[1](v5)}}else{throw e[1](v5)}if(typeof v6==="string"){for(;;){if(v6==="a"){v6="\"a\"";break}if(v6==="b"){v6="\"b\"";break}if(v6==="c"){v6="\"c\"";break}throw e[2](v6)}}else{throw e[2](v6)}let v7=v0.f;if(typeof v7==="string"){for(;;){if(v7==="a"){v7="\"a\"";break}if(v7==="b"){v7="\"b\"";break}throw e[3](v7)}}else{throw e[3](v7)}let v9="";for(let v8=0;v8<v1.length;++v8){let v10=v1[v8];let v11=v10.f;if(typeof v11==="string"){for(;;){if(v11==="a"){v11="\"a\"";break}if(v11==="b"){v11="\"b\"";break}throw e[4](v11,void 0,["items",v8,"f"])}}else{throw e[4](v11,void 0,["items",v8,"f"])}v9+=(v8?",":"")+"{\"f\":"+v11+"}"}for(;;){if(typeof v12==="string"){for(;;){if(v12==="a"){v12="\"a\"";break}if(v12==="b"){v12="\"b\"";break}throw e[5](v12)}break}if(v12===void 0)break;throw e[5](v12)}let v13="{\"plain\":"+v4+",\"quoted\":"+v5+",\"three\":"+v6+",\"nested\":{\"f\":"+v7+"},\"items\":["+v9+"]";if(v12!==void 0){v13+=",\"opt\":"+v12}return v13+"}"}catch(v14){e[6](v14)}}
     examples:
       in-contract:
         input: '{ plain: "a", quoted: "a\"q", three: "c", nested: { f: "b" }, items: [{ f: "a" }], opt: "b" }'
@@ -59,22 +59,22 @@ operations:
         output: '"{\"plain\":\"a\",\"quoted\":\"a\\\"q\",\"three\":\"c\",\"nested\":{\"f\":\"b\"},\"items\":[{\"f\":\"a\"}]}"'
       off-contract-plain:
         input: '{ plain: "x\"y", quoted: "a\"q", three: "c", nested: { f: "b" }, items: [{ f: "a" }], opt: "b" }'
-        output: '"{\"plain\":\"x\"y\",\"quoted\":\"a\\\"q\",\"three\":\"c\",\"nested\":{\"f\":\"b\"},\"items\":[{\"f\":\"a\"}],\"opt\":\"b\"}"'
+        error: 'Failed at plain: Expected "a" | "b", received "x"y"'
       off-contract-quoted:
         input: '{ plain: "a", quoted: "x\"y", three: "c", nested: { f: "b" }, items: [{ f: "a" }], opt: "b" }'
         error: 'Failed at quoted: Expected "a"q" | "b", received "x"y"'
       off-contract-three:
         input: '{ plain: "a", quoted: "a\"q", three: "x\"y", nested: { f: "b" }, items: [{ f: "a" }], opt: "b" }'
-        output: '"{\"plain\":\"a\",\"quoted\":\"a\\\"q\",\"three\":\"x\"y\",\"nested\":{\"f\":\"b\"},\"items\":[{\"f\":\"a\"}],\"opt\":\"b\"}"'
+        error: 'Failed at three: Expected "a" | "b" | "c", received "x"y"'
       off-contract-nested:
         input: '{ plain: "a", quoted: "a\"q", three: "c", nested: { f: "x\"y" }, items: [{ f: "a" }], opt: "b" }'
-        output: '"{\"plain\":\"a\",\"quoted\":\"a\\\"q\",\"three\":\"c\",\"nested\":{\"f\":\"x\"y\"},\"items\":[{\"f\":\"a\"}],\"opt\":\"b\"}"'
+        error: 'Failed at nested.f: Expected "a" | "b", received "x"y"'
       off-contract-item:
         input: '{ plain: "a", quoted: "a\"q", three: "c", nested: { f: "b" }, items: [{ f: "x\"y" }], opt: "b" }'
-        output: '"{\"plain\":\"a\",\"quoted\":\"a\\\"q\",\"three\":\"c\",\"nested\":{\"f\":\"b\"},\"items\":[{\"f\":\"x\"y\"}],\"opt\":\"b\"}"'
+        error: 'Failed at items[0].f: Expected "a" | "b", received "x"y"'
       off-contract-opt:
         input: '{ plain: "a", quoted: "a\"q", three: "c", nested: { f: "b" }, items: [{ f: "a" }], opt: "x\"y" }'
-        output: '"{\"plain\":\"a\",\"quoted\":\"a\\\"q\",\"three\":\"c\",\"nested\":{\"f\":\"b\"},\"items\":[{\"f\":\"a\"}],\"opt\":\"x\"y\"}"'
+        error: 'Failed at opt: Expected "a" | "b" | undefined, received "x"y"'
   encode:
     expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[10](v0);let v1=v0.plain,v2=v0.quoted,v3=v0.three,v4=v0.nested,v6=v0.items,v11=v0.opt;typeof v1==="string"&&(v1==="a"||v1==="b")||e[1](v1);typeof v2==="string"&&(v2==="a\"q"||v2==="b")||e[2](v2);typeof v3==="string"&&(v3==="a"||v3==="b"||v3==="c")||e[3](v3);typeof v4==="object"&&v4&&!Array.isArray(v4)||e[5](v4);let v5=v4.f;typeof v5==="string"&&(v5==="a"||v5==="b")||e[4](v5);Array.isArray(v6)||e[8](v6);let v10=new Array(v6.length);for(let v7=0;v7<v6.length;++v7){let v8=v6[v7];typeof v8==="object"&&v8&&!Array.isArray(v8)||e[7](v8,["items",v7]);let v9=v8.f;typeof v9==="string"&&(v9==="a"||v9==="b")||e[6](v9,["items",v7,"f"]);v10[v7]={f:v9}}if(v11!==void 0){typeof v11==="string"&&(v11==="a"||v11==="b")||e[9](v11);}return {plain:v1,quoted:v2,three:v3,nested:{f:v5},items:v10,opt:v11}}catch(v12){e[11](v12)}}
     examples:

@@ -699,20 +699,19 @@ export const jsonString = /* @__PURE__ */ (() => {
   // variant is fine where the piece is guarded (an object field) and not
   // where it must become null. Fixed fields only: in a dynamic loop the
   // two quote concats per item cost more than the dispatch's constants.
+  // A default arm (262144) is left out: a callback's value is never compared
+  // to the literals.
   const isBareEnum = (variants: Internal[], guarded: boolean): boolean =>
     variants.every((variant) => {
       const variantOutput = getOutputSchema(variant);
       const c = variantOutput.const;
       return c === U
         ? guarded && variantOutput.type === undefinedTag
-        : typeof c === stringTag && JSON.stringify(c) === `"${c}"`;
+        : !(variantOutput.flags & 262144) && typeof c === stringTag && JSON.stringify(c) === `"${c}"`;
     });
-  // Sound without a check of its own: the arms spell the value out, so the
-  // declared type is already the set of escape-free strings and a value
-  // outside it is a type error the caller made. The escape-free claims that
-  // DO carry a check are the ones whose type is wider than the contract - a
-  // format's pattern (any `string` would splice), a number's `Number.isFinite`
-  // (`number` admits Infinity).
+  // Every spliced string was compared in this operation: the fused raw field
+  // validates the enum before the splice. A typed one is trusted, so it takes
+  // the dispatch, which compares the literals and writes each one's text.
   const bareString = copySchema(string);
   bareString.flags = bareString.flags | 32;
 
@@ -793,7 +792,7 @@ export const jsonString = /* @__PURE__ */ (() => {
         return guardedJsonPiece(validated());
       }
       const optional = !isArr && !!cur.has![undefinedTag];
-      if (!loop && isBareEnum(variants, optional)) {
+      if (!loop && declared !== U && isBareEnum(variants, optional)) {
         const v = validated();
         const guard = optional ? v.v() : U;
         return { p: parse(B_refine(v, bareString, U, jsonPiece)), g: guard };

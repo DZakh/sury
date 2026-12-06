@@ -23,7 +23,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{Array.isArray(i)||e[5](i);let v4=new Array(i.length);for(let v0=0;v0<i.length;++v0){let v1=i[v0];typeof v1==="object"&&v1&&!Array.isArray(v1)||e[3](v1,[v0]);let v2=v1.f;typeof v2==="string"&&(v2==="a"||v2==="b")||e[0](v2,[v0,"f"]);let v3={f:v2};e[1](v3,[v0])||e[2](v3,[v0]);v4[v0]=v3}v4.length>0||e[4](v4);let v6="";for(let v5=0;v5<v4.length;++v5){let v7=v4[v5];v6+=(v5?",":"")+"{\"f\":\""+v7.f+"\"}"}return "["+v6+"]"}catch(v8){e[6](v8)}}
+    expression: i=>{try{Array.isArray(i)||e[6](i);let v4=new Array(i.length);for(let v0=0;v0<i.length;++v0){let v1=i[v0];typeof v1==="object"&&v1&&!Array.isArray(v1)||e[3](v1,[v0]);let v2=v1.f;typeof v2==="string"&&(v2==="a"||v2==="b")||e[0](v2,[v0,"f"]);let v3={f:v2};e[1](v3,[v0])||e[2](v3,[v0]);v4[v0]=v3}v4.length>0||e[5](v4);let v6="";for(let v5=0;v5<v4.length;++v5){let v7=v4[v5];let v8=v7.f;if(typeof v8==="string"){for(;;){if(v8==="a"){v8="\"a\"";break}if(v8==="b"){v8="\"b\"";break}throw e[4](v8,void 0,[v5,"f"])}}else{throw e[4](v8,void 0,[v5,"f"])}v6+=(v5?",":"")+"{\"f\":"+v8+"}"}return "["+v6+"]"}catch(v9){e[7](v9)}}
     examples:
       in-contract:
         input: '[{ f: "a" }]'
@@ -35,14 +35,14 @@ operations:
         input: "[]"
         error: 'Expected { f: "a" | "b"; }[].length >= 1, received []'
   decode:
-    expression: i=>{try{i.length>0||e[2](i);let v1="";for(let v0=0;v0<i.length;++v0){let v2=i[v0];e[0](v2,[v0])||e[1](v2,[v0]);v1+=(v0?",":"")+"{\"f\":\""+v2.f+"\"}"}return "["+v1+"]"}catch(v3){e[3](v3)}}
+    expression: i=>{try{i.length>0||e[3](i);let v1="";for(let v0=0;v0<i.length;++v0){let v2=i[v0];let v3=v2.f;e[0](v2,[v0])||e[2](v2,[v0]);if(typeof v3==="string"){for(;;){if(v3==="a"){v3="\"a\"";break}if(v3==="b"){v3="\"b\"";break}throw e[1](v3,void 0,[v0,"f"])}}else{throw e[1](v3,void 0,[v0,"f"])}v1+=(v0?",":"")+"{\"f\":"+v3+"}"}return "["+v1+"]"}catch(v4){e[4](v4)}}
     examples:
       in-contract:
         input: '[{ f: "a" }]'
         output: '"[{\"f\":\"a\"}]"'
       off-contract:
         input: '[{ f: "x\"y" }]'
-        output: '"[{\"f\":\"x\"y\"}]"'
+        error: 'Failed at [0].f: Expected "a" | "b", received "x"y"'
       empty:
         input: "[]"
         error: 'Expected { f: "a" | "b"; }[].length >= 1, received []'

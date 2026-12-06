@@ -40,7 +40,7 @@ operations:
           - 'Failed at f: Expected "a" | "b", received "c"'
           - Unrecognized key "x"
   decode:
-    expression: i=>{try{let v0=i.n;return "{\"f\":\""+i.f+"\",\"n\":"+(Number.isFinite(v0)?v0:e[0](v0))+"}"}catch(v1){e[1](v1)}}
+    expression: i=>{try{let v0=i.f,v1=i.n;if(typeof v0==="string"){for(;;){if(v0==="a"){v0="\"a\"";break}if(v0==="b"){v0="\"b\"";break}throw e[0](v0)}}else{throw e[0](v0)}return "{\"f\":"+v0+",\"n\":"+(Number.isFinite(v1)?v1:e[1](v1))+"}"}catch(v2){e[2](v2)}}
     examples:
       valid:
         input: '{ f: "b", n: 2 }'

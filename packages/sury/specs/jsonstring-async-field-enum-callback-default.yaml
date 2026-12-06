@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ f: S.optional(S.union(["a", "b"]), () => "\",\"admin\":true,\"z\":\"" as "a"), g: S.string.with(S.to, S.string, { decode: { async: async (x) => x }, encode: "auto" }) }).with(S.to, S.jsonString)'
+  input: '{ g: string; f?: "a" | "b" | undefined; }'
+  output: string
+  instantiations: 6892
+jsonSchema:
+  input: '{ type: "object", properties: { f: { enum: ["a", "b"] }, g: { type: "string" } }, required: ["g"] }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", properties: { f: { enum: ["a", "b"] }, g: { type: "string" } }, required: ["f", "g"] }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>a===b||a.f===b.f&&a.g===b.g
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { f: \"a\" | \"b\" | undefined; g: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    isAsync: true
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[9](i);let v0=i.f,v2=i.g;for(;;){if(typeof v0==="string"&&(v0==="a"||v0==="b"))break;if(v0===void 0){v0=e[0]();break}throw e[1](v0)}typeof v2==="string"||e[6](v2);let v1;try{v1=e[4](e[2](v2),v1=>{typeof v1==="string"||e[5](v1);return v1},e[3])}catch(x){e[3](x)}return Promise.all([v1]).then(([v1])=>{if(typeof v0==="string"){for(;;){if(v0==="a"){v0="\"a\"";break}if(v0==="b"){v0="\"b\"";break}throw e[7](v0)}}else{throw e[7](v0)}return "{\"f\":"+v0+",\"g\":"+e[8](v1)+"}"}).catch(e[10])}catch(v3){return e[11](v3)}}
+    examples:
+      callback:
+        input: '{ g: "x" }'
+        error: 'Failed at f: Expected "a" | "b", received "","admin":true,"z":""'
+      member:
+        input: '{ f: "a", g: "x" }'
+        output: '"{\"f\":\"a\",\"g\":\"x\"}"'
+  decode:
+    isAsync: true
+    expression: i=>{try{let v0=i.f;for(;;){if(typeof v0==="string"&&(v0==="a"||v0==="b"))break;if(v0===void 0){v0=e[0]();break}throw e[1](v0)}let v1;try{v1=e[4](e[2](i.g),v1=>{typeof v1==="string"||e[5](v1);return v1},e[3])}catch(x){e[3](x)}return Promise.all([v1]).then(([v1])=>{if(typeof v0==="string"){for(;;){if(v0==="a"){v0="\"a\"";break}if(v0==="b"){v0="\"b\"";break}throw e[6](v0)}}else{throw e[6](v0)}return "{\"f\":"+v0+",\"g\":"+e[7](v1)+"}"}).catch(e[8])}catch(v2){return e[9](v2)}}
+    examples:
+      callback:
+        input: '{ g: "x" }'
+        error: 'Failed at f: Expected "a" | "b", received "","admin":true,"z":""'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[3](v0);let v1=v0.f,v2=v0.g;typeof v1==="string"&&(v1==="a"||v1==="b")||e[1](v1);typeof v2==="string"||e[2](v2);return {f:v1,g:v0.g}}catch(v3){e[4](v3)}}
+    examples:
+      member:
+        input: '"{\"f\":\"a\",\"g\":\"x\"}"'
+        output: '{ f: "a", g: "x" }'
