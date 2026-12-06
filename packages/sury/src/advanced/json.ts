@@ -927,6 +927,9 @@ export const jsonString = /* @__PURE__ */ (() => {
         const keyEmbed = isArr ? "" : B_embedJsonStr(input);
         const itemInput = B_dynamicScope(input, iterVar);
         itemInput.e = itemInput.s;
+        // Unfused (neither 512 nor 1024), the container's decoder already ran
+        // what the item owes: the loop only renders it.
+        if (!(schema.flags & 1536)) itemInput.io = true;
         let itemAsync = false;
         const itemCode = B_sink(input.g, () => {
           // A fused container (see `fuse` in initJsonString and base.ts) emitted
