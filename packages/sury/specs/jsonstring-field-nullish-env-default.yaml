@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ f: S.nullish(S.env.with(S.to, S.nullable(S.string, "d"))) }).with(S.to, S.jsonString)'
+  input: "{ f?: string | null | undefined; }"
+  output: string
+  instantiations: 6428
+jsonSchema:
+  input: '{ type: "object", properties: { f: { anyOf: [{ type: "string" }, { type: "null" }] } } }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", properties: { f: { anyOf: [{ anyOf: [{ type: "string" }, { type: "null" }] }, { type: "null" }] } } }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    input: '{ type: "object", properties: { f: { type: "string", nullable: true } } }'
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>a===b||a.f===b.f
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { f: env | null | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[3](i);let v0=i.f;for(;;){if(v0===void 0)break;if((typeof v0==="string"||v0===void 0)){if(!v0){v0="d";}for(;;){if(typeof v0==="string"){v0=e[0](v0);break}if(v0===null){v0=e[0]("d");break}throw e[1](v0)}break}if(v0===null){v0="null";break}throw e[2](v0)}let v1="";if(v0!==void 0){v1+="\"f\":"+v0}return "{"+v1+"}"}catch(v2){e[4](v2)}}
+    examples:
+      text:
+        input: '{ f: "x" }'
+        output: '"{\"f\":\"x\"}"'
+  decode:
+    expression: i=>{try{let v0=i.f;for(;;){if(v0===void 0)break;if((typeof v0==="string"||v0===void 0)){if(!v0){v0="d";}break}if(v0===null)break;throw e[0](v0)}let v1;for(;;){if(v0===void 0)break;l2:{for(;;){if(typeof v0==="string"){v0=e[1](v0);break}if(v0===null){v0=e[1]("d");break}v1=[v1,e[2](v0)];break l2}break}if(v0===null){v0="null";break}throw e[3](v0,v1)}let v3="";if(v0!==void 0){v3+="\"f\":"+v0}return "{"+v3+"}"}catch(v4){e[4](v4)}}
+    examples:
+      # FIXME: known bug jsonstring-nullish-env-default-takes-null. The value
+      # is null, and the document is rendered from the union's output, where
+      # `null` meets the `S.env` member's `S.nullable(S.string, "d")` again and
+      # takes its default. Decode, parseAsResult and async parse write "d";
+      # parseOrThrow, which renders the field as it reads it, writes null, so
+      # parse has no example of it.
+      "null":
+        input: "{ f: null }"
+        output: '"{\"f\":\"d\"}"'
+      text:
+        input: '{ f: "x" }'
+        output: '"{\"f\":\"x\"}"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[2](v0);let v1=v0.f;if(v1!==void 0){(v1===null||typeof v1==="string")||e[1](v1);}return {f:v1}}catch(v2){e[3](v2)}}
+    examples:
+      text:
+        input: '"{\"f\":\"x\"}"'
+        output: '{ f: "x" }'

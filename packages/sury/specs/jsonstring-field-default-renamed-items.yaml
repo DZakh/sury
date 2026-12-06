@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ f: S.optional(S.array(S.object((s) => ({ TAG: "R", _0: s.field("a", S.string) }))), [{ TAG: "R", _0: "x" }]) }).with(S.to, S.jsonString)'
+  input: "{ f?: Record<string, unknown>[] | undefined; }"
+  output: string
+  instantiations: 6496
+jsonSchema:
+  input: '{ type: "object", properties: { f: { default: [{ a: "x" }], items: { type: "object", properties: { a: { type: "string" } }, required: ["a"] }, type: "array" } } }'
+  fromInputType: "{ f?: { a: string; }[] | undefined; }"
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", properties: { f: { items: { type: "object", properties: { TAG: { type: "string", const: "R" }, _0: { type: "string" } }, required: ["TAG", "_0"] }, type: "array" } }, required: ["f"] }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>a===b||(a.f===void 0?b.f===void 0:b.f!==void 0&&e[0](a.f,b.f))
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { f: { a: string; }[] | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    # FIXME: known bug jsonstring-default-renamed-field. The default is an
+    # Output value, rendered as if it were the Input: past `v0===void 0` the
+    # item is read by its Input key, `v8.a`, so parseOrThrow({}) writes `_0`
+    # as null where the field holds "x". Only the throwing parse fuses the
+    # field into the document, and an example is checked against every parse
+    # (parseAsResult and the async ones answer "x"), so the code records it.
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[5](i);let v0=i.f;for(;;){if(Array.isArray(v0)){let v2="";for(let v1=0;v1<v0.length;++v1){let v3=v0[v1];typeof v3==="object"&&v3&&!Array.isArray(v3)||e[2](v3,["f",v1]);let v4=v3.a;typeof v4==="string"||e[0](v4,["f",v1,"a"]);v2+=(v1?",":"")+"{\"TAG\":\"R\",\"_0\":"+e[1](v4)+"}"}v0="["+v2+"]";break}if(v0===void 0){let v5=e[3];let v7="";for(let v6=0;v6<v5.length;++v6){let v8=v5[v6];v7+=(v6?",":"")+"{\"TAG\":\"R\",\"_0\":"+e[1](v8.a)+"}"}v0="["+v7+"]";break}throw e[4](v0)}let v9="";if(v0!==void 0){v9+="\"f\":"+v0}return "{"+v9+"}"}catch(v10){e[6](v10)}}
+    examples:
+      given:
+        input: '{ f: [{ a: "y" }] }'
+        output: '"{\"f\":[{\"TAG\":\"R\",\"_0\":\"y\"}]}"'
+  decode:
+    expression: i=>{try{let v0=i.f;for(;;){if(Array.isArray(v0)){let v3=new Array(v0.length);for(let v1=0;v1<v0.length;++v1){let v2=v0[v1];v3[v1]={TAG:"R",_0:v2.a}}v0=v3;break}if(v0===void 0){v0=e[0];break}throw e[1](v0)}let v5="";for(let v4=0;v4<v0.length;++v4){let v6=v0[v4];v5+=(v4?",":"")+"{\"TAG\":\"R\",\"_0\":"+e[2](v6._0)+"}"}return "{\"f\":["+v5+"]}"}catch(v7){e[3](v7)}}
+    examples:
+      given:
+        input: '{ f: [{ a: "y" }] }'
+        output: '"{\"f\":[{\"TAG\":\"R\",\"_0\":\"y\"}]}"'
+      default:
+        input: "{}"
+        output: '"{\"f\":[{\"TAG\":\"R\",\"_0\":\"x\"}]}"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[5](v0);let v1=v0.f;if(Array.isArray(v1)){let v6=new Array(v1.length);for(let v2=0;v2<v1.length;++v2){let v3=v1[v2];typeof v3==="object"&&v3&&!Array.isArray(v3)||e[3](v3,["f",v2]);let v4=v3.TAG,v5=v3._0;v4==="R"||e[1](v4,["f",v2,"TAG"]);typeof v5==="string"||e[2](v5,["f",v2,"_0"]);v6[v2]={a:v5}}v1=v6;}else{throw e[4](v1)}return {f:v1}}catch(v7){e[6](v7)}}
+    examples:
+      text:
+        input: '"{\"f\":[{\"TAG\":\"R\",\"_0\":\"y\"}]}"'
+        output: '{ f: [{ a: "y" }] }'

@@ -21,6 +21,8 @@
 //           copy holding the union under `S.meta`.
 //   refined a union held in another under `S.refine` answers as its copy
 //           holding the union's members flat, each refined.
+//   jsonText  a JSON string written from a union beside S.string is a
+//           document, and reads back as the value it was written from.
 //
 // One more property belongs to the runner, since every family needs it first:
 //
@@ -57,6 +59,7 @@ import { type Fuzzer, knownFor, staleFor } from "./knownBugs";
 import { type Ctx, type Family, reason } from "./schemaFuzz/context";
 import { eq } from "./schemaFuzz/eq";
 import { issues } from "./schemaFuzz/issues";
+import { jsonText } from "./schemaFuzz/jsonText";
 import { meta } from "./schemaFuzz/meta";
 import { option } from "./schemaFuzz/option";
 import { refined } from "./schemaFuzz/refined";
@@ -65,7 +68,7 @@ import { generateSchema, rngFromSeed, takeRefused } from "./unionFuzz/generate";
 import { NO_SAMPLE, sample } from "./unionFuzz/sample";
 import type { Sury } from "./unionFuzz/types";
 
-const FAMILIES: Record<string, Family> = { eq, codec, issues, option, seam, meta, refined };
+const FAMILIES: Record<string, Family> = { eq, codec, issues, option, seam, meta, refined, jsonText };
 
 const arg = (name: string, fallback: string): number => {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));

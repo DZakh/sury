@@ -24,7 +24,7 @@ import {
   some,
 } from "./unionFuzz/shape";
 
-export type Fuzzer = "eq" | "codec" | "union" | "narrowing" | "issues" | "seam" | "option" | "meta" | "refined";
+export type Fuzzer = "eq" | "codec" | "union" | "narrowing" | "issues" | "seam" | "option" | "meta" | "refined" | "jsonText";
 
 export type Finding = {
   fuzzer: Fuzzer;
@@ -55,13 +55,13 @@ const intoJsonString = (shape: Shape): boolean =>
 const describedHolds = (shape: Shape): Shape[] =>
   ["union", "optional", "nullable", "nullish"].includes(shape.name) ? shape.args.flatMap(describedHolds) : [shape];
 
-// An array of a union holding a refined member, linked into a JSON string
-// (schemaFuzz/refined.ts `composed`: the target is `with(to)`'s second argument).
+// An array of a union linked into a JSON string (schemaFuzz/refined.ts
+// `composed`: the target is `with(to)`'s second argument). Every member the
+// refined family draws is refined.
 const refinedItemsIntoJsonString = (shape: Shape): boolean => {
   const items = shape.name === "with" && shape.raw === "to" && shape.args[1]?.name === "jsonString" ? shape.args[0] : undefined;
   const array = items?.name === "with" ? items.args[0] : items;
-  const union = array?.name === "array" ? array.args[0] : undefined;
-  return union?.name === "union" && union.args.some((member) => some(member, (n) => n.name === "with" && n.raw === "refine"));
+  return array?.name === "array" && array.args[0]?.name === "union";
 };
 
 export const KNOWN_BUGS: Known[] = [
@@ -386,6 +386,44 @@ export const KNOWN_BUGS: Known[] = [
       ["calls:from", "type:from", "calls:list", "type:list"].includes(f.property) &&
       f.detail.includes(" encodeOrThrow ") &&
       !f.detail.includes(" twice by flat member "),
+  },
+  {
+    id: "jsonstring-env-member-reads-json",
+    kind: "limitation",
+    summary:
+      "An `S.env` value linked into a JSON string is a representation: its text is read as the JSON it " +
+      "holds, checked as JSON, and written in as that value (CONTENT_CODEC_SPEC.md, \"An entry source\"). A " +
+      "union's `S.env` member takes any string ahead of `S.string`, so the document holds what the text " +
+      "spells rather than the text, and the family reading back a string cannot tell that from a bug.",
+    fuzzers: ["jsonText"],
+    matches: (f) => f.fuzzer === "jsonText" && f.property.startsWith("value:") && some(f.shape, (node) => node.name === "env"),
+  },
+  {
+    id: "jsonstring-nullish-env-default-takes-null",
+    kind: "bug",
+    summary:
+      "Rendered into a JSON string, a `null` the value holds meets an `S.env` member's " +
+      "`S.nullable(S.string, \"d\")` link again and takes its default: " +
+      "`S.nullish(S.env.with(S.to, S.nullable(S.string, \"d\")))` writes \"d\" for null on decode, " +
+      "parseAsResult and async parse, where the same operation without the JSON string keeps null.",
+    spec: "jsonstring-field-nullish-env-default",
+    fuzzers: ["jsonText"],
+    matches: (f) => f.fuzzer === "jsonText" && f.property.startsWith("value:") && some(f.shape, (node) => node.name === "envTo"),
+  },
+  {
+    id: "jsonstring-default-renamed-field",
+    kind: "bug",
+    summary:
+      "A field fused into a JSON string renders its default, an Output value, as if it were the Input: an " +
+      "object inside it whose field is renamed is read by the Input key, which the default does not have, so " +
+      "`S.optional(S.array(S.object((s) => ({ _0: s.field(\"a\", S.string) }))), [{ _0: \"x\" }])` writes " +
+      "`_0` as null on parseOrThrow. Decode, parseAsResult and async parse write \"x\".",
+    spec: "jsonstring-field-default-renamed-items",
+    fuzzers: ["jsonText"],
+    matches: (f) =>
+      f.fuzzer === "jsonText" &&
+      f.property.startsWith("value:") &&
+      some(f.shape, (node) => node.args.some((arg) => arg.name === "#value") && some(node, (held) => held.name === "renamed")),
   },
 ];
 
