@@ -28,6 +28,12 @@
 //          holding the union is held to it too, item by item, against the
 //          Output type of the union with the peer.
 //
+//   decode a value parse accepts decodes, in the flat copy, to what it parses
+//          to. Not the other way: decode trusts a union's members, their
+//          refinements included, so it may take a value parse refuses.
+//          Reported per composition: `decode:bare`, `decode:from`,
+//          `decode:into`, `decode:list`.
+//
 //   compiles   every build and compile either succeeds or is a Sury
 //          refusal: anything else thrown is invalid generated code.
 //
@@ -310,6 +316,13 @@ const checkTurn = (ctx: Ctx, at: number): void => {
           shape,
         );
         break;
+      }
+      if (op === "decodeOrThrow") {
+        const parsed = settle(side!, value);
+        if (!agree(parsed, x)) {
+          report(`decode:${key}`, `${id} decoded ${show(value)} as ${x.show}, parsed it as ${parsed.show}`, shape);
+          break;
+        }
       }
     }
   }

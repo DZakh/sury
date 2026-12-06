@@ -38,11 +38,12 @@ operations:
       text:
         input: '["x"]'
         output: '"[\"x\"]"'
-      # FIXME: the item union holds `any`, so the aggregate validates it as a
-      # whole document and never calls the member's refinement: decode writes
-      # 1 where parse refuses it. With S.number in place of S.any decode
-      # refuses it too. A refined union holding `any` renders the same way, so
-      # the refined fuzz family, which compares the two, no longer sees it.
+      # FIXME: decode writes 1 where parse refuses it. A typed decode trusts a
+      # union's members, refinements included (union.ts `unionIsNoop`), as
+      # S.decodeOrThrow(1, S.union([S.any.with(S.refine, f), S.string])) does,
+      # while docs/js-usage.md says decode runs refinements. With S.number in
+      # place of S.any decode refuses it: the aggregate dispatches per member
+      # and calls it, where a member holding `any` is rendered whole.
       refused:
         input: "[1]"
         output: '"[1]"'
