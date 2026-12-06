@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.string.with(S.to, S.union([S.union([S.string, S.literal("q")]).with(S.refine, (v) => v !== "z"), S.literal("w")]))
+  input: string
+  output: string
+  instantiations: 6300
+jsonSchema:
+  input: '{ type: "string" }'
+  output: '{ anyOf: [{ type: "string" }, { type: "string", const: "w" }] }'
+  openapi-3.0:
+    output: '{ anyOf: [{ type: "string" }, { type: "string", enum: ["w"] }] }'
+isEqual: strictEqual
+compare: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="string"||e[4](i);let v0;for(;;){l1:{try{if(!(e[0](i))){v0=[v0,e[1],i];break l1}break}catch(x){v0=[v0,e[2](x)]}}if(i==="w")break;throw e[3](i,v0)}return i}catch(v2){e[5](v2)}}
+    examples:
+      text:
+        input: '"a"'
+        output: '"a"'
+      refused:
+        input: '"z"'
+        error: |-
+          Expected string | "q" | "w", received "z"
+          - Refinement failed
+      w:
+        input: '"w"'
+        output: '"w"'
+  decode:
+    expression: i=>{try{let v0;for(;;){l1:{try{if(!(e[0](i))){v0=[v0,e[1],i];break l1}break}catch(x){v0=[v0,e[2](x)]}}if(i==="w")break;throw e[3](i,v0)}return i}catch(v2){e[4](v2)}}
+    examples:
+      text:
+        input: '"a"'
+        output: '"a"'
+      refused:
+        input: '"z"'
+        error: |-
+          Expected string | "q" | "w", received "z"
+          - Refinement failed
+      w:
+        input: '"w"'
+        output: '"w"'
+  encode:
+    creationError: 'SuryError: Ambiguous string | "q" | "w" -> string. Should string | "q" be decoded or ignored? Choose with S.to for string | "q" -> string, or S.never -> string | "q"'

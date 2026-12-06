@@ -76,6 +76,7 @@ import {
   type HoistCond,
   operationArgVar,
   B_unionDescribed,
+  B_unionHeld,
   B_unionIsTransparent,
 } from "./builder";
 import { nestedLoc, never_, parse, typeCheckCond } from "./parse";
@@ -1756,14 +1757,15 @@ export const unionDecoder: Builder = (input: Val) => {
   // Two sources are never ambiguous: `unknown`, which may already be any of the
   // variant types (so nothing is coerced either way), and a const the target
   // spells out exactly - that variant takes the value as it is, and no other
-  // variant can produce it. The rule reads a described member as the members
-  // it holds, while the dispatch keeps it whole.
+  // variant can produce it. The rule reads a described or refined member as
+  // the members it holds, as its flat copy would be read, while the dispatch
+  // keeps it whole.
   if (!(sourceTag & 1) && !(flags & 1)) {
     if (input.g.o & 32 && self.to !== U && self.to.flags & 65536) {
       const own = unionOwn(variants, source);
       if (own.length) variants = own;
     }
-    const read = unionDropNullish(variants.flatMap(B_unionDescribed), source, false);
+    const read = unionDropNullish(variants.flatMap((variant) => B_unionHeld(variant, true)), source, false);
     unionCheckPartial(input, source, self, read, false);
     // A const of a kind none of the target's consts are would be replaced by
     // whichever comes first, as well by any other: two of them leave it

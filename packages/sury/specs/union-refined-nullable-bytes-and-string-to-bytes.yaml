@@ -36,11 +36,4 @@ operations:
         output: new Uint8Array([97])
   decode: eq-to-parse
   encode:
-    expression: i=>{try{let v0;for(;;){l1:{try{if(!(e[0](i))){v0=[v0,e[1],i];break l1}break}catch(x){v0=[v0,e[3](x)]}}try{let v2=e[2].decode(i);i=v2;break}catch(x){v0=[v0,e[3](x)]}throw e[4](i,v0)}return i}catch(v3){e[5](v3)}}
-    examples:
-      bytes:
-        input: new Uint8Array([1])
-        output: new Uint8Array([1])
-      refused-bytes:
-        input: new Uint8Array([1, 2])
-        output: '"\u0001\u0002"'
+    creationError: "SuryError: Ambiguous Uint8Array -> Uint8Array | string | null. Should string be decoded or ignored? Choose with S.to for Uint8Array -> string, or S.never -> string"

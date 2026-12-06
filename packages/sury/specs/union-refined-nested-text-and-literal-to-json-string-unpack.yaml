@@ -37,8 +37,19 @@ operations:
             - Expected JSON string, received "a"
   decode: eq-to-parse
   encode:
-    # FIXME: the ambiguity rule reads a refined member whole, so string meets
-    # string | "q" as a conversion. Flat, `S.union([S.string, S.literal("q"),
-    # S.literal("w")])` encodes the text as it is, and plain `S.string` into
-    # this union is refused the same way.
-    creationError: 'SuryError: Ambiguous string -> string | "q" | "w". Should string | "q" be decoded or ignored? Choose with S.to for string -> string | "q", or S.never -> string | "q"'
+    expression: i=>{try{let v0;for(;;){l1:{try{if(!(e[0](i))){v0=[v0,e[1],i];break l1}break}catch(x){v0=[v0,e[2](x)]}}if(i==="w")break;throw e[3](i,v0)}return i}catch(v2){e[4](v2)}}
+    examples:
+      text:
+        input: '"a"'
+        output: '"a"'
+      refused:
+        input: '"z"'
+        error: |-
+          Expected string | "q" | "w", received "z"
+          - Refinement failed
+      q:
+        input: '"q"'
+        output: '"q"'
+      document:
+        input: '"\"q\""'
+        output: '"\"q\""'

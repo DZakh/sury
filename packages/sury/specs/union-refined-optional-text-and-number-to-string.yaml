@@ -5,8 +5,7 @@ ts:
   output: string
   instantiations: 5721
 jsonSchema:
-  input: '{ anyOf: [{ type: "string" }, { type: "number" }] }'
-  fromInputType: string | number
+  input: Expected JSON, received string | undefined
   output: '{ type: "string" }'
 isEqual: strictEqual
 compare:
@@ -35,17 +34,4 @@ operations:
           - Expected string, received undefined
   decode: eq-to-parse
   encode:
-    expression: i=>{try{let v0;for(;;){l1:{try{if(!(e[0](i))){v0=[v0,e[1],i];break l1}break}catch(x){v0=[v0,e[3](x)]}}l3:{let v2=+i;if(!(v2==v2&&(v2||i.trim()))){v0=[v0,e[2],i];break l3}i=v2;break}throw e[4](i,v0)}return i}catch(v4){e[5](v4)}}
-    examples:
-      text:
-        input: '"a"'
-        output: '"a"'
-      refused:
-        input: '"z"'
-        error: |-
-          Expected string | number | undefined, received "z"
-          - Refinement failed
-          - Expected number, received "z"
-      number-text:
-        input: '"1"'
-        output: '"1"'
+    creationError: "SuryError: Ambiguous string -> string | number | undefined. Should number be decoded or ignored? Choose with S.to for string -> number, or S.never -> number"
