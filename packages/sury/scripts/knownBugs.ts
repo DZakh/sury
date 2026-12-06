@@ -353,7 +353,26 @@ export const KNOWN_BUGS: Known[] = [
     matches: (f) =>
       f.fuzzer === "refined" &&
       f.property === "calls:list" &&
+      !f.detail.includes(" twice by flat member ") &&
       describedHolds(f.shape).some((node) => node.name === "any" || node.name === "unknown"),
+  },
+  {
+    id: "jsonstring-union-item-refined-twice",
+    kind: "bug",
+    summary:
+      "A container linked to a JSON string that is not fused (it carries a refinement on parse, its items " +
+      "convert, it collects every failure, or it may be async) runs its decoder over the items, then the " +
+      "aggregate renders them. An item union holding a refined member dispatches again to render it and " +
+      "calls that refinement a second time. Leaving the aggregate's arms unrefined is not sound as it " +
+      "stands: a union decoded from a typed source skips its members' refinements, so there the " +
+      "aggregate's call is the only one.",
+    spec: "jsonstring-refined-array-refined-union-items",
+    fuzzers: ["refined"],
+    matches: (f) =>
+      f.fuzzer === "refined" &&
+      f.property === "calls:list" &&
+      !f.detail.includes(" encodeOrThrow ") &&
+      f.detail.includes(" twice by flat member "),
   },
   {
     id: "reversed-refinement-reads-ahead",
@@ -368,8 +387,9 @@ export const KNOWN_BUGS: Known[] = [
     fuzzers: ["refined"],
     matches: (f) =>
       f.fuzzer === "refined" &&
-      (f.property === "calls:from" || f.property === "type:from") &&
-      f.detail.includes(" encodeOrThrow "),
+      ["calls:from", "type:from", "calls:list", "type:list"].includes(f.property) &&
+      f.detail.includes(" encodeOrThrow ") &&
+      !f.detail.includes(" twice by flat member "),
   },
 ];
 

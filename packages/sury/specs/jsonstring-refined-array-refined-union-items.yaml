@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.array(S.union([S.schema({ a: S.number.with(S.refine, (v) => v !== 7) }), S.number.with(S.refine, (v) => v !== 7)])).with(S.refine, (v) => v.length < 9).with(S.to, S.jsonString)"
+  input: "(number | { a: number; })[]"
+  output: string
+  instantiations: 7979
+jsonSchema:
+  input: '{ items: { anyOf: [{ type: "object", properties: { a: { type: "number" } }, required: ["a"] }, { type: "number" }] }, type: "array" }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { items: { anyOf: [{ type: "object", properties: { a: { type: "number" } }, required: ["a"] }, { type: "number" }] }, type: "array" }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(!!(typeof a[i]==="object"&&a[i]&&!Array.isArray(a[i])?typeof b[i]==="object"&&b[i]&&!Array.isArray(b[i])&&a[i].a===b[i].a:typeof b[i]==="number"&&b[i]==b[i]&&a[i]===b[i])))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare ({ a: number; } | number)[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{Array.isArray(i)||e[13](i);let v3=new Array(i.length);for(let v0=0;v0<i.length;++v0){let v1=i[v0];for(;;){if(typeof v1==="object"&&v1&&!Array.isArray(v1)){let v2=v1.a;typeof v2==="number"&&v2==v2||e[2](v2,[v0,"a"]);e[0](v2,[v0,"a"])||e[1](v2,[v0,"a"]);v1={a:v2};break}if(typeof v1==="number"&&v1==v1){e[3](v1,[v0])||e[4](v1,[v0]);break}throw e[5](v1,void 0,[v0])}v3[v0]=v1}e[6](v3)||e[12](v3);let v5="";for(let v4=0;v4<v3.length;++v4){let v6=v3[v4];for(;;){if(typeof v6==="object"&&v6&&!Array.isArray(v6)){let v7=v6.a;e[7](v7,[v4,"a"])||e[8](v7,[v4,"a"]);v6="{\"a\":"+(Number.isFinite(v7)?v7:e[9](v7,[v4,"a"]))+"}";break}if(typeof v6==="number"&&v6==v6){v6=(Number.isFinite(v6)?""+v6:e[10](v6,[v4]));break}throw e[11](v6,void 0,[v4])}v5+=(v4?",":"")+v6}return "["+v5+"]"}catch(v8){e[14](v8)}}
+    examples:
+      # FIXME: known bug jsonstring-union-item-refined-twice. The expression
+      # calls each member's refinement in the decoder's loop and again in the
+      # aggregate's, so 1 and 2 are each read twice. Decode reads them once.
+      items:
+        input: "[{ a: 1 }, 2]"
+        output: '"[{\"a\":1},2]"'
+      refused-field:
+        input: "[{ a: 7 }]"
+        error: "Failed at [0].a: Refinement failed"
+      refused-item:
+        input: "[7]"
+        error: "Failed at [0]: Refinement failed"
+  decode:
+    expression: i=>{try{e[0](i)||e[8](i);let v1="";for(let v0=0;v0<i.length;++v0){let v2=i[v0];for(;;){if(typeof v2==="object"&&v2&&!Array.isArray(v2)){let v3=v2.a;e[1](v3,[v0,"a"])||e[2](v3,[v0,"a"]);v2="{\"a\":"+(Number.isFinite(v3)?v3:e[3](v3,[v0,"a"]))+"}";break}if(typeof v2==="number"&&v2==v2){e[4](v2,[v0])||e[6](v2,[v0]);v2=(Number.isFinite(v2)?""+v2:e[5](v2,[v0]));break}throw e[7](v2,void 0,[v0])}v1+=(v0?",":"")+v2}return "["+v1+"]"}catch(v4){e[9](v4)}}
+    examples:
+      items:
+        input: "[{ a: 1 }, 2]"
+        output: '"[{\"a\":1},2]"'
+      refused-field:
+        input: "[{ a: 7 }]"
+        error: "Failed at [0].a: Refinement failed"
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}Array.isArray(v0)||e[9](v0);e[7](v0)||e[8](v0);let v4=new Array(v0.length);for(let v1=0;v1<v0.length;++v1){let v2=v0[v1];for(;;){if(typeof v2==="object"&&v2&&!Array.isArray(v2)){let v3=v2.a;typeof v3==="number"&&v3==v3||e[2](v3,[v1,"a"]);e[1](v3,[v1,"a"])||e[3](v3,[v1,"a"]);v2={a:v3};break}if(typeof v2==="number"&&v2==v2){e[4](v2,[v1])||e[5](v2,[v1]);break}throw e[6](v2,void 0,[v1])}v4[v1]=v2}return v4}catch(v5){e[10](v5)}}
+    examples:
+      text:
+        input: '"[{\"a\":1},2]"'
+        output: "[{ a: 1 }, 2]"

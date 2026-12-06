@@ -14,7 +14,9 @@
 //          copy's reads, no more times than there: never a value no member
 //          took, nor what a member made of a value past the member. Reported
 //          per composition: `calls:bare`, `calls:from`, `calls:into`,
-//          `calls:list`.
+//          `calls:list`. Under `list` a flat member that is not a union
+//          itself also reads each item at most once: compared with each other,
+//          two copies that both read it twice agree.
 //
 //   type   the refinement, in either copy, reads only what the drawn union's
 //          Output side accepts: it is written for that type. Encoding trusts
@@ -93,7 +95,6 @@ const widened = (value: unknown): unknown[] =>
 
 type Key = "bare" | "from" | "into" | "list";
 // `held` is either the refined schema, or its members refined one by one.
-// `list` refines the array in `list` compositions.
 const COMPOSITIONS: [
   string,
   (S: S, held: unknown[], peer: unknown, target: unknown, reading: string | undefined, list: (items: unknown[]) => boolean) => unknown,
@@ -167,10 +168,18 @@ const checkTurn = (ctx: Ctx, at: number): void => {
   let offType: string | undefined;
   // The value an encode was handed, which an arm may read as it is.
   let handed: { value: unknown } | undefined;
+  // Under `list`, what each flat member read, and the first read repeated.
+  let byMember = new Set<string>();
+  let twice: string | undefined;
   const reads =
-    (into: () => string[], copy: string) =>
+    (into: () => string[], copy: string, member?: number) =>
     (value: unknown): boolean => {
       into().push(show(value));
+      if (member !== undefined && twice === undefined) {
+        const read = `${member} ${show(value)}`;
+        if (byMember.has(read)) twice = `${show(value)} twice by flat member ${member}`;
+        byMember.add(read);
+      }
       if (
         !ctx.lossy &&
         offType === undefined &&
@@ -186,14 +195,23 @@ const checkTurn = (ctx: Ctx, at: number): void => {
       itemOutput?.ok &&
       !ctx.lossy &&
       offType === undefined &&
-      !(handed && structural(items, handed.value)) &&
-      items.some((item) => (itemOutput.schema as Op)(item) !== true)
+      items.some((item) => !(handed && structural(item, handed.value)) && (itemOutput.schema as Op)(item) !== true)
     )
       offType = `${show(items)} as an array`;
     return true;
   };
   const flat = build(
-    () => compose(S, members.map((member) => S.refine(member, reads(() => flatReads, "flat"))), peer, target, reading, list),
+    () =>
+      compose(
+        S,
+        members.map((member, at) =>
+          S.refine(member, reads(() => flatReads, "flat", key === "list" && !(member as { anyOf?: unknown }).anyOf ? at : undefined)),
+        ),
+        peer,
+        target,
+        reading,
+        list,
+      ),
     "flat",
   );
   const nested = build(
@@ -220,12 +238,25 @@ const checkTurn = (ctx: Ctx, at: number): void => {
     const takes = (value: unknown): boolean =>
       !side || (op === "decodeOrThrow" ? settle(side, value).ok : settle(side, value).value === true);
     const pool = op === "parseOrThrow" ? values.flatMap(widened) : values;
-    for (const value of key === "list" ? pool.map((item) => [item]) : pool) {
+    // Under `list` a value goes in as an array of one: as the target's Output
+    // it holds, for an encode, which reads the target's side.
+    const written = key === "list" && op === "encodeOrThrow" ? build(() => S.parseOrThrow(flat.schema), "parseOrThrow flat") : undefined;
+    const cases: [unknown, unknown][] =
+      key !== "list"
+        ? pool.map((value) => [value, value])
+        : pool.flatMap((item): [unknown, unknown][] => {
+            if (!written) return [[[item], item]];
+            const text = written.ok ? settle(written.schema as Op, [item]) : undefined;
+            return text?.ok ? [[text.value, item]] : [];
+          });
+    for (const [value, item] of cases) {
       if (!takes(value)) continue;
       count("results");
       offType = undefined;
-      handed = op === "encodeOrThrow" ? { value } : undefined;
+      twice = undefined;
+      handed = op === "encodeOrThrow" ? { value: item } : undefined;
       flatReads = [];
+      byMember = new Set();
       const x = settle(a.schema as Op, value);
       nestedReads = [];
       const y = settle(b.schema as Op, value);
@@ -235,6 +266,10 @@ const checkTurn = (ctx: Ctx, at: number): void => {
       }
       if (offType !== undefined) {
         report(`type:${key}`, `${id} ${op} on ${show(value)} refined ${offType}, outside the union's Output type`);
+        break;
+      }
+      if (twice !== undefined) {
+        report(`calls:${key}`, `${id} ${op} on ${show(value)} read ${twice} (reads ${flatReads.join(", ")})`);
         break;
       }
       const left = [...flatReads];

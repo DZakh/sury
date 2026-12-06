@@ -928,7 +928,9 @@ export const jsonString = /* @__PURE__ */ (() => {
         const itemInput = B_dynamicScope(input, iterVar);
         itemInput.e = itemInput.s;
         // Unfused (neither 512 nor 1024), the container's decoder already ran
-        // what the item owes: the loop only renders it.
+        // what the item owes: the loop only renders it. A union holding a
+        // refined member still dispatches anew to render and calls it again
+        // (knownBugs.ts `jsonstring-union-item-refined-twice`).
         if (!(schema.flags & 1536)) itemInput.io = true;
         let itemAsync = false;
         const itemCode = B_sink(input.g, () => {
