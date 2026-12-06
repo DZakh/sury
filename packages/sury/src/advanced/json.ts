@@ -808,7 +808,15 @@ export const jsonString = /* @__PURE__ */ (() => {
         ) {
           const v = validated();
           const guard = v.v();
-          return { p: parse(B_refine(v, single, U, jsonPiece)), g: guard };
+          // Only a fused raw field has run `single`'s check on this value. A
+          // typed one is trusted as a union member, so a format's escape-free
+          // bit claims nothing about it.
+          let claim = single;
+          if (declared === U && single.flags & 32) {
+            claim = copySchema(single);
+            claim.flags = single.flags & ~32;
+          }
+          return { p: parse(B_refine(v, claim, U, jsonPiece)), g: guard };
         }
       }
       // A field keeps its undefined variants (omission); a tuple item converts

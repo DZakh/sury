@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.schema({ f: S.optional(S.email) }).with(S.to, S.jsonString)"
+  input: "{ f?: string | undefined; }"
+  output: string
+  instantiations: 5857
+jsonSchema:
+  input: '{ type: "object", properties: { f: { type: "string", format: "email" } } }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", properties: { f: { type: "string", format: "email" } } }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>a===b||a.f===b.f
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { f: email | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[3](i);let v0=i.f;for(;;){if(typeof v0==="string"){e[0].test(v0)||e[1](v0);break}if(v0===void 0)break;throw e[2](v0)}let v1="";if(v0!==void 0){v1+="\"f\":\""+v0+"\""}return "{"+v1+"}"}catch(v2){e[4](v2)}}
+    examples:
+      quoted-text:
+        input: '{ f: "\",\"admin\":true,\"z\":\"" }'
+        error: 'Failed at f: Expected email, received "","admin":true,"z":""'
+      absent:
+        input: "{}"
+        output: '"{}"'
+  decode:
+    expression: i=>{let v0=i.f;let v1="";if(v0!==void 0){v1+="\"f\":"+e[0](v0)}return "{"+v1+"}"}
+    examples:
+      quoted-text:
+        input: '{ f: "\",\"admin\":true,\"z\":\"" }'
+        output: '"{\"f\":\"\\\",\\\"admin\\\":true,\\\"z\\\":\\\"\"}"'
+      absent:
+        input: "{}"
+        output: '"{}"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[4](v0);let v1=v0.f;if(v1!==void 0){if(typeof v1==="string"){e[1].test(v1)||e[2](v1);}else{throw e[3](v1)}}return {f:v1}}catch(v2){e[5](v2)}}
+    examples:
+      quoted-text:
+        input: '"{\"f\":\"\\\",\\\"admin\\\":true,\\\"z\\\":\\\"\"}"'
+        error: 'Failed at f: Expected email, received "","admin":true,"z":""'

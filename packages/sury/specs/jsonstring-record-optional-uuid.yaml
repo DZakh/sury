@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.record(S.optional(S.uuid)).with(S.to, S.jsonString)
+  input: "{ [x: string]: string | undefined; }"
+  output: string
+  instantiations: 4742
+jsonSchema:
+  input: '{ type: "object", additionalProperties: { type: "string", format: "uuid" } }'
+  fromInputType: "{ [key: string]: string; }"
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", additionalProperties: { type: "string", format: "uuid" } }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=0;for(const k in a){if(!(k in b)||!(a[k]===b[k]))return false;n++}for(const k in b)n--;return !n}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { [key: string]: uuid | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[4](i);let v1="";for(let v0 of Object.keys(i)){let v2=i[v0];for(;;){if(typeof v2==="string"){e[1].test(v2)||e[2](v2,[v0]);break}if(v2===void 0)break;throw e[3](v2,void 0,[v0])}if(v2!==void 0){v1+=(v1?",":"")+e[0](v0)+":"+e[0](v2)}}return "{"+v1+"}"}catch(v3){e[5](v3)}}
+    examples:
+      quoted-text:
+        input: '{ k: "\",\"admin\":true,\"z\":\"" }'
+        error: 'Failed at k: Expected uuid, received "","admin":true,"z":""'
+  decode:
+    expression: i=>{let v1="";for(let v0 of Object.keys(i)){let v2=i[v0];if(v2!==void 0){v1+=(v1?",":"")+e[0](v0)+":"+e[0](v2)}}return "{"+v1+"}"}
+    examples:
+      quoted-text:
+        input: '{ k: "\",\"admin\":true,\"z\":\"" }'
+        output: '"{\"k\":\"\\\",\\\"admin\\\":true,\\\"z\\\":\\\"\"}"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[4](v0);let v3={};for(let v1 in v0){let v2=v0[v1];for(;;){if(typeof v2==="string"){e[1].test(v2)||e[2](v2,[v1]);break}if(v2===null){v2=void 0;break}throw e[3](v2,void 0,[v1])}v1==="__proto__"?v3={...v3,[v1]:v2}:v3[v1]=v2}return v3}catch(v4){e[5](v4)}}
+    examples:
+      quoted-text:
+        input: '"{\"k\":\"\\\",\\\"admin\\\":true,\\\"z\\\":\\\"\"}"'
+        error: 'Failed at k: Expected uuid, received "","admin":true,"z":""'

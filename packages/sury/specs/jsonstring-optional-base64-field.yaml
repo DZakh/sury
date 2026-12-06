@@ -44,7 +44,7 @@ operations:
         input: '"{\"p\":\"aGk=\"}"'
         output: '{ p: "aGk=" }'
   encode:
-    expression: i=>{let v0=i.p;let v1="";if(v0!==void 0){v1+="\"p\":\""+v0+"\""}return "{"+v1+"}"}
+    expression: i=>{let v0=i.p;let v1="";if(v0!==void 0){v1+="\"p\":"+e[0](v0)}return "{"+v1+"}"}
     examples:
       present:
         input: '{ p: "aGk=" }'

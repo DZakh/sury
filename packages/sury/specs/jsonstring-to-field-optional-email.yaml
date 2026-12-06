@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.jsonString.with(S.to, S.schema({ f: S.optional(S.email) }))"
+  input: string
+  output: "{ f?: string | undefined; }"
+  instantiations: 6201
+jsonSchema:
+  input: '{ type: "string", contentMediaType: "application/json" }'
+  output: '{ type: "object", properties: { f: { type: "string", format: "email" } } }'
+  draft-2020-12:
+    input: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", properties: { f: { type: "string", format: "email" } } }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    input: '{ type: "string" }'
+isEqual:
+  input: strictEqual
+  output: (a,b)=>a===b||a.f===b.f
+compare:
+  input: strictCompare
+  output: "throws: [Sury] Can't compare { f: email | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="string"||e[5](i);let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[4](v0);let v1=v0.f;if(v1!==void 0){if(typeof v1==="string"){e[1].test(v1)||e[2](v1);}else{throw e[3](v1)}}return {f:v1}}catch(v2){e[6](v2)}}
+    examples:
+      quoted-text:
+        input: '"{\"f\":\"\\\",\\\"admin\\\":true,\\\"z\\\":\\\"\"}"'
+        error: 'Failed at f: Expected email, received "","admin":true,"z":""'
+  decode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[4](v0);let v1=v0.f;if(v1!==void 0){if(typeof v1==="string"){e[1].test(v1)||e[2](v1);}else{throw e[3](v1)}}return {f:v1}}catch(v2){e[5](v2)}}
+    examples:
+      quoted-text:
+        input: '"{\"f\":\"\\\",\\\"admin\\\":true,\\\"z\\\":\\\"\"}"'
+        error: 'Failed at f: Expected email, received "","admin":true,"z":""'
+  encode:
+    expression: i=>{let v0=i.f;let v1="";if(v0!==void 0){v1+="\"f\":"+e[0](v0)}return "{"+v1+"}"}
+    examples:
+      quoted-text:
+        input: '{ f: "\",\"admin\":true,\"z\":\"" }'
+        output: '"{\"f\":\"\\\",\\\"admin\\\":true,\\\"z\\\":\\\"\"}"'
+      absent:
+        input: "{}"
+        output: '"{}"'
