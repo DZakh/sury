@@ -376,7 +376,7 @@ const cmdCheck = async (): Promise<void> => {
         } catch (e) {
           // Rewritten whole: nothing but the schema and its message belongs
           // in a refusal, so a dimension left from before it refused goes.
-          if (constructionErrorOf(obj) !== undefined) {
+          if (constructionErrorOf(obj) !== undefined && (e as Error).message.startsWith("[Sury] ")) {
             persist({ ts: { schema: obj.ts.schema, constructionError: (e as Error).message } } as unknown as Spec);
           }
         }

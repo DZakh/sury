@@ -662,6 +662,20 @@ test("a refusal spec whose message moved shows the diff", async () => {
   `);
 });
 
+test("a refusal spec whose schema throws something other than a Sury refusal is told to fix it", async () => {
+  const spec = mutateRefusal((ts) => {
+    ts.schema = "(S as any).strng.with(S.trim)";
+    ts.constructionError = "Cannot read properties of undefined (reading 'with')";
+  });
+  await expect(runCheck("codec-blob-file-reading-refused", serialize(spec))).resolves.toMatchInlineSnapshot(`
+    {
+      "stderr": "✗ codec-blob-file-reading-refused
+        ts.constructionError: ts.schema threw Cannot read properties of undefined (reading 'with'), which is not a Sury refusal - fix ts.schema",
+      "stdout": "",
+    }
+  `);
+});
+
 test("a refusal spec whose schema now constructs is told to scaffold again", async () => {
   const spec = mutateRefusal((ts) => {
     ts.schema = "S.string";

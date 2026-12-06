@@ -349,6 +349,11 @@ case the harness *should* have caught or guided better - a missing check, a weak
 error message, a strictness gap that let a bad spec through - add a bullet here
 instead of silently working around it.
 
+- `pnpm spec new --ts '(S as any).$option(S.string)'` answers `--ts did not
+  evaluate: Identifier expected.`: pnpm hands the arguments to a shell, which
+  expands `$option` to nothing. `npx tsx packages/spec/cli.ts new` takes it
+  as written. The message could say a `$` name may have been lost.
+
 - An example's name is a YAML key, so one spelled `null` (or `~`) parses as no
   name at all and is recorded as `""` without a word. A name the reader can't
   refer back to is worth refusing.

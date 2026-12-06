@@ -2680,7 +2680,11 @@ export const checkSpec = async (
   } catch (e) {
     const message = (e as Error).message;
     if (typeof refusal === "string") {
-      if (refusal !== message) errs.push(`ts.constructionError differs:\n${diffText(refusal, message)}`);
+      // Only a panic of Sury's own is a contract; anything else is ts.schema
+      // being wrong, as `spec new` tells it apart.
+      if (!message.startsWith("[Sury] "))
+        errs.push(`ts.constructionError: ts.schema threw ${message}, which is not a Sury refusal - fix ts.schema`);
+      else if (refusal !== message) errs.push(`ts.constructionError differs:\n${diffText(refusal, message)}`);
     } else if (refusal === undefined) {
       errs.push(
         `ts.schema did not evaluate: ${message} - if this panic is the contract, the spec is ts.schema and ` +
