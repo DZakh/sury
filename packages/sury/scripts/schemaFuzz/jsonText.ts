@@ -242,7 +242,7 @@ const answer = async (S: S, op: string, fn: Op, value: unknown): Promise<{ ok: b
     const out = (await fn(value)) as any;
     return op === "parseAsResult" ? { ok: out.success, value: out.value } : { ok: true, value: out };
   } catch (error) {
-    return error instanceof S.Error || (error as { code?: unknown })?.code !== undefined ? { ok: false } : { ok: false, raw: error };
+    return error instanceof S.Error ? { ok: false } : { ok: false, raw: error };
   }
 };
 
