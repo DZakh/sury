@@ -1061,7 +1061,8 @@ export const jsonString = /* @__PURE__ */ (() => {
       to !== U &&
       !(to.noValidation && to.type === undefinedTag) &&
       !expectedSchema.parser &&
-      !expectedSchema.refiner
+      !expectedSchema.refiner &&
+      !expectedSchema.inputRefiner
     ) {
       const encoded = jsonStringEncoder(stringVal, to);
       // Unless the target only stores the text: then nothing downstream reads it

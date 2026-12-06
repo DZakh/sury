@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union([S.literal("x"), S.string.with(S.to, S.jsonString.with(S.refine, (v) => v !== "\"z\""), "unpack"), S.literal(1)])
+  input: string | 1
+  output: string | 1
+  instantiations: 6163
+jsonSchema:
+  input: '{ anyOf: [{ type: "string", const: "x" }, { type: "string", contentMediaType: "application/json" }, { type: "number", const: 1 }] }'
+  output: '{ anyOf: [{ type: "string", const: "x" }, { type: "string", contentMediaType: "application/json" }, { type: "number", const: 1 }] }'
+  draft-2020-12:
+    output: '{ anyOf: [{ type: "string", const: "x" }, { type: "string", contentMediaType: "application/json", contentSchema: { type: "string" } }, { type: "number", const: 1 }], $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "string", enum: ["x"] }, { type: "string" }, { type: "number", enum: [1] }] }'
+    output: '{ anyOf: [{ type: "string", enum: ["x"] }, { type: "string" }, { type: "number", enum: [1] }] }'
+isEqual: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare \"x\" | string | 1. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare \"x\" | JSON string | 1. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="string"){for(;;){if(i==="x")break;try{JSON.parse(i)}catch(t){e[0](i)}e[1](i)||e[2](i);break}break}if(typeof i==="number"&&i==i&&i===1)break;throw e[3](i)}return i}catch(v0){e[4](v0)}}
+    examples:
+      document:
+        input: '"\"y\""'
+        output: '"\"y\""'
+      refused:
+        input: '"\"z\""'
+        error: Refinement failed
+      not-json:
+        input: '"z"'
+        error: Expected JSON string, received "z"
+      literal:
+        input: '"x"'
+        output: '"x"'
+      number:
+        input: "1"
+        output: "1"
+  decode: eq-to-parse
+  encode: eq-to-parse
