@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: (S as any).$Option_getOr((S as any).$option((S as any).$nullableAsOption(S.string.with(S.trim))), " a")
+  constructionError: '[Sury] Invalid default for string | null | undefined: the schema outputs Some(" a") as Some("a"). Write it as Some("a"), or with S.Option.getOrWith to use it unchecked'

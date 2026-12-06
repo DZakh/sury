@@ -595,11 +595,15 @@ export const setDefault = (owner: Internal, original: Internal, v: unknown, by: 
           // called it, so it shows no spelling there. A value that reads back
           // as yet another one (a codec appending a suffix) is no fix either.
           const option = by !== 1 && (output.type === undefinedTag || !!output.has?.[undefinedTag]);
-          // One Some per option the default sits in: its own None, and each
-          // Some(None) it can hold. A None or Some(None) is spelled whole.
+          // One Some per option the default sits in: its own, and one per
+          // option under it, which the deepest Some(None) marker counts (its
+          // `const` is the Somes around the None; a member with none gives NaN,
+          // read as 1). Not one per member: under S.nullableAsOption both null
+          // and undefined are the one None. A None or Some(None) is spelled
+          // whole.
           const depth =
             option && by > 1
-              ? output.anyOf?.filter((m) => m.type === undefinedTag || m.properties?.[nestedLoc]).length || 1
+              ? Math.max(1, ...(output.anyOf || []).map((m) => (m.properties?.[nestedLoc]?.const as number) + 2 || 1))
               : 0;
           const written = (value: any): string =>
             !depth || typeof value?.[nestedLoc] === numberTag

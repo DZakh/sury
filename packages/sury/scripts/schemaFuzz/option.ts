@@ -11,6 +11,8 @@
 //   getOr  `S.Option.getOr(v)` answers as the option it wraps, with None read
 //          as `v` and Some taken off: where the option keeps a value, so does
 //          getOr. The default is the first value the item decodes to.
+//   spell  a refused `S.Option.getOr(S.option(f(item)), v)` writes `v` with
+//          as many Somes whichever factory `f` is: each is one option.
 //   agree  each option answers alike through every outcome of parse and
 //          encode (the modes family's property, asked of what this one builds).
 
@@ -58,6 +60,28 @@ const check = async (ctx: Ctx): Promise<void> => {
   ] as const) {
     if (item === undefined) continue;
     const decode = compile<Op>("some", () => S.decodeOrThrow(item));
+    // `v` is an Input value, so a schema that normalizes refuses it as the
+    // default of an option of an option and spells it in the refusal.
+    for (const [i] of inputs.slice(0, 3)) {
+      if (i === undefined || i === null) continue;
+      const spelled: (string | undefined)[] = [];
+      for (const [inner] of FACTORIES) {
+        try {
+          S.$Option_getOr(S.$option(S[inner](item)), i);
+          spelled.push(undefined);
+        } catch (error) {
+          const somes = /^\[Sury\] Invalid default for .*?: the schema outputs ((?:Some\()*)/.exec((error as Error).message);
+          spelled.push(somes?.[1]);
+        }
+      }
+      const shown = spelled.filter((somes) => somes !== undefined);
+      if (shown.some((somes) => somes !== shown[0])) {
+        report(
+          "spell",
+          `getOr($option(f(${label}item)), ${show(i)}) spells the default with ${FACTORIES.map(([inner], n) => `${spelled[n] === undefined ? "none" : spelled[n]!.length / 5} Some(s) for ${inner}`).join(", ")}`,
+        );
+      }
+    }
     for (const [factory, empties] of FACTORIES) {
       const parse = compile<Op>("none", () => S.parseOrThrow(S[factory](item)));
       if (!parse) continue;
