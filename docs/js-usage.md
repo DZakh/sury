@@ -714,6 +714,15 @@ S.optional(S.url.with(S.to, S.string), "http://a/b c"); // throws: the schema ou
 S.optional(S.url.with(S.to, S.string), "http://a/b%20c"); // ok
 ```
 
+A callback default is used as written, unchecked. It is the spelling for a value a codec reads back as another:
+
+```ts
+const nullAsZero = S.schema(null).with(S.to, S.number, { decode: () => 0, encode: () => null });
+
+S.optional(nullAsZero, 2); // throws: the schema outputs 2 as 0. Write it as 0, or as () => 2 to use it unchecked
+S.parseOrThrow(S.optional(nullAsZero, () => 2), undefined); // => 2
+```
+
 ## Nullables
 
 Similarly, you can create nullable types with `S.nullable`.

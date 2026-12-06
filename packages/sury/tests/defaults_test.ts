@@ -115,9 +115,11 @@ test("a default whose stored form reads back as another value is refused", () =>
 // A codec that throws information away looks like a trim from outside, and
 // its stored default is what a JSON Schema reader fills in.
 test("a default a lossy codec reads back as another value is refused", () => {
-  expect(() => S.optional(S.schema(null).with(S.to, S.number, { decode: () => 0, encode: () => null }), 2)).toThrow(
-    "[Sury] Invalid default for null | undefined: the schema outputs 2 as 0",
+  const nullToZero = () => S.schema(null).with(S.to, S.number, { decode: () => 0, encode: () => null });
+  expect(() => S.optional(nullToZero(), 2)).toThrow(
+    "[Sury] Invalid default for null | undefined: the schema outputs 2 as 0. Write it as 0, or as () => 2 to use it unchecked",
   );
+  expect(S.parseOrThrow({}, S.schema({ f: S.optional(nullToZero(), () => 2) }))).toEqual({ f: 2 });
 });
 
 test("a default whose stored form fails to parse back says so", () => {

@@ -568,8 +568,10 @@ export const decodeOutput = (output: Internal): ((v: unknown) => unknown) | unde
 // in, so it is held to the same rule.
 //
 // True when that round trip held, which is what lets a format's escape-free
-// claim cover the default (modifiers.ts `getOrArms`). A never or async coder on
-// either side leaves nothing to compute it with.
+// claim cover the default (modifiers.ts `getOrArms`). A never or `{ async }`
+// coder on either side leaves nothing to compute it with. A plain function
+// that returns a promise is not an async coder (its type refuses it), and its
+// promise fails the check like any other wrong value.
 export const setDefault = (owner: Internal, original: Internal, v: unknown): boolean => {
   const decode = decodeOutput(reverse(original));
   const parse = decode && decodeOutput(original);
@@ -581,7 +583,13 @@ export const setDefault = (owner: Internal, original: Internal, v: unknown): boo
       if (parse) {
         stage = "parsing it back failed: ";
         const parsed = parse(stored);
-        if (!sameDefault(parsed, v)) reason = `the schema outputs ${shown(v)} as ${shown(parsed)}`;
+        if (!sameDefault(parsed, v))
+          reason =
+            `the schema outputs ${shown(v)} as ${shown(parsed)}` +
+            // A ReScript nested option has no callback spelling to point at.
+            (typeof (v as any)?.[nestedLoc] === numberTag
+              ? ""
+              : `. Write it as ${shown(parsed)}, or as () => ${shown(v)} to use it unchecked`);
       }
     }
   } catch (exn) {
