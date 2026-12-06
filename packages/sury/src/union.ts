@@ -19,6 +19,7 @@ import {
   baseSchema,
   type Builder,
   type BGlobal,
+  pathExpr,
   type Check,
   type Encoder,
   errorAt,
@@ -1931,7 +1932,7 @@ const unionRefinerAttacher = (self: Internal): ((mut: Internal, bridged?: boolea
         const into = bridged ? "refiner" : key;
         const current = mut[into];
         mut[into] = (input: Val) => {
-          const at = B_pathArg(input);
+          const at = pathExpr(input.path);
           let hit = cached[i];
           if (hit === U || hit[0] !== input.g || hit[1] !== at) hit = cached[i] = [input.g, at, source(input)];
           return current === U ? hit[2] : current(input).concat(hit[2]);
