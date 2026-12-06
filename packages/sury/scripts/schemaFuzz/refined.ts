@@ -71,7 +71,10 @@ const TARGETS: [string, (S: S, held: any, peer: unknown) => any, string?][] = [
   ["boolean", (S) => S.boolean],
   // A copy of the drawn union: one sharing its members' list is the refined
   // member's own union, which it meets whole rather than member to member.
-  ["union", (S, held, peer) => S.union([peer, S.union([...held.anyOf])])],
+  // Described, the drawn union's description or one of its own: a target
+  // holding a union nested only for its meta is read through it, a path a
+  // bare copy never reaches.
+  ["union", (S, held, peer) => S.union([peer, S.meta(S.union([...held.anyOf]), { description: held.description ?? "d" })])],
   ['literal("a")', (S) => S.literal("a")],
   ["jsonString", (S) => S.jsonString],
   ['jsonString "pack"', (S) => S.jsonString, "pack"],
