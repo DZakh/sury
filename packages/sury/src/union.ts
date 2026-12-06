@@ -18,6 +18,7 @@ import {
   copySchema,
   baseSchema,
   type Builder,
+  type BGlobal,
   type Check,
   type Encoder,
   errorAt,
@@ -1911,13 +1912,16 @@ const unionRefinedPerArm = (schema: Internal): Internal => {
 
 // Calls each source refiner at most once so its predicate is embedded once and
 // every case references the same `e[N]` - `B_embed` is append-only, so a
-// per-case call would duplicate it.
+// per-case call would duplicate it. Only for the operation and path it was
+// built at: a check carries both, and a schema attached here can be compiled
+// again elsewhere, as an array's items are when the JSON aggregate writes them
+// in a loop of its own.
 //
 // A member crossing the nullish bridge takes `bridged`: the value an input
 // refinement reads is the one it holds once it has crossed, so both run as
 // output refinements, the input one first.
 const unionRefinerAttacher = (self: Internal): ((mut: Internal, bridged?: boolean) => void) => {
-  const cached: (Check[] | undefined)[] = [];
+  const cached: [BGlobal, string, Check[]][] = [];
   return (mut: Internal, bridged?: boolean) => {
     for (let n = 0; n < 2; n++) {
       const i = bridged ? 1 - n : n;
@@ -1927,8 +1931,10 @@ const unionRefinerAttacher = (self: Internal): ((mut: Internal, bridged?: boolea
         const into = bridged ? "refiner" : key;
         const current = mut[into];
         mut[into] = (input: Val) => {
-          const shared = cached[i] || (cached[i] = source(input));
-          return current === U ? shared : current(input).concat(shared);
+          const at = B_pathArg(input);
+          let hit = cached[i];
+          if (hit === U || hit[0] !== input.g || hit[1] !== at) hit = cached[i] = [input.g, at, source(input)];
+          return current === U ? hit[2] : current(input).concat(hit[2]);
         };
       }
     }

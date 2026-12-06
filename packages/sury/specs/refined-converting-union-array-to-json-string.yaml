@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.array(S.union([S.union([S.literal("zero").with(S.to, S.literal(0)), S.string]).with(S.refine, (v) => v !== ""), S.boolean])).with(S.refine, (v) => v.length < 4).with(S.to, S.jsonString)
+  input: (string | boolean)[]
+  output: string
+  instantiations: 7644
+jsonSchema:
+  input: '{ items: { anyOf: [{ anyOf: [{ type: "string", const: "zero" }, { type: "string" }] }, { type: "boolean" }] }, type: "array" }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { items: { anyOf: [{ anyOf: [{ type: "number", const: 0 }, { type: "string" }] }, { type: "boolean" }] }, type: "array" }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    input: '{ items: { anyOf: [{ anyOf: [{ type: "string", enum: ["zero"] }, { type: "string" }] }, { type: "boolean" }] }, type: "array" }'
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare (\"zero\" | string | boolean)[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{Array.isArray(i)||e[12](i);let v8=new Array(i.length);for(let v0=0;v0<i.length;++v0){let v1=i[v0];let v6;for(;;){if(typeof v1==="boolean")break;l7:{let v3;for(;;){if(typeof v1==="string"&&v1==="zero"){l4:{try{let v2=0;if(!(e[0](v2,[v0]))){v3=[v3,e[1],v2,[v0]];break l4}v1=v2;break}catch(x){v3=[v3,e[3](x)]}}}if(typeof v1==="string"){l5:{if(!(e[0](v1,[v0]))){v3=[v3,e[2],v1,[v0]];break l5}break}}v6=[v6,e[4](v1,v3,[v0])];break l7}break}throw e[5](v1,v6,[v0])}v8[v0]=v1}e[6](v8)||e[11](v8);let v10="";for(let v9=0;v9<v8.length;++v9){let v11=v8[v9];for(;;){if(typeof v11==="number"&&v11==v11&&v11===0){e[7](v11,[v9])||e[8](v11,[v9]);v11="0";break}if(typeof v11==="string"){v11=e[9](v11);break}if(typeof v11==="boolean"){v11=""+v11;break}throw e[10](v11,void 0,[v9])}v10+=(v9?",":"")+v11}return "["+v10+"]"}catch(v12){e[13](v12)}}
+    examples:
+      converted:
+        input: '["zero", "x", true]'
+        output: '"[0,\"x\",true]"'
+      refused-member:
+        input: '[""]'
+        error: |-
+          Failed at [0]: Expected "zero" | string | boolean, received ""
+          - At [0]: Expected "zero" | string, received ""
+            - At [0]: Refinement failed
+      refused-list:
+        input: '["a", "b", "c", "d"]'
+        error: Refinement failed
+  decode:
+    expression: i=>{try{let v8=new Array(i.length);for(let v0=0;v0<i.length;++v0){let v1=i[v0];let v6;for(;;){if(typeof v1==="boolean")break;l7:{let v3;for(;;){if(typeof v1==="string"&&v1==="zero"){l4:{try{let v2=0;if(!(e[0](v2,[v0]))){v3=[v3,e[1],v2,[v0]];break l4}v1=v2;break}catch(x){v3=[v3,e[3](x)]}}}if(typeof v1==="string"){l5:{if(!(e[0](v1,[v0]))){v3=[v3,e[2],v1,[v0]];break l5}break}}v6=[v6,e[4](v1,v3,[v0])];break l7}break}throw e[5](v1,v6,[v0])}v8[v0]=v1}e[6](v8)||e[11](v8);let v10="";for(let v9=0;v9<v8.length;++v9){let v11=v8[v9];for(;;){if(typeof v11==="number"&&v11==v11&&v11===0){e[7](v11,[v9])||e[8](v11,[v9]);v11="0";break}if(typeof v11==="string"){v11=e[9](v11);break}if(typeof v11==="boolean"){v11=""+v11;break}throw e[10](v11,void 0,[v9])}v10+=(v9?",":"")+v11}return "["+v10+"]"}catch(v12){e[12](v12)}}
+    examples:
+      converted:
+        input: '["zero", "x", true]'
+        output: '"[0,\"x\",true]"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}Array.isArray(v0)||e[8](v0);e[6](v0)||e[7](v0);let v5=new Array(v0.length);for(let v1=0;v1<v0.length;++v1){let v2=v0[v1];let v3;for(;;){if(typeof v2==="boolean")break;l4:{for(;;){if(typeof v2==="number"&&v2==v2&&v2===0){e[1](v2,[v1])||e[2](v2,[v1]);v2="zero";break}if(typeof v2==="string"){e[1](v2,[v1])||e[3](v2,[v1]);break}v3=[v3,e[4](v2,void 0,[v1])];break l4}break}throw e[5](v2,v3,[v1])}v5[v1]=v2}return v5}catch(v6){e[9](v6)}}
+    examples:
+      text:
+        input: '"[0,\"x\",true]"'
+        output: '["zero", "x", true]'
