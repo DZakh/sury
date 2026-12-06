@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union([S.nullable(S.date).with(S.refine, (v) => typeof v !== "string"), S.boolean]).with(S.to, S.string)
+  input: boolean | Date | null
+  output: string
+  instantiations: 5779
+jsonSchema:
+  input: Expected JSON, received Date | null
+  output: '{ anyOf: [{ type: "string", format: "date-time" }, { type: "string" }] }'
+isEqual:
+  input: (a,b)=>a===b||(a instanceof e[0]?b instanceof e[0]&&+a===+b:a===null?b===null:typeof b==="boolean"&&a===b)
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare Date | boolean | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v1;for(;;){if(typeof i==="boolean"){i=""+i;break}l2:{if(i instanceof e[3]){e[0](i)||e[2](i);let v0;try{v0=i.toISOString()}catch(_){e[1](i)}i=v0;}else{v1=[v1,e[4](i)];break l2}break}throw e[5](i,v1)}return i}catch(v3){e[6](v3)}}
+    examples:
+      date:
+        input: new Date("2001-01-01T00:00:00.000Z")
+        output: '"2001-01-01T00:00:00.000Z"'
+      none:
+        input: "null"
+        error: |-
+          Expected Date | boolean | null, received null
+          - Expected Date, received null
+      boolean:
+        input: "true"
+        output: '"true"'
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v1;for(;;){l2:{try{let v0=new Date(i);if(!(!Number.isNaN(v0.getTime()))){v1=[v1,e[2],i];break l2}if(!(e[0](v0))){v1=[v1,e[1],v0];break l2}i=v0;break}catch(x){v1=[v1,e[4](x)]}}l4:{let v3;if(!((v3=i==="true")||i==="false")){v1=[v1,e[3],i];break l4}i=v3;break}throw e[5](i,v1)}return i}catch(v5){e[6](v5)}}
+    examples:
+      date:
+        input: '"1"'
+        output: new Date("2001-01-01T00:00:00.000Z")
+      boolean:
+        input: '"true"'
+        output: "true"
+      text:
+        input: '"a"'
+        error: |-
+          Expected Date | boolean | null, received "a"
+          - Expected Date, received "a"
+          - Expected boolean, received "a"

@@ -20,7 +20,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{typeof i==="string"||e[7](i);let v2;for(;;){l3:{try{let v0;for(;;){l1:{try{JSON.parse(i)}catch(t){v0=[v0,e[0],i];break l1}break}if(i==="1"){i=1;break}v2=[v2,e[1](i,v0)];break l3}if(!(e[2](i))){v2=[v2,e[3],i];break l3}break}catch(x){v2=[v2,e[5](x)]}}l5:{let v4;if(!((v4=i==="true")||i==="false")){v2=[v2,e[4],i];break l5}i=v4;break}throw e[6](i,v2)}return i}catch(v6){e[8](v6)}}
+    expression: i=>{try{typeof i==="string"||e[10](i);let v4;for(;;){l5:{try{let v0;for(;;){l1:{try{try{JSON.parse(i)}catch(t){v0=[v0,e[0],i];break l1}if(!(e[1](i))){v0=[v0,e[2],i];break l1}break}catch(x){v0=[v0,e[5](x)]}}if(i==="1"){l3:{let v2=1;if(!(e[1](v2))){v0=[v0,e[4],v2];break l3}if(!(e[1](v2))){v0=[v0,e[3],v2];break l3}i=v2;break}}v4=[v4,e[6](i,v0)];break l5}break}catch(x){v4=[v4,e[8](x)]}}l7:{let v6;if(!((v6=i==="true")||i==="false")){v4=[v4,e[7],i];break l7}i=v6;break}throw e[9](i,v4)}return i}catch(v8){e[11](v8)}}
     examples:
       document:
         input: '"\"a\""'
@@ -29,7 +29,8 @@ operations:
         input: '"\"z\""'
         error: |-
           Expected JSON string | 1 | boolean | undefined, received ""z""
-          - Refinement failed
+          - Expected JSON string | 1, received ""z""
+            - Refinement failed
           - Expected boolean, received ""z""
       not-json:
         input: '"z"'
@@ -48,7 +49,7 @@ operations:
         input: '"null"'
         output: '"null"'
   decode:
-    expression: i=>{try{let v2;for(;;){l3:{try{let v0;for(;;){l1:{try{JSON.parse(i)}catch(t){v0=[v0,e[0],i];break l1}break}if(i==="1"){i=1;break}v2=[v2,e[1](i,v0)];break l3}if(!(e[2](i))){v2=[v2,e[3],i];break l3}break}catch(x){v2=[v2,e[5](x)]}}l5:{let v4;if(!((v4=i==="true")||i==="false")){v2=[v2,e[4],i];break l5}i=v4;break}throw e[6](i,v2)}return i}catch(v6){e[7](v6)}}
+    expression: i=>{try{let v4;for(;;){l5:{try{let v0;for(;;){l1:{try{try{JSON.parse(i)}catch(t){v0=[v0,e[0],i];break l1}if(!(e[1](i))){v0=[v0,e[2],i];break l1}break}catch(x){v0=[v0,e[5](x)]}}if(i==="1"){l3:{let v2=1;if(!(e[1](v2))){v0=[v0,e[4],v2];break l3}if(!(e[1](v2))){v0=[v0,e[3],v2];break l3}i=v2;break}}v4=[v4,e[6](i,v0)];break l5}break}catch(x){v4=[v4,e[8](x)]}}l7:{let v6;if(!((v6=i==="true")||i==="false")){v4=[v4,e[7],i];break l7}i=v6;break}throw e[9](i,v4)}return i}catch(v8){e[10](v8)}}
     examples:
       document:
         input: '"\"a\""'
@@ -57,7 +58,8 @@ operations:
         input: '"\"z\""'
         error: |-
           Expected JSON string | 1 | boolean | undefined, received ""z""
-          - Refinement failed
+          - Expected JSON string | 1, received ""z""
+            - Refinement failed
           - Expected boolean, received ""z""
       not-json:
         input: '"z"'

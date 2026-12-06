@@ -44,6 +44,7 @@ import {
   tagFlags,
   U,
   undefinedTag,
+  unknownTag,
   unknown,
   updateOutput,
   type Val
@@ -1363,7 +1364,7 @@ const unionEmit = (
     // reads the const exactly as the union did.
     if (isLiteral(member.s) || member.s.type === anyOfTag) caseInput.w = B_unionDescribed(member.s)[0] !== member.s ? 1 | exact : 1;
     caseInput.io = false;
-    caseInput.e = unionRefinedConverts(member.s) ? unionRefinedPerArm(member.s) : member.s;
+    caseInput.e = unionRefinedConverts(member.s, input.s.type !== unknownTag && !trustedSelf && !!member.s.anyOf?.some((arm) => arm.type !== input.s.type)) ? unionRefinedPerArm(member.s) : member.s;
     // A value proven to be the group's runtime tag is re-labelled with this
     // member's own narrow, so its claims (not the head's) are what it parses
     // from. Only when the source still is the group narrow: a typed source
@@ -1875,8 +1876,10 @@ const unionHand = (link: Internal, to: Internal): void => {
 // on, and checks its refinement past the dispatch: once an arm converted, a
 // refused value would reach the members after it converted. Such a member is
 // refined on each arm instead, before the case writes, as it is held flat.
-const unionRefinedConverts = (schema: Internal): boolean =>
-  schema.type === anyOfTag && (schema.refiner !== U || schema.inputRefiner !== U) && schema.anyOf!.some(unionMayConvert);
+// `converted` says a typed source of another type reaches it: its arms convert
+// that source, and a refinement read past the dispatch would read the source.
+const unionRefinedConverts = (schema: Internal, converted: boolean): boolean =>
+  schema.type === anyOfTag && (schema.refiner !== U || schema.inputRefiner !== U) && (converted || schema.anyOf!.some(unionMayConvert));
 
 // Conservatively: a ref may resolve to anything.
 const unionMayConvert = (schema: Internal): boolean =>

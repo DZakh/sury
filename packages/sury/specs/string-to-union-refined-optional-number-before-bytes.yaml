@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.string.with(S.to, S.union([S.optional(S.number).with(S.refine, (v) => v !== 1), S.uint8Array]))
+  input: string
+  output: number | Uint8Array<ArrayBufferLike> | undefined
+  instantiations: 6041
+jsonSchema:
+  input: '{ type: "string" }'
+  output: Expected JSON, received number | undefined
+isEqual:
+  input: strictEqual
+  output: (a,b)=>a===b||(typeof a==="number"&&a==a?typeof b==="number"&&b==b&&a===b:a===void 0?b===void 0:b instanceof e[0]&&e[1](a,b))
+compare:
+  input: strictCompare
+  output: "throws: [Sury] Can't compare number | Uint8Array | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="string"||e[6](i);let v1;for(;;){l2:{try{let v0=+i;if(!(v0==v0&&(v0||i.trim()))){v1=[v1,e[2],i];break l2}if(!(e[0](v0))){v1=[v1,e[1],v0];break l2}i=v0;break}catch(x){v1=[v1,e[4](x)]}}try{i=e[3](i);break}catch(x){v1=[v1,e[4](x)]}throw e[5](i,v1)}return i}catch(v3){e[7](v3)}}
+    examples:
+      refused-number:
+        input: '"1"'
+        output: new Uint8Array([49])
+      number:
+        input: '"2"'
+        output: "2"
+      text:
+        input: '"a"'
+        output: new Uint8Array([97])
+  decode:
+    expression: i=>{try{let v1;for(;;){l2:{try{let v0=+i;if(!(v0==v0&&(v0||i.trim()))){v1=[v1,e[2],i];break l2}if(!(e[0](v0))){v1=[v1,e[1],v0];break l2}i=v0;break}catch(x){v1=[v1,e[4](x)]}}try{i=e[3](i);break}catch(x){v1=[v1,e[4](x)]}throw e[5](i,v1)}return i}catch(v3){e[6](v3)}}
+    examples:
+      refused-number:
+        input: '"1"'
+        output: new Uint8Array([49])
+      number:
+        input: '"2"'
+        output: "2"
+      text:
+        input: '"a"'
+        output: new Uint8Array([97])
+  encode:
+    expression: i=>{try{let v1;for(;;){if(i instanceof e[1]){let v0=e[0].decode(i);i=v0;break}l2:{if(typeof i==="number"&&i==i){e[2](i)||e[3](i);i=""+i;}else{v1=[v1,e[4](i)];break l2}break}throw e[5](i,v1)}return i}catch(v3){e[6](v3)}}
+    examples:
+      number:
+        input: "2"
+        output: '"2"'
+      refused-number:
+        input: "1"
+        error: Refinement failed
+      bytes:
+        input: new Uint8Array([49])
+        output: '"1"'
