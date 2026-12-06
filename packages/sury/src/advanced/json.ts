@@ -1251,10 +1251,19 @@ export const jsonString = /* @__PURE__ */ (() => {
         return B_next(jsonVal, B_stringifyCall(jsonVal.i, space), expectedSchema, expectedSchema);
       }
       const text = jsonStringAggregate(input, expectedSchema);
+      if (!space) return text;
       // Indented from the compact text rather than from the value through
       // S.json, whose document differs from the text: it stores an absent
       // dict value as null and appends an absent-able field after the rest.
-      return space ? B_next(text, B_stringifyCall(B_parseCall(text.i), space), expectedSchema, expectedSchema) : text;
+      // An async piece leaves the text a promise.
+      const indent = (t: string) => B_stringifyCall(B_parseCall(t), space);
+      if (text.f & 1) {
+        const resolvedVar = B_varWithoutAllocation(input.g);
+        const output = B_next(text, `${text.v()}.then(${resolvedVar}=>${indent(resolvedVar)})`, expectedSchema, expectedSchema);
+        output.f |= 1;
+        return output;
+      }
+      return B_next(text, indent(text.i), expectedSchema, expectedSchema);
     } else {
       // Same fallback `json` uses: decode to string first (covers instances
       // with a string representation, e.g. Date), then serialize that.

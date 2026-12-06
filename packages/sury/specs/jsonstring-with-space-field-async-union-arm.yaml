@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ f: S.union([S.ipv4, S.blob]), g: S.string.with(S.to, S.string, { decode: { async: async (x) => x }, encode: "auto" }) }).with(S.to, S.jsonStringWithSpace(2))'
+  input: "{ f: string | Blob; g: string; }"
+  output: string
+  instantiations: 6248
+jsonSchema:
+  input: "Failed at f: Expected JSON, received ipv4 | Blob"
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>a===b||a.f===b.f&&a.g===b.g
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { f: ipv4 | Blob; g: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    isAsync: true
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[13](i);let v0=i.f,v2=i.g;for(;;){if(typeof v0==="string"){e[0].test(v0)||e[1](v0);break}if(v0 instanceof e[2])break;throw e[3](v0)}typeof v2==="string"||e[8](v2);let v1;try{v1=e[6](e[4](v2),v1=>{typeof v1==="string"||e[7](v1);return v1},e[5])}catch(x){e[5](x)}return Promise.all([v1]).then(([v1])=>{for(;;){if(typeof v0==="string"){v0="\""+v0+"\"";break}if(v0 instanceof e[10]){let v3=v0.arrayBuffer().then(e[9]);v0=v3.then(v3=>{return "\""+v3+"\""});break}throw e[11](v0)}let v4=Promise.resolve(v0);let v5=e[12](v1);let v7=v4.then(v4=>"{\"f\":"+v4+",\"g\":"+v5+"}");return v7.then(v6=>JSON.stringify(JSON.parse(v6),null,2))}).catch(e[14])}catch(v8){return e[15](v8)}}
+    examples:
+      ip:
+        input: '{ f: "1.2.3.4", g: "x" }'
+        output: '"{\n  \"f\": \"1.2.3.4\",\n  \"g\": \"x\"\n}"'
+      blob:
+        input: '{ f: new Blob(["x"]), g: "x" }'
+        output: '"{\n  \"f\": \"eA==\",\n  \"g\": \"x\"\n}"'
+      neither:
+        input: '{ f: "\"", g: "x" }'
+        error: 'Failed at f: Expected ipv4, received """'
+  decode:
+    isAsync: true
+    expression: i=>{try{let v1=i.f;let v0;try{v0=e[2](e[0](i.g),v0=>{typeof v0==="string"||e[3](v0);return v0},e[1])}catch(x){e[1](x)}return Promise.all([v0]).then(([v0])=>{for(;;){if(typeof v1==="string"){e[4].test(v1)||e[5](v1);v1="\""+v1+"\"";break}if(v1 instanceof e[7]){let v2=v1.arrayBuffer().then(e[6]);v1=v2.then(v2=>{return "\""+v2+"\""});break}throw e[8](v1)}let v3=Promise.resolve(v1);let v4=e[9](v0);let v6=v3.then(v3=>"{\"f\":"+v3+",\"g\":"+v4+"}");return v6.then(v5=>JSON.stringify(JSON.parse(v5),null,2))}).catch(e[10])}catch(v7){return e[11](v7)}}
+    examples:
+      ip:
+        input: '{ f: "1.2.3.4", g: "x" }'
+        output: '"{\n  \"f\": \"1.2.3.4\",\n  \"g\": \"x\"\n}"'
+      blob:
+        input: '{ f: new Blob(["x"]), g: "x" }'
+        output: '"{\n  \"f\": \"eA==\",\n  \"g\": \"x\"\n}"'
+      text outside the type:
+        input: '{ f: "\"", g: "x" }'
+        error: 'Failed at f: Expected ipv4, received """'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[10](v0);let v1=v0.f,v5=v0.g;let v2;for(;;){if(typeof v1==="string"){l3:{if(!(e[1].test(v1))){v2=[v2,e[2],v1];break l3}break}l4:{try{if(!(e[5](v1))){v2=[v2,e[6],v1];break l4}v1=new e[4]([e[3](v1)]);break}catch(x){v2=[v2,e[7](x)]}}}throw e[8](v1,v2)}typeof v5==="string"||e[9](v5);return {f:v1,g:v0.g}}catch(v6){e[11](v6)}}
+    examples:
+      ip:
+        input: '"{\n  \"f\": \"1.2.3.4\",\n  \"g\": \"x\"\n}"'
+        output: '{ f: "1.2.3.4", g: "x" }'
