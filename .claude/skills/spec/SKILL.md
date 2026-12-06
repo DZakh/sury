@@ -17,6 +17,8 @@ pnpm spec check [id…]           # the gate
 pnpm spec schema                # regenerate the specs' JSON Schemas
 ```
 
+- A schema that panics on purpose is a spec too: `spec new` writes `ts.schema`
+  and the `ts.constructionError` it throws, and nothing else.
 - **Follow the CLI's messages.** Each format rule reports its own fix. If a
   message is the problem, add a bullet under Spec Harness Suggestions in
   `CONTRIBUTING.md`.

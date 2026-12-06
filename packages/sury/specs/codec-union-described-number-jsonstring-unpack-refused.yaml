@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.union([S.meta(S.union([S.string, S.number]), { description: "d" }), S.boolean]).with(S.to, S.jsonString, "unpack")'
+  constructionError: "[Sury] Can't unpack number: it has no text. Put \"unpack\" on the text inside the union"

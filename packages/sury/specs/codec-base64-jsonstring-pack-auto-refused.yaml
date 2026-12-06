@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.base64.with(S.to, S.jsonString, { decode: "pack", encode: "auto" } as never)'
+  constructionError: '[Sury] Expected "pack" opposite "unpack"'

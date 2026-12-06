@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { schemaJson, scenariosSchemaJson, type Spec } from "./format";
+import { constructionErrorOf, schemaJson, scenariosSchemaJson, type Spec } from "./format";
 import {
   SPECS_DIR,
   SCHEMA_PATH,
@@ -190,7 +190,13 @@ const cmdNew = async (): Promise<void> => {
   try {
     schema = evalSchema(ts);
   } catch (e) {
-    fail(`--ts did not evaluate: ${(e as Error).message}`);
+    const message = (e as Error).message;
+    // A panic of Sury's own is a refusal the spec can pin. Anything else (a
+    // syntax error, a typo calling undefined) is the --ts being wrong.
+    if (!message.startsWith("[Sury] ")) fail(`--ts did not evaluate: ${message}`);
+    writeFileSync(file, serialize({ ts: { schema: ts, constructionError: message } } as unknown as Spec));
+    console.log(`new ${id} -> specs/${id}.yaml (ts.schema refuses to construct, and that refusal is the whole spec)`);
+    return;
   }
   const typeInfo = await deriveTypeInfo(ts);
   // scaffoldJsonSchema tolerates a schema it can't represent (records the
@@ -368,11 +374,10 @@ const cmdCheck = async (): Promise<void> => {
           schema = evalSchema(obj.ts.schema);
           evaluated = true;
         } catch (e) {
-          if (obj.ts.constructionError !== undefined) {
-            persist({
-              ...obj,
-              ts: { ...obj.ts, constructionError: (e as Error).message },
-            });
+          // Rewritten whole: nothing but the schema and its message belongs
+          // in a refusal, so a dimension left from before it refused goes.
+          if (constructionErrorOf(obj) !== undefined) {
+            persist({ ts: { schema: obj.ts.schema, constructionError: (e as Error).message } } as unknown as Spec);
           }
         }
         // `evaluated`, not `schema` truthiness - ts.schema could evaluate to

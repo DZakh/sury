@@ -9,6 +9,7 @@ import {
   JSON_SCHEMA_TARGETS,
   isSkip,
   isCreationError,
+  constructionErrorOf,
   type Spec,
   type BundleSize,
   type Example,
@@ -111,7 +112,7 @@ const changedOptional = (
 // field would report as a change. That's noise - the `wrote <id>` line already
 // named it. Listed as new instead, mirroring bundleSize's "first recorded".
 const isNewSpec = (before: Spec): boolean =>
-  (before as Partial<Spec>).jsonSchema === undefined;
+  (before as Partial<Spec>).jsonSchema === undefined && constructionErrorOf(before) === undefined;
 
 const specDeltas = (
   changes: SpecChange[],
@@ -124,6 +125,17 @@ const specDeltas = (
   for (const { id, before, after } of changes) {
     if (isNewSpec(before)) {
       added.push(id);
+      continue;
+    }
+    // A refusal records nothing but its message, so that is all there is to
+    // compare, and a spec that starts or stops refusing reads as the flip.
+    if (constructionErrorOf(before) !== undefined || constructionErrorOf(after) !== undefined) {
+      changedOptional(
+        `${id}.ts.constructionError`,
+        constructionErrorOf(before) as string | undefined,
+        constructionErrorOf(after) as string | undefined,
+        behavior,
+      );
       continue;
     }
     if (

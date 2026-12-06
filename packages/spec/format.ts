@@ -258,22 +258,19 @@ const operations = S.schema({
 // A future `res` (ReScript) surface would sit alongside this with its own,
 // smaller shape (no `input`, since ReScript's `S.t<'value>` has no separate
 // Input type parameter; no `instantiations`, a TS/attest-only concept).
+const schemaSource = S.string.with(S.meta, {
+  description:
+    "The schema under test, as JS `.with`-chain source (e.g. `S.string.with(S.minLength, 3)`). " +
+    "You write this by hand; `spec check --write` never touches it.",
+});
+
 const ts = S.schema({
-  schema: S.string.with(S.meta, {
-    description:
-      "The schema under test, as JS `.with`-chain source (e.g. `S.string.with(S.minLength, 3)`). " +
-      "You write this by hand; `spec check --write` never touches it.",
-  }),
+  schema: schemaSource,
   aliases: S.optional(S.array(S.string)).with(S.meta, {
     description:
       "Alternate `.with`-chain sources that must produce a schema equivalent to `schema` - " +
       "same ts.input/ts.output, jsonSchema, and operations. Checked live (not separately " +
       "snapshotted) by `spec check`. You write these by hand.",
-  }),
-  constructionError: S.optional(S.string).with(S.meta, {
-    description:
-      "The error thrown when `ts.schema` is evaluated — a panic at construction, not at " +
-      "operation compile. Filled by `spec check --write`. Omit when the schema constructs.",
   }),
   input: orSkip(S.string).with(S.meta, {
     description: "`S.Input<typeof schema>` as a TS type string. Filled by `spec check --write`.",
@@ -435,6 +432,36 @@ export const specSchema = S.schema({
   });
 export type Spec = S.Output<typeof specSchema>;
 
+// A schema whose construction throws on purpose has no type, document or
+// operation to record: the message is its whole contract.
+const refusedSpecSchema = S.schema({
+  ts: S.schema({
+    schema: schemaSource,
+    constructionError: S.string.with(S.meta, {
+      description:
+        "The error thrown when `ts.schema` is evaluated, a panic at construction rather than at " +
+        "operation compile. Written by `spec new` and kept by `spec check --write`.",
+    }),
+  })
+    .with(S.strict)
+    .with(S.meta, { description: "The schema that refuses to construct, and what it throws." }),
+})
+  .with(S.strict)
+  .with(S.meta, {
+    description:
+      "A schema that refuses to construct: `ts.schema` and the `ts.constructionError` it throws, and nothing else.",
+  });
+export type RefusedSpec = S.Output<typeof refusedSpecSchema>;
+
+const anySpecSchema = S.union([specSchema, refusedSpecSchema]).with(S.meta, {
+  description: "One schema's complete, machine-checked contract. See the `spec` skill.",
+});
+
+// Read off the field rather than the shape, so a refusal spec that still
+// carries other dimensions is told so instead of read as a full one.
+export const constructionErrorOf = (spec: Spec | RefusedSpec): unknown =>
+  (spec as { ts?: { constructionError?: unknown } } | null | undefined)?.ts?.constructionError;
+
 export type OpName = "parse" | "decode" | "encode" | "assert" | "is";
 
 // Ordered dimension keys - the canonical key order for `spec format`. Built via
@@ -453,7 +480,7 @@ export const KEY_ORDER = keyOrder<Spec>({
 export const IS_EQUAL_KEY_ORDER = keyOrder<IsEqualSides>({ input: true, output: true });
 export const VS_KEY_ORDER = keyOrder<Spec["vs"]>({ zod: true });
 export const VS_ZOD_KEY_ORDER = keyOrder<ZodOverwrite>({ schema: true, divergence: true, input: true, output: true });
-export const TS_KEY_ORDER = keyOrder<Spec["ts"]>({
+export const TS_KEY_ORDER = keyOrder<Spec["ts"] & RefusedSpec["ts"]>({
   schema: true,
   aliases: true,
   constructionError: true,
@@ -515,10 +542,15 @@ const tryParse = <T>(fn: (obj: unknown) => T, obj: unknown): ParseResult<T> => {
   }
 };
 
-export const validate = (obj: unknown): ParseResult<Spec> => tryParse(parse(specSchema), obj);
+// Chosen by the field rather than as a union, whose failure would list both
+// forms in full where one names the key that is wrong.
+export const validate = (obj: unknown): ParseResult<Spec> =>
+  constructionErrorOf(obj as Spec) === undefined
+    ? tryParse(parse(specSchema), obj)
+    : (tryParse(parse(refusedSpecSchema), obj) as ParseResult<Spec>);
 
 export const schemaJson = (): string =>
-  JSON.stringify(S.toJSONSchema(specSchema), null, 2) + "\n";
+  JSON.stringify(S.toJSONSchema(anySpecSchema), null, 2) + "\n";
 
 // ---- bundleSize.yaml -------------------------------------------------------
 

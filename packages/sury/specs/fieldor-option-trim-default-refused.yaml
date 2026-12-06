@@ -2,24 +2,3 @@
 ts:
   schema: 'S.object((s) => ({ f: s.fieldOr("f", (S as any).$option(S.string.with(S.trim)), " a") }))'
   constructionError: '[Sury] Invalid default for string | undefined: the schema outputs " a" as "a"'
-  input:
-    _skip: not-applicable
-  output:
-    _skip: not-applicable
-  instantiations:
-    _skip: not-applicable
-jsonSchema:
-  input: ""
-  output: ""
-isEqual:
-  _skip: not-applicable
-compare:
-  _skip: not-applicable
-vs:
-  zod:
-    _skip: not-applicable
-operations:
-  parse:
-    creationError: ""
-  decode: eq-to-parse
-  encode: eq-to-parse

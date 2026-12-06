@@ -2,24 +2,3 @@
 ts:
   schema: 'S.object((s) => ({ f: s.fieldOr("f", S.schema(null).with(S.to, S.number, { decode: () => 0, encode: () => null }), 2) }))'
   constructionError: "[Sury] Invalid default for null | undefined: the schema outputs 2 as 0"
-  input:
-    _skip: not-applicable
-  output:
-    _skip: not-applicable
-  instantiations:
-    _skip: not-applicable
-jsonSchema:
-  input: ""
-  output: ""
-isEqual:
-  _skip: not-applicable
-compare:
-  _skip: not-applicable
-vs:
-  zod:
-    _skip: not-applicable
-operations:
-  parse:
-    creationError: ""
-  decode: eq-to-parse
-  encode: eq-to-parse

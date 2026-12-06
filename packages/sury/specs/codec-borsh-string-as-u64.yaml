@@ -2,24 +2,3 @@
 ts:
   schema: S.borsh.with(S.to, S.string.with(S.borshType, "u64" as never))
   constructionError: "[Sury] S.borsh can't encode string as u64. A width goes on S.number, S.bigint or their literals"
-  input: Uint8Array<ArrayBufferLike>
-  output: unknown
-  instantiations: 4803
-jsonSchema:
-  input: Expected JSON, received Uint8Array
-  output: '{ type: "string" }'
-  fromOutputType: string
-isEqual:
-  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
-  output: strictEqual
-compare:
-  input: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
-  output: strictCompare
-vs:
-  zod:
-    _skip: todo(#…)
-operations:
-  parse:
-    creationError: "SuryError: S.borsh can't encode string as u64. A width goes on S.number, S.bigint or their literals"
-  decode: eq-to-parse
-  encode: eq-to-parse

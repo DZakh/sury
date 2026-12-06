@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.uint8Array).with(S.to, S.jsonString, "unpack")
+  constructionError: "[Sury] Can't unpack undefined: it has no text. Put \"unpack\" on the text inside the union"

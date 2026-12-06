@@ -607,7 +607,69 @@ test("schema source doesn't evaluate (syntax error)", async () => {
   await expect(runCheck("string", serialize(spec))).resolves.toMatchInlineSnapshot(`
     {
       "stderr": "✗ string
-        ts.schema did not evaluate: Expression expected. - if this panic is the contract, add ts.constructionError",
+        ts.schema did not evaluate: Expression expected. - if this panic is the contract, the spec is ts.schema and ts.constructionError alone (\`pnpm spec new\` writes it)",
+      "stdout": "",
+    }
+  `);
+});
+
+// A refusal records its message and nothing else, so a dimension left on it
+// is named for removal.
+const refusalBaseline = readSpec(listSpecFiles().find((f) => specId(f) === "codec-blob-file-reading-refused")!);
+
+const mutateRefusal = (patch: (ts: Record<string, unknown>) => void, from: Spec = refusalBaseline): Spec => {
+  const spec = structuredClone(from);
+  patch(spec.ts as unknown as Record<string, unknown>);
+  return spec;
+};
+
+test("a refusal spec checks with its schema and message alone", async () => {
+  await expect(runCheck("codec-blob-file-reading-refused", serialize(refusalBaseline))).resolves.toMatchInlineSnapshot(`
+    {
+      "stderr": "",
+      "stdout": "✓ codec-blob-file-reading-refused",
+    }
+  `);
+});
+
+test("a refusal spec carrying another dimension names it", async () => {
+  const spec = mutateRefusal((ts) => {
+    ts.schema = refusalBaseline.ts.schema;
+    ts.constructionError = (refusalBaseline.ts as unknown as Record<string, unknown>).constructionError;
+  }, baseline);
+  await expect(runCheck("codec-blob-file-reading-refused", serialize(spec))).resolves.toMatchInlineSnapshot(`
+    {
+      "stderr": "✗ codec-blob-file-reading-refused
+        ts.constructionError: a schema that refuses to construct has nothing else to record - drop jsonSchema, isEqual, compare, vs, operations, ts.aliases, ts.input, ts.output, ts.instantiations
+        schema: Failed at ["ts"]: Unrecognized key "aliases"",
+      "stdout": "",
+    }
+  `);
+});
+
+test("a refusal spec whose message moved shows the diff", async () => {
+  const spec = mutateRefusal((ts) => {
+    ts.constructionError = "[Sury] an older wording";
+  });
+  await expect(runCheck("codec-blob-file-reading-refused", serialize(spec))).resolves.toMatchInlineSnapshot(`
+    {
+      "stderr": "✗ codec-blob-file-reading-refused
+        ts.constructionError differs:
+    - [Sury] an older wording
+    + [Sury] Can't pick a reading for this link. Use {decode, encode} coders instead",
+      "stdout": "",
+    }
+  `);
+});
+
+test("a refusal spec whose schema now constructs is told to scaffold again", async () => {
+  const spec = mutateRefusal((ts) => {
+    ts.schema = "S.string";
+  });
+  await expect(runCheck("codec-blob-file-reading-refused", serialize(spec))).resolves.toMatchInlineSnapshot(`
+    {
+      "stderr": "✗ codec-blob-file-reading-refused
+        ts.constructionError is set but ts.schema evaluated - delete the spec and scaffold it again with \`pnpm spec new\`",
       "stdout": "",
     }
   `);

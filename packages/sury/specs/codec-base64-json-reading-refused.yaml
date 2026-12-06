@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.base64.with(S.to, S.json, { decode: "pack", encode: "unpack" } as const)'
+  constructionError: "[Sury] Can't pick a reading for this link. Use {decode, encode} coders instead"

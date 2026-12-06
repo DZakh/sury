@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.string).with(S.to, S.optional(S.jsonString), "unpack")
+  aliases:
+    - S.optional(S.string.with(S.to, S.jsonString, "unpack"))
+  input: string | undefined
+  output: string | undefined
+  instantiations: 4636
+jsonSchema:
+  input: Expected JSON, received string | undefined
+  output: Expected JSON, received JSON string | undefined
+isEqual: strictEqual
+compare: (a,b)=>a===b?0:(a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="string"){try{JSON.parse(i)}catch(t){e[0](i)}break}if(i===void 0)break;throw e[1](i)}return i}catch(v0){e[2](v0)}}
+    examples:
+      absent:
+        input: undefined
+        output: undefined
+      text:
+        input: '"[1]"'
+        output: '"[1]"'
+      not-json:
+        input: '"a b"'
+        error: Expected JSON string, received "a b"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{(typeof i==="string"||i===void 0)||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      absent:
+        input: undefined
+        output: undefined
+      text:
+        input: '"[1]"'
+        output: '"[1]"'

@@ -47,6 +47,7 @@ import {
   isZodOverwrite,
   isCreationError,
   isEqualSidesForm,
+  constructionErrorOf,
   validate,
   validateBundleSize,
   validateScenarios,
@@ -2624,11 +2625,25 @@ export const checkSpec = async (
   const errs: string[] = [];
 
   const v = validate(obj);
+  const refusal = constructionErrorOf(obj);
+  // The shape check stops at the first key it doesn't know; this names all.
+  if (!v.ok && refusal !== undefined) {
+    const extra = [
+      ...Object.keys(obj).filter((key) => key !== "ts"),
+      ...Object.keys(obj.ts ?? {})
+        .filter((key) => key !== "schema" && key !== "constructionError")
+        .map((key) => `ts.${key}`),
+    ];
+    if (extra.length)
+      errs.push(
+        `ts.constructionError: a schema that refuses to construct has nothing else to record - drop ${extra.join(", ")}`,
+      );
+  }
   if (!v.ok) errs.push(`schema: ${v.error}`);
   const spec = v.ok ? v.value : obj;
 
   lintSkips(spec, "", errs);
-  lintExamples(spec, errs);
+  if (refusal === undefined) lintExamples(spec, errs);
   undeclaredAssignments(spec, errs);
 
   // Collected on its own because it decides whether anything below may RUN.
@@ -2664,17 +2679,19 @@ export const checkSpec = async (
     evaluated = true;
   } catch (e) {
     const message = (e as Error).message;
-    if (spec.ts.constructionError !== undefined) {
-      if (spec.ts.constructionError !== message)
-        errs.push(`ts.constructionError differs:\n${diffText(spec.ts.constructionError, message)}`);
-    } else {
+    if (typeof refusal === "string") {
+      if (refusal !== message) errs.push(`ts.constructionError differs:\n${diffText(refusal, message)}`);
+    } else if (refusal === undefined) {
       errs.push(
-        `ts.schema did not evaluate: ${message} - if this panic is the contract, add ts.constructionError`,
+        `ts.schema did not evaluate: ${message} - if this panic is the contract, the spec is ts.schema and ` +
+          "ts.constructionError alone (`pnpm spec new` writes it)",
       );
     }
   }
-  if (evaluated && spec.ts.constructionError !== undefined) {
-    errs.push(`ts.constructionError is set but ts.schema evaluated - omit constructionError`);
+  if (evaluated && refusal !== undefined) {
+    errs.push(
+      "ts.constructionError is set but ts.schema evaluated - delete the spec and scaffold it again with `pnpm spec new`",
+    );
   }
   if (evaluated && !isUsableSchema(schema)) {
     errs.push(`ts.schema evaluated but isn't a Sury schema`);

@@ -349,16 +349,9 @@ case the harness *should* have caught or guided better - a missing check, a weak
 error message, a strictness gap that let a bad spec through - add a bullet here
 instead of silently working around it.
 
-- `ts.constructionError` records a schema that throws while it is built, but
-  such a spec still has to carry `ts.input`, `ts.output`, `instantiations`,
-  `jsonSchema` and the three operations, none of which exists for a schema that
-  never constructs - and `spec new` refuses the schema outright. A construction
-  that throws on purpose is a contract like any other:
-  `S.recursive("N", (n) => S.schema({ kid: S.optional(n, x) }))` is refused
-  there, and `"unpack"` on a source arm with no text is refused by `S.to`.
-  Making those dimensions optional when `constructionError` is set would let
-  every such rule live in a spec; until then they are pinned by tests
-  (`tests/content_test.ts` holds the `S.to` ones).
+- An example's name is a YAML key, so one spelled `null` (or `~`) parses as no
+  name at all and is recorded as `""` without a word. A name the reader can't
+  refer back to is worth refusing.
 
 - A spec records what an operation does, never what compiling it leaves behind
   on a schema that is not the subject. The parse loop used to adopt the first
