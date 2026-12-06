@@ -43,7 +43,6 @@ import {
   B_unsupportedDecode,
   B_throw,
   B_conversionFail,
-  B_unionHeld,
 } from "./builder";
 import {
   objectDecoder
@@ -274,8 +273,10 @@ export const getMutErrorMessage = (mut: Internal): SchemaErrorMessage => {
 }
 
 // The arm's decoder is what meets the source, so a union target hands the
-// reading to the arm carrying a payload, through a nested member held flat
-// (B_contentNode finds it there). An array is replaced only when an arm in it
+// reading to the arm carrying a payload, nested or not. B_contentNode reads it
+// only through a member held flat; stamping one kept whole as well hands it the
+// reading the caller chose, and keeps the walk that tells the two apart out of
+// every bundle linking with S.to. An array is replaced only when an arm in it
 // changed: unionResolveToUnion knows an arm producing the whole target union
 // by the shared `anyOf` reference.
 const codecReadArms = (arms: Internal[], reading: number): Internal[] => {
@@ -285,7 +286,7 @@ const codecReadArms = (arms: Internal[], reading: number): Internal[] => {
     if (arm.flags & 3) {
       armMut = copySchema(arm);
       armMut.flags = (arm.flags & ~12) | reading;
-    } else if (B_unionHeld(arm, true)[0] !== arm) {
+    } else if (arm.anyOf) {
       const held = codecReadArms(arm.anyOf!, reading);
       if (held !== arm.anyOf) {
         armMut = copySchema(arm);

@@ -5,8 +5,8 @@ exports:
   $Metadata_Id_make: 6172
   $Metadata_get: 6165
   $Metadata_set: 6183
-  $Option_getOr: 16544
-  $Option_getOrWith: 16544
+  $Option_getOr: 16536
+  $Option_getOrWith: 16537
   $encodeAsResult: 6470
   $encodeAsResultPromise: 6470
   $makeAsResult: 6923
@@ -19,7 +19,7 @@ exports:
   $parseAsResultPromise: 6470
   $schema: 11068
   $setExnId: 6166
-  $to: 8509
+  $to: 8502
   $unit: 6551
   Error: 6162
   any: 6159
@@ -67,7 +67,7 @@ exports:
   extendJSONSchema: 6251
   file: 8552
   formData: 13255
-  fromJSONSchemaOrThrow: 35149
+  fromJSONSchemaOrThrow: 35144
   global: 6204
   gt: 7447
   gte: 7449
@@ -98,7 +98,7 @@ exports:
   jsonStringWithSpace: 24867
   ksuid: 6661
   length: 7396
-  list: 12158
+  list: 11968
   literal: 11048
   lt: 7449
   lte: 7448
@@ -125,11 +125,11 @@ exports:
   never: 6224
   noValidation: 6173
   nonEmpty: 7416
-  nullable: 20639
-  nullish: 20642
+  nullable: 20640
+  nullish: 20643
   number: 6677
   object: 13358
-  optional: 20628
+  optional: 20625
   parseAsPromisableResult: 6472
   parseAsPromiseOrReject: 6469
   parseAsResult: 6470
@@ -156,13 +156,13 @@ exports:
   string: 6458
   strip: 6312
   symbol: 6366
-  to: 8035
+  to: 8026
   toInputExpression: 6159
   toInputJSONSchemaOrThrow: 8639
   toOutputExpression: 6167
   toOutputJSONSchemaOrThrow: 8648
   toProtoOrThrow: 19719
-  trim: 7213
+  trim: 7019
   tuple: 12323
   uint8Array: 7849
   ulid: 6689
