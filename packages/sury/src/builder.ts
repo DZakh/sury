@@ -651,9 +651,13 @@ export const B_merge = (val: Val, out?: HoistCond): string => {
       // and a stable input var - a non-transforming val, or a union case's
       // input (`w`) - else the lifted check runs before that producer (the
       // str->to(option(int)) "v0 is not defined" bug class). A checked val
-      // with no prev at all stays inline.
+      // with no prev at all stays inline. The var is read before deciding:
+      // naming a transform's result is code, and B_settled has to see it
+      // (a case converting to `""+i` that a literal target then checks).
+      // No prev means this is the operation argument itself, and its own var
+      // already holds the value the checks are about.
+      const inputVar = out || val.e.noValidation !== true ? (current || val).v() : "";
       if (out && (!val.t || B_settled(val))) {
-        const inputVar = (current || val).v();
         const checks = val.vc;
         let hoisted = "";
         for (let i = 0; i < checks.length; i++) {
@@ -673,9 +677,7 @@ export const B_merge = (val: Val, out?: HoistCond): string => {
           out.h.unshift({ v: val, i: inputVar, c: hoisted });
         }
       } else if (val.e.noValidation !== true) {
-        // No prev means this is the operation argument itself, and its own var
-        // already holds the value the checks are about.
-        currentCode = B_emitChecks(val, (current || val).v());
+        currentCode = B_emitChecks(val, inputVar);
       }
     }
 
