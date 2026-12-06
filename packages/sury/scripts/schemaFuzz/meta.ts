@@ -25,8 +25,9 @@
 // when it holds it flat, ending with other than its members and the peer,
 // has no meta-free copy with the same members, so it is skipped.
 //
-// Each drawn union meets one composition, peer and other side in turn, so a
-// run reaches all of them without compiling every one per schema.
+// Each drawn union takes the next two turns of one rotation over the
+// compositions, peers and other sides, so a run reaches all of them without
+// compiling every one per schema.
 
 import { show, structural } from "../unionFuzz/sample";
 import { type Ctx, type Family, reason } from "./context";
