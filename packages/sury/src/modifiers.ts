@@ -43,6 +43,7 @@ import {
   B_unsupportedDecode,
   B_throw,
   B_conversionFail,
+  B_unionHeld,
 } from "./builder";
 import {
   objectDecoder
@@ -272,6 +273,30 @@ export const getMutErrorMessage = (mut: Internal): SchemaErrorMessage => {
   return em;
 }
 
+// The arm's decoder is what meets the source, so a union target hands the
+// reading to the arm carrying a payload, through a nested member held flat
+// (B_contentNode finds it there). An array is replaced only when an arm in it
+// changed: unionResolveToUnion knows an arm producing the whole target union
+// by the shared `anyOf` reference.
+const codecReadArms = (arms: Internal[], reading: number): Internal[] => {
+  let changed = false;
+  const next = arms.map((arm) => {
+    let armMut: Internal | undefined;
+    if (arm.flags & 3) {
+      armMut = copySchema(arm);
+      armMut.flags = (arm.flags & ~12) | reading;
+    } else if (B_unionHeld(arm, true)[0] !== arm) {
+      const held = codecReadArms(arm.anyOf!, reading);
+      if (held !== arm.anyOf) {
+        armMut = copySchema(arm);
+        armMut.anyOf = held;
+      }
+    }
+    return armMut ? ((changed = true), armMut) : arm;
+  });
+  return changed ? next : arms;
+};
+
 // The `S.to` codec wiring: the decode slot rides the source's output node as
 // its `parser`, the encode slot a copy of the target as its `serializer`.
 // That placement is what makes reversal free: `reverseSwap` trades the two
@@ -305,18 +330,7 @@ export const codecTo = (
       }
       if (opened) {
         targetMut.flags = (targetMut.flags & ~12) | (decode ? 4 : 8);
-        // The arm's decoder is what meets the source, so a union target hands
-        // the reading to the arm carrying a payload. The array is replaced
-        // only then: unionResolveToUnion knows an arm producing the whole
-        // target union by the shared `anyOf` reference.
-        if (targetMut.anyOf?.some((arm) => arm.flags & 3)) {
-          targetMut.anyOf = targetMut.anyOf.map((arm) => {
-            if (!(arm.flags & 3)) return arm;
-            const armMut = copySchema(arm);
-            armMut.flags = (arm.flags & ~12) | (decode ? 4 : 8);
-            return armMut;
-          });
-        }
+        if (targetMut.anyOf) targetMut.anyOf = codecReadArms(targetMut.anyOf, decode ? 4 : 8);
       }
       mut.to = targetMut;
     } else {

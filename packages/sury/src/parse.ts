@@ -453,6 +453,9 @@ const reverseDict = (dict: Record<string, Internal>): Record<string, Internal> =
   return reversed;
 }
 
+const reverseReadingOf = (schema: Internal): Internal["reverseReading"] =>
+  schema.reverseReading || schema.anyOf?.map(reverseReadingOf).find((reading) => reading);
+
 // The general `reversed` getter: every schema can answer its reverse - the
 // self-reverse prototype shadows this with `this`, and a first read here
 // computes, then caches both directions as own non-enumerable properties
@@ -474,11 +477,12 @@ Object.defineProperty(schemaPrototype, reversedKey, {
       reverseSwap(record, "refiner", "inputRefiner");
       // The link into this node is now the one out of it, read the other way.
       // Only a chain a content schema is part of has a reading anything reads,
-      // so the schema that answers it is found on this node, the next, or the
-      // next's arms - and a bundle with no content schema ships none of it.
-      const reverseReading =
-        mut.reverseReading ||
-        (next && (next.reverseReading || next.anyOf?.find((arm) => arm.reverseReading)?.reverseReading));
+      // so the schema that answers it is found on this node, the next, or
+      // anywhere among the next's arms - and a bundle with no content schema
+      // ships none of it. Found loosely: the answer itself picks the arm that
+      // reads (B_contentNode), so a walk here would only ship that one to every
+      // bundle.
+      const reverseReading = mut.reverseReading || (next && reverseReadingOf(next));
       const flags = (mut.flags & ~12) | (reverseReading ? reverseReading(mut, next) : 0);
       flags ? (mut.flags = flags) : delete record["flags"];
       // Deleted, not parked in a holding field: encode has no absent-input arm,

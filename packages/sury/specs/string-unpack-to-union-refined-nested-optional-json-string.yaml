@@ -1,0 +1,100 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.string.with(S.to, S.union([S.union([S.optional(S.jsonString), S.literal(1)]).with(S.refine, (v) => v !== "\"z\""), S.boolean]), "unpack")
+  input: string
+  output: string | boolean | 1 | undefined
+  instantiations: 6797
+jsonSchema:
+  input: '{ anyOf: [{ type: "string" }, { type: "string", const: "1" }] }'
+  output: '{ anyOf: [{ type: "string", contentMediaType: "application/json" }, { type: "number", const: 1 }, { type: "boolean" }] }'
+  fromOutputType: string | boolean | 1
+  openapi-3.0:
+    input: '{ anyOf: [{ type: "string" }, { type: "string", enum: ["1"] }] }'
+    output: '{ anyOf: [{ type: "string" }, { type: "number", enum: [1] }, { type: "boolean" }] }'
+isEqual: strictEqual
+compare:
+  input: strictCompare
+  output: "throws: [Sury] Can't compare JSON string | 1 | boolean | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="string"||e[7](i);let v2;for(;;){l3:{try{let v0;for(;;){l1:{try{JSON.parse(i)}catch(t){v0=[v0,e[0],i];break l1}break}if(i==="1"){i=1;break}v2=[v2,e[1](i,v0)];break l3}if(!(e[2](i))){v2=[v2,e[3],i];break l3}break}catch(x){v2=[v2,e[5](x)]}}l5:{let v4;if(!((v4=i==="true")||i==="false")){v2=[v2,e[4],i];break l5}i=v4;break}throw e[6](i,v2)}return i}catch(v6){e[8](v6)}}
+    examples:
+      document:
+        input: '"\"a\""'
+        output: '"\"a\""'
+      refused:
+        input: '"\"z\""'
+        error: |-
+          Expected JSON string | 1 | boolean | undefined, received ""z""
+          - Refinement failed
+          - Expected boolean, received ""z""
+      not-json:
+        input: '"z"'
+        error: |-
+          Expected JSON string | 1 | boolean | undefined, received "z"
+          - Expected JSON string | 1, received "z"
+            - Expected JSON string, received "z"
+          - Expected boolean, received "z"
+      number:
+        input: '"1"'
+        output: '"1"'
+      boolean:
+        input: '"true"'
+        output: '"true"'
+      json-null:
+        input: '"null"'
+        output: '"null"'
+  decode:
+    expression: i=>{try{let v2;for(;;){l3:{try{let v0;for(;;){l1:{try{JSON.parse(i)}catch(t){v0=[v0,e[0],i];break l1}break}if(i==="1"){i=1;break}v2=[v2,e[1](i,v0)];break l3}if(!(e[2](i))){v2=[v2,e[3],i];break l3}break}catch(x){v2=[v2,e[5](x)]}}l5:{let v4;if(!((v4=i==="true")||i==="false")){v2=[v2,e[4],i];break l5}i=v4;break}throw e[6](i,v2)}return i}catch(v6){e[7](v6)}}
+    examples:
+      document:
+        input: '"\"a\""'
+        output: '"\"a\""'
+      refused:
+        input: '"\"z\""'
+        error: |-
+          Expected JSON string | 1 | boolean | undefined, received ""z""
+          - Refinement failed
+          - Expected boolean, received ""z""
+      not-json:
+        input: '"z"'
+        error: |-
+          Expected JSON string | 1 | boolean | undefined, received "z"
+          - Expected JSON string | 1, received "z"
+            - Expected JSON string, received "z"
+          - Expected boolean, received "z"
+      number:
+        input: '"1"'
+        output: '"1"'
+      boolean:
+        input: '"true"'
+        output: '"true"'
+      json-null:
+        input: '"null"'
+        output: '"null"'
+  encode:
+    expression: i=>{try{let v0;for(;;){if(typeof i==="boolean"){i=""+i;break}l1:{for(;;){if(typeof i==="string"){try{JSON.parse(i)}catch(t){e[0](i)}e[1](i)||e[2](i);break}if(typeof i==="number"&&i==i&&i===1){e[1](i)||e[3](i);i="1";break}v0=[v0,e[4](i)];break l1}break}throw e[5](i,v0)}return i}catch(v2){e[6](v2)}}
+    examples:
+      document:
+        input: '"\"a\""'
+        output: '"\"a\""'
+      refused:
+        input: '"\"z\""'
+        error: Refinement failed
+      not-json:
+        input: '"z"'
+        error: Expected JSON string, received "z"
+      number:
+        input: "1"
+        output: '"1"'
+      boolean:
+        input: "true"
+        output: '"true"'
+      none:
+        input: undefined
+        error: |-
+          Expected JSON string | 1 | boolean | undefined, received undefined
+          - Expected JSON string | 1, received undefined
