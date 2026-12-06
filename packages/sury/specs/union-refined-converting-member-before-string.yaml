@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union([S.union([S.string.with(S.to, S.number), S.boolean]).with(S.refine, (v) => v !== 0), S.string])
+  input: string | boolean
+  output: string | number | boolean
+  instantiations: 6360
+jsonSchema:
+  input: '{ anyOf: [{ anyOf: [{ type: "string" }, { type: "boolean" }] }, { type: "string" }] }'
+  output: '{ anyOf: [{ anyOf: [{ type: "number" }, { type: "boolean" }] }, { type: "string" }] }'
+isEqual: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare string | boolean. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare number | boolean | string. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v1;for(;;){l2:{try{for(;;){if(typeof i==="string"){let v0=+i;if(!(v0==v0&&(v0||i.trim()))){v1=[v1,e[2],i];break l2}if(!(e[0](v0))){v1=[v1,e[1],v0];break l2}i=v0;break}if(typeof i==="boolean"){if(!(e[0](i))){v1=[v1,e[3],i];break l2}break}v1=[v1,e[4](i)];break l2}break}catch(x){v1=[v1,e[5](x)]}}if(typeof i==="string")break;throw e[6](i,v1)}return i}catch(v3){e[7](v3)}}
+    examples:
+      refused-number:
+        input: '"0"'
+        output: '"0"'
+      number:
+        input: '"1"'
+        output: "1"
+      boolean:
+        input: "true"
+        output: "true"
+      text:
+        input: '"a"'
+        output: '"a"'
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v0;for(;;){if(typeof i==="string")break;l1:{for(;;){if(typeof i==="number"&&i==i){e[0](i)||e[1](i);i=""+i;break}if(typeof i==="boolean"){e[0](i)||e[2](i);break}v0=[v0,e[3](i)];break l1}break}throw e[4](i,v0)}return i}catch(v2){e[5](v2)}}
+    examples:
+      number:
+        input: "1"
+        output: '"1"'
+      zero:
+        input: "0"
+        error: Refinement failed
+      boolean:
+        input: "false"
+        output: "false"
+      text:
+        input: '"a"'
+        output: '"a"'

@@ -20,7 +20,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{typeof i==="string"||e[9](i);let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}let v1;for(;;){l2:{try{for(;;){if(typeof v0==="string")break;if(v0===null){v0=void 0;break}v1=[v1,e[1](v0)];break l2}if(!(e[2](v0))){v1=[v1,e[3],v0];break l2}break}catch(x){v1=[v1,e[7](x)]}}if(typeof v0==="string"){l3:{try{if(!(e[5](v0))){v1=[v1,e[6],v0];break l3}v0=e[4](v0);break}catch(x){v1=[v1,e[7](x)]}}}throw e[8](v0,v1)}return v0}catch(v4){e[10](v4)}}
+    expression: i=>{try{typeof i==="string"||e[13](i);let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}let v6;for(;;){l7:{try{let v1;for(;;){l4:{if(typeof v0==="string"){for(;;){l2:{try{if(!(e[1](v0))){v1=[v1,e[2],v0];break l2}break}catch(x){v1=[v1,e[5](x)]}}l3:{try{JSON.parse(v0)}catch(t){v1=[v1,e[3],v0];break l3}if(!(e[1](v0))){v1=[v1,e[4],v0];break l3}break}break l4}break}if(v0===null){let v5=void 0;if(!(e[1](v5))){v6=[v6,e[6],v5];break l7}v0=v5;break}}v6=[v6,e[7](v0,v1)];break l7}break}catch(x){v6=[v6,e[11](x)]}}if(typeof v0==="string"){l8:{try{if(!(e[9](v0))){v6=[v6,e[10],v0];break l8}v0=e[8](v0);break}catch(x){v6=[v6,e[11](x)]}}}throw e[12](v0,v6)}return v0}catch(v9){e[14](v9)}}
     examples:
       text:
         input: '"\"a\""'
@@ -38,10 +38,12 @@ operations:
         input: '"\"z\""'
         error: |-
           Expected string | JSON string | base64 | null, received "z"
-          - Refinement failed
+          - Expected string | JSON string | null, received "z"
+            - Refinement failed
+            - Expected JSON string, received "z"
           - Expected base64, received "z"
   decode:
-    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}let v1;for(;;){l2:{try{for(;;){if(typeof v0==="string")break;if(v0===null){v0=void 0;break}v1=[v1,e[1](v0)];break l2}if(!(e[2](v0))){v1=[v1,e[3],v0];break l2}break}catch(x){v1=[v1,e[7](x)]}}if(typeof v0==="string"){l3:{try{if(!(e[5](v0))){v1=[v1,e[6],v0];break l3}v0=e[4](v0);break}catch(x){v1=[v1,e[7](x)]}}}throw e[8](v0,v1)}return v0}catch(v4){e[9](v4)}}
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}let v6;for(;;){l7:{try{let v1;for(;;){l4:{if(typeof v0==="string"){for(;;){l2:{try{if(!(e[1](v0))){v1=[v1,e[2],v0];break l2}break}catch(x){v1=[v1,e[5](x)]}}l3:{try{JSON.parse(v0)}catch(t){v1=[v1,e[3],v0];break l3}if(!(e[1](v0))){v1=[v1,e[4],v0];break l3}break}break l4}break}if(v0===null){let v5=void 0;if(!(e[1](v5))){v6=[v6,e[6],v5];break l7}v0=v5;break}}v6=[v6,e[7](v0,v1)];break l7}break}catch(x){v6=[v6,e[11](x)]}}if(typeof v0==="string"){l8:{try{if(!(e[9](v0))){v6=[v6,e[10],v0];break l8}v0=e[8](v0);break}catch(x){v6=[v6,e[11](x)]}}}throw e[12](v0,v6)}return v0}catch(v9){e[13](v9)}}
     examples:
       text:
         input: '"\"a\""'
@@ -59,7 +61,9 @@ operations:
         input: '"\"z\""'
         error: |-
           Expected string | JSON string | base64 | null, received "z"
-          - Refinement failed
+          - Expected string | JSON string | null, received "z"
+            - Refinement failed
+            - Expected JSON string, received "z"
           - Expected base64, received "z"
   encode:
     creationError: 'SuryError: Ambiguous Uint8Array -> JSON string. Should the bytes be packed or unpacked? Choose with S.to and "pack" or "unpack"'

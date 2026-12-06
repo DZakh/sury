@@ -1362,7 +1362,7 @@ const unionEmit = (
     // reads the const exactly as the union did.
     if (isLiteral(member.s) || member.s.type === anyOfTag) caseInput.w = B_unionDescribed(member.s)[0] !== member.s ? 1 | exact : 1;
     caseInput.io = false;
-    caseInput.e = member.s;
+    caseInput.e = unionRefinedConverts(member.s) ? unionRefinedPerArm(member.s) : member.s;
     // A value proven to be the group's runtime tag is re-labelled with this
     // member's own narrow, so its claims (not the head's) are what it parses
     // from. Only when the source still is the group narrow: a typed source
@@ -1867,6 +1867,28 @@ export const unionDecoder: Builder = (input: Val) => {
 const unionHand = (link: Internal, to: Internal): void => {
   link.to = to;
   link.flags |= 32768;
+};
+
+// A refined union member writes each case back into the var it dispatches
+// on, and checks its refinement past the dispatch: once an arm converted, a
+// refused value would reach the members after it converted. Such a member is
+// refined on each arm instead, before the case writes, as it is held flat.
+const unionRefinedConverts = (schema: Internal): boolean =>
+  schema.type === anyOfTag && (schema.refiner !== U || schema.inputRefiner !== U) && schema.anyOf!.some(unionMayConvert);
+
+// Conservatively: a ref may resolve to anything.
+const unionMayConvert = (schema: Internal): boolean =>
+  schema.to !== U ||
+  schema.parser !== U ||
+  !!(tagFlags[schema.type]! & 512) ||
+  [...(schema.anyOf || []), ...(schema.items || []), ...Object.values(schema.properties || {}), ...(typeof schema.additionalItems === "object" ? [schema.additionalItems] : [])].some(unionMayConvert);
+
+const unionRefinedPerArm = (schema: Internal): Internal => {
+  const attach = unionRefinerAttacher(schema);
+  const mut = copySchema(schema);
+  mut.anyOf = schema.anyOf!.map((arm) => updateOutput<Internal>(arm, (out) => attach(out)));
+  mut.refiner = mut.inputRefiner = U;
+  return mut;
 };
 
 // Calls each source refiner at most once so its predicate is embedded once and

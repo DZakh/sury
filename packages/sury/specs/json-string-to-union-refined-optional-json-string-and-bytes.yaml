@@ -20,7 +20,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{typeof i==="string"||e[10](i);let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}let v1;for(;;){l2:{try{for(;;){if(typeof v0==="string"){try{JSON.parse(v0)}catch(t){v1=[v1,e[1],v0];break l2}break}if(v0===null){v0=void 0;break}v1=[v1,e[2](v0)];break l2}if(!(e[3](v0))){v1=[v1,e[4],v0];break l2}break}catch(x){v1=[v1,e[8](x)]}}if(typeof v0==="string"){l3:{try{if(!(e[6](v0))){v1=[v1,e[7],v0];break l3}v0=e[5](v0);break}catch(x){v1=[v1,e[8](x)]}}}throw e[9](v0,v1)}return v0}catch(v4){e[11](v4)}}
+    expression: i=>{try{typeof i==="string"||e[11](i);let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}let v1;for(;;){l2:{try{for(;;){if(typeof v0==="string"){try{JSON.parse(v0)}catch(t){v1=[v1,e[1],v0];break l2}if(!(e[2](v0))){v1=[v1,e[3],v0];break l2}break}if(v0===null){let v3=void 0;if(!(e[2](v3))){v1=[v1,e[4],v3];break l2}v0=v3;break}v1=[v1,e[5](v0)];break l2}break}catch(x){v1=[v1,e[9](x)]}}if(typeof v0==="string"){l4:{try{if(!(e[7](v0))){v1=[v1,e[8],v0];break l4}v0=e[6](v0);break}catch(x){v1=[v1,e[9](x)]}}}throw e[10](v0,v1)}return v0}catch(v5){e[12](v5)}}
     examples:
       text:
         input: '"\"a\""'
@@ -50,7 +50,7 @@ operations:
           - Refinement failed
           - Expected base64, received ""z""
   decode:
-    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}let v1;for(;;){l2:{try{for(;;){if(typeof v0==="string"){try{JSON.parse(v0)}catch(t){v1=[v1,e[1],v0];break l2}break}if(v0===null){v0=void 0;break}v1=[v1,e[2](v0)];break l2}if(!(e[3](v0))){v1=[v1,e[4],v0];break l2}break}catch(x){v1=[v1,e[8](x)]}}if(typeof v0==="string"){l3:{try{if(!(e[6](v0))){v1=[v1,e[7],v0];break l3}v0=e[5](v0);break}catch(x){v1=[v1,e[8](x)]}}}throw e[9](v0,v1)}return v0}catch(v4){e[10](v4)}}
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}let v1;for(;;){l2:{try{for(;;){if(typeof v0==="string"){try{JSON.parse(v0)}catch(t){v1=[v1,e[1],v0];break l2}if(!(e[2](v0))){v1=[v1,e[3],v0];break l2}break}if(v0===null){let v3=void 0;if(!(e[2](v3))){v1=[v1,e[4],v3];break l2}v0=v3;break}v1=[v1,e[5](v0)];break l2}break}catch(x){v1=[v1,e[9](x)]}}if(typeof v0==="string"){l4:{try{if(!(e[7](v0))){v1=[v1,e[8],v0];break l4}v0=e[6](v0);break}catch(x){v1=[v1,e[9](x)]}}}throw e[10](v0,v1)}return v0}catch(v5){e[11](v5)}}
     examples:
       text:
         input: '"\"a\""'

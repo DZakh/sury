@@ -22,7 +22,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{let v0;for(;;){if(typeof i==="number"&&i==i&&i===1)break;l1:{try{for(;;){if(typeof i==="number"&&i==i){i=""+i;break}if(typeof i==="boolean")break;v0=[v0,e[0](i)];break l1}if(!(e[1](i))){v0=[v0,e[2],i];break l1}break}catch(x){v0=[v0,e[3](x)]}}if(typeof i==="number"&&i==i)break;throw e[4](i,v0)}return i}catch(v2){e[5](v2)}}
+    expression: i=>{try{let v1;for(;;){if(typeof i==="number"&&i==i&&i===1)break;l2:{try{for(;;){if(typeof i==="number"&&i==i){let v0=""+i;if(!(e[0](v0))){v1=[v1,e[1],v0];break l2}i=v0;break}if(typeof i==="boolean"){if(!(e[0](i))){v1=[v1,e[2],i];break l2}break}v1=[v1,e[3](i)];break l2}break}catch(x){v1=[v1,e[4](x)]}}if(typeof i==="number"&&i==i)break;throw e[5](i,v1)}return i}catch(v3){e[6](v3)}}
     examples:
       literal-takes-one:
         input: "1"
