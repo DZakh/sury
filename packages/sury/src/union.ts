@@ -1418,7 +1418,17 @@ const unionEmit = (
     } finally {
       input.g.o = options;
     }
-    if (member.o) outputBySource[member.i] = caseOut.s;
+    // The escape-free bit a formatted string's narrow carries holds only inside
+    // the case, past its format check (unionNarrowSchema). The union's output
+    // is dispatched on again by tag alone (a container rendered into a JSON
+    // string), where any string reaches this member and would be spliced in
+    // unescaped.
+    let out = caseOut.s;
+    if (out === member.n && out.flags & 32) {
+      out = copySchema(out);
+      out.flags = out.flags & ~32;
+    }
+    if (member.o) outputBySource[member.i] = out;
     const cond: HoistCond = { c: "", h: [] };
     // Hoist the type narrow even when the member can fall through. A value the
     // narrow rejects could never have been accepted by this member, so skipping

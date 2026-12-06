@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.array(S.union([S.schema({ a: S.string }), S.email, S.string])).with(S.refine, (v) => v.length < 9).with(S.to, S.jsonString)"
+  input: "(string | { a: string; })[]"
+  output: string
+  instantiations: 7445
+jsonSchema:
+  input: '{ items: { anyOf: [{ type: "object", properties: { a: { type: "string" } }, required: ["a"] }, { type: "string", format: "email" }, { type: "string" }] }, type: "array" }'
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { items: { anyOf: [{ type: "object", properties: { a: { type: "string" } }, required: ["a"] }, { type: "string", format: "email" }, { type: "string" }] }, type: "array" }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(e[0](a[i],b[i])))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare ({ a: string; } | email | string)[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{Array.isArray(i)||e[8](i);let v5=new Array(i.length);for(let v0=0;v0<i.length;++v0){let v1=i[v0];let v3;for(;;){if(typeof v1==="object"&&v1&&!Array.isArray(v1)){let v2=v1.a;typeof v2==="string"||e[0](v2,[v0,"a"]);v1={a:v2};break}if(typeof v1==="string"){for(;;){l4:{if(!(e[1].test(v1))){v3=[v3,e[2],v1,[v0]];break l4}break}break}break}throw e[3](v1,v3,[v0])}v5[v0]=v1}e[4](v5)||e[7](v5);let v7="";for(let v6=0;v6<v5.length;++v6){let v8=v5[v6];for(;;){if(typeof v8==="object"&&v8&&!Array.isArray(v8)){v8="{\"a\":"+e[5](v8.a)+"}";break}if(typeof v8==="string"){for(;;){v8=e[5](v8);break}break}throw e[6](v8,void 0,[v6])}v7+=(v6?",":"")+v8}return "["+v7+"]"}catch(v9){e[9](v9)}}
+    examples:
+      quoted-text:
+        input: '["\"a\""]'
+        output: '"[\"\\\"a\\\"\"]"'
+      email:
+        input: '["x@y.io"]'
+        output: '"[\"x@y.io\"]"'
+      object:
+        input: '[{ a: "b" }]'
+        output: '"[{\"a\":\"b\"}]"'
+  decode:
+    expression: i=>{try{e[0](i)||e[5](i);let v1="";for(let v0=0;v0<i.length;++v0){let v2=i[v0];let v3;for(;;){if(typeof v2==="object"&&v2&&!Array.isArray(v2)){v2="{\"a\":"+e[1](v2.a)+"}";break}if(typeof v2==="string"){for(;;){l4:{if(!(e[2].test(v2))){v3=[v3,e[3],v2,[v0]];break l4}v2="\""+v2+"\"";break}v2=e[1](v2);break}break}throw e[4](v2,v3,[v0])}v1+=(v0?",":"")+v2}return "["+v1+"]"}catch(v5){e[6](v5)}}
+    examples:
+      quoted-text:
+        input: '["\"a\""]'
+        output: '"[\"\\\"a\\\"\"]"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}Array.isArray(v0)||e[7](v0);e[5](v0)||e[6](v0);let v6=new Array(v0.length);for(let v1=0;v1<v0.length;++v1){let v2=v0[v1];let v4;for(;;){if(typeof v2==="object"&&v2&&!Array.isArray(v2)){let v3=v2.a;typeof v3==="string"||e[1](v3,[v1,"a"]);v2={a:v3};break}if(typeof v2==="string"){for(;;){l5:{if(!(e[2].test(v2))){v4=[v4,e[3],v2,[v1]];break l5}break}break}break}throw e[4](v2,v4,[v1])}v6[v1]=v2}return v6}catch(v7){e[8](v7)}}
+    examples:
+      quoted-text:
+        input: '"[\"\\\"a\\\"\"]"'
+        output: '["\"a\""]'
