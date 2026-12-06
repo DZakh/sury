@@ -25,6 +25,7 @@ import {
   setHas,
   stringTag,
   type SuryErrorRecord,
+  stringify,
   tagFlags,
   U,
   unknown,
@@ -557,21 +558,48 @@ export const decodeOutput = (output: Internal): ((v: unknown) => unknown) | unde
 // Output type, written the way the schema outputs it. Not the chain's tail: a
 // container keeps its items' transforms inside itself, so its tail is still the
 // Input form (#452).
+//
+// Checked as an Output, the value can still be one the schema never outputs: a
+// trim checks the text trimmed and stores it trimmed, so the stored form parses
+// back to another value than the one written. The default is used as written,
+// so it has to come back unchanged through the forward parse too.
 export const setDefault = (owner: Internal, original: Internal, v: unknown): void => {
   const output = reverse(original);
   const decode = decodeOutput(output);
   if (decode) {
+    let reason: string | undefined;
     try {
-      owner.default = decode(v);
+      const stored = (owner.default = decode(v));
+      const parse = decodeOutput(original);
+      if (parse) {
+        // Only where it stores the same as the default: a lossy custom codec
+        // (text decoded to its length) reads its own stored form back as
+        // another value, and that default is the caller's to choose.
+        const parsed = parse(stored);
+        if (!sameDefault(parsed, v) && sameDefault(decode(parsed), stored)) {
+          reason = `the schema outputs ${shown(v)} as ${shown(parsed)}`;
+        }
+      }
     } catch (exn) {
-      panic(
-        `Invalid default for ${inputExpression(owner)}: ${
-          (getOrRethrow(exn) as unknown as { message: string })["message"]
-        }`
-      );
+      reason = (getOrRethrow(exn) as unknown as { message: string })["message"];
     }
+    if (reason !== U) panic(`Invalid default for ${inputExpression(owner)}: ${reason}`);
   }
 }
+
+// Escaped, so the whitespace a trim takes off shows.
+const shown = (value: unknown): string => (typeof value === stringTag ? JSON.stringify(value) : stringify(value));
+
+// Structural, for the values a default is written as: a Date by its time, an
+// instance with no own keys (a URL) by its text, and a field left out the same
+// as one holding undefined (an optional field the parse writes explicitly).
+const sameDefault = (a: any, b: any): boolean =>
+  Object.is(a, b) ||
+  (typeof a === objectTag &&
+    a !== null &&
+    b !== null &&
+    (a instanceof Date ? +a === +b : String(a) === String(b)) &&
+    [...Object.keys(a), ...Object.keys(b)].every((key) => sameDefault(a[key], b[key])));
 
 // Lives here rather than beside `inputExpression` in base.ts so that only the
 // consumers who ask for the output side carry `reverse`.
