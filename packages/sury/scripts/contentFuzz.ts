@@ -19,6 +19,10 @@
 //   ROUND_TRIP  a value the link decodes encodes back to an input that
 //               decodes to the same value. A `File` or `Blob` is compared by
 //               its bytes: packing one loses its name, as documented.
+//   UNSET       a value linked into `S.env` that is the unset var - an
+//               `undefined`, or a `null` the env reads as one - reads as the
+//               bare env reads `undefined`, whatever the env's target, and a
+//               source's other values read without a crash.
 //   SLOT        a link with two readings and no slot refuses and names both,
 //               and each slot then builds; a link with one reading reads the
 //               same with `"unpack"` as without it, since the slot declares
@@ -104,6 +108,33 @@ const ONE_WAY: Record<string, string> = {
   "json-string/optional-json-string-doc": "the same, with a declared payload",
   "json-string/json-string-or-number": "the same, for a number arm",
 };
+// What an env reads into. A text target has no place for the unset var, a
+// coercion or a JSON string reads it itself, an absent arm takes it.
+const ENV_TARGETS: Record<string, unknown> = {
+  "non-empty": S.string.with(S.nonEmpty),
+  "keep-blank": S.string.with(S.minLength, 0),
+  literal: S.schema("1"),
+  number: S.number,
+  boolean: S.boolean,
+  json: S.json,
+  "json-string": S.jsonString,
+  bytes: S.uint8Array,
+  "nullable-string": S.nullable(S.string),
+  "optional-string": S.optional(S.string),
+  "optional-number": S.optional(S.number),
+  "optional-bytes": S.optional(S.uint8Array),
+};
+// Sources that hand an env the unset var, and ones whose case converts to text
+// before the target's checks read it.
+const ENV_SOURCES: Record<string, Source> = {
+  "optional-string": { schema: S.optional(S.string), inputs: [undefined, "1", ""] },
+  undefined: { schema: S.schema(undefined), inputs: [undefined] },
+  "optional-number": { schema: S.optional(S.number), inputs: [undefined, 1, 2] },
+  "nullable-string": { schema: S.nullable(S.string), inputs: [null, "1"] },
+  null: { schema: S.schema(null), inputs: [null] },
+  "number-or-boolean": { schema: S.union([S.number, S.boolean]), inputs: [1, 2, true] },
+};
+const UNSET: Record<string, string> = {};
 const REVERSE: Record<string, string> = {};
 const ROUND_TRIP: Record<string, string> = {};
 const SLOT: Record<string, string> = {
@@ -116,6 +147,7 @@ const known = catalog({
   REVERSE: { label: "links whose reverse reads differently", cases: REVERSE },
   ROUND_TRIP: { label: "values that do not survive decode, encode, decode", cases: ROUND_TRIP },
   SLOT: { label: "slots that do not do what they declare", cases: SLOT },
+  UNSET: { label: "unset vars linked into an env that read unlike a bare env's", cases: UNSET },
 });
 const { findings } = known;
 
@@ -310,8 +342,36 @@ const main = async (): Promise<void> => {
     }
   }
 
+  let envLinks = 0;
+  for (const [targetName, target] of Object.entries(ENV_TARGETS)) {
+    const env = () => S.env.with(S.to, target as never);
+    const bareBuilt = compile(() => S.parseOrThrow(env()) as unknown as Fn);
+    const bare = bareBuilt.fn ? await run(`env/${targetName}`, "parsing", bareBuilt.fn, undefined) : undefined;
+    for (const [sourceName, source] of Object.entries(ENV_SOURCES)) {
+      const half = `env-${targetName}`;
+      const id = `${sourceName}/${half}`;
+      const built = compile(() => S.parseOrThrow((source.schema as S.Schema<unknown>).with(S.to, env() as never)) as unknown as Fn);
+      if (built.crash) findings.push(`${id}: building the link crashed - ${built.crash}`);
+      envLinks += 1;
+      for (const input of source.inputs) {
+        const read = built.fn ? await run(id, "parsing", built.fn, input) : undefined;
+        if (input != null) continue;
+        const printed = show(input);
+        const answer = (outcome: typeof read): string =>
+          outcome === undefined ? "refuses when built" : outcome.ok ? `reads ${show(outcome.value)}` : `rejects - ${outcome.why}`;
+        // Where the bare env refuses to build, the link may build for the
+        // source's other arms, and then has to reject the unset var.
+        if (bare === undefined ? read === undefined || !read.ok : answer(read) === answer(bare)) {
+          known.hold("UNSET", sourceName, half, `${id} <- ${printed}`, printed);
+        } else {
+          known.miss("UNSET", sourceName, half, `${id} <- ${printed}: ${answer(read)}, but the bare env ${answer(bare)}`, printed);
+        }
+      }
+    }
+  }
+
   known.finish(
-    `${links} links built of ${Object.keys(SOURCES).length}x${Object.keys(TARGETS).length}x${SLOTS.length} (${unbuilt} refused when built, ${oneDirection} refusing to decode), ${values} values read`,
+    `${envLinks} env links, ${links} links built of ${Object.keys(SOURCES).length}x${Object.keys(TARGETS).length}x${SLOTS.length} (${unbuilt} refused when built, ${oneDirection} refusing to decode), ${values} values read`,
   );
 };
 

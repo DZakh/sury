@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.nullable(S.string).with(S.to, S.env.with(S.to, S.string.with(S.nonEmpty)))
+  input: string | null
+  output: string
+  instantiations: 5411
+jsonSchema:
+  input: '{ anyOf: [{ type: "string" }, { type: "null" }] }'
+  output: '{ type: "string" }'
+  openapi-3.0:
+    input: '{ type: "string", nullable: true }'
+isEqual: strictEqual
+compare:
+  input: (a,b)=>a===b?0:(a===null?b===null?0:-1:b===null?1:a<b?-1:a>b?1:0)
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="string"){i.length>0||e[0](i);break}if(i===null){let v0=void 0;v0!==void 0||e[2](v0);v0.length>0||e[1](v0);i=v0;break}throw e[3](i)}return i}catch(v1){e[4](v1)}}
+    examples:
+      none:
+        input: "null"
+        error: Expected env, received undefined
+      text:
+        input: '"a"'
+        output: '"a"'
+      blank:
+        input: '""'
+        error: Expected string.length >= 1, received ""
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{i.length>0||e[0](i);if(!i){i=null}return i}catch(v0){e[1](v0)}}
+    examples:
+      text:
+        input: '"a"'
+        output: '"a"'

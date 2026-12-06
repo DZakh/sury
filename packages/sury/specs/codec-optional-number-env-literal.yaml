@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.number).with(S.to, S.env.with(S.to, S.schema("1")))
+  input: number | undefined
+  output: '"1"'
+  instantiations: 5387
+jsonSchema:
+  input: Expected JSON, received number | undefined
+  output: '{ type: "string", const: "1" }'
+  openapi-3.0:
+    output: '{ type: "string", enum: ["1"] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: (a,b)=>a===b?0:(a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="number"&&i==i){let v0=""+i;v0==="1"||e[0](v0);i=v0;break}if(i===void 0){let v1=void 0;v1!==void 0||e[2](v1);v1==="1"||e[1](v1);i=v1;break}throw e[3](i)}return i}catch(v2){e[4](v2)}}
+    examples:
+      unset:
+        input: undefined
+        error: Expected env, received undefined
+      one:
+        input: "1"
+        output: '"1"'
+      two:
+        input: "2"
+        error: Expected "1", received "2"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{i==="1"||e[1](i);i=i||void 0;if(i){let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);i=v0;}return i}catch(v1){e[2](v1)}}
+    examples:
+      one:
+        input: '"1"'
+        output: "1"

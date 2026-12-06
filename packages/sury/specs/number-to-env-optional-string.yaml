@@ -34,7 +34,7 @@ operations:
         input: "2"
         output: '"2"'
   encode:
-    expression: i=>{try{for(;;){if(typeof i==="string"){let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);i=v0;break}if(i===void 0){let v1=+i;v1==v1&&(v1||i.trim())||e[1](i);i=v1;break}throw e[2](i)}return i}catch(v2){e[3](v2)}}
+    expression: i=>{try{for(;;){if(typeof i==="string"){let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);i=v0;break}if(i===void 0){let v2=void 0;let v1=+v2;v1==v1&&(v1||v2.trim())||e[1](v2);i=v1;break}throw e[2](i)}return i}catch(v3){e[3](v3)}}
     examples:
       text:
         input: '"1"'

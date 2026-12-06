@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.schema(undefined).with(S.to, S.env.with(S.to, S.json))
+  input: undefined
+  output: JSON
+  instantiations: 4894
+jsonSchema:
+  input: Expected JSON, received undefined
+  output: "{}"
+isEqual:
+  input: alwaysEqual
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: alwaysCompare
+  output: "throws: [Sury] Can't compare JSON. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Can't decode env -> JSON. Define custom codec with S.to"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{(typeof i==="string"||i===void 0)||e[1](i);i=i||void 0;if(i){i==="undefined"||e[0](i);i=void 0;}return i}catch(v0){e[2](v0)}}
+    examples:
+      unset:
+        input: '"undefined"'
+        output: undefined
+      other:
+        input: '"a"'
+        error: Expected "undefined", received "a"

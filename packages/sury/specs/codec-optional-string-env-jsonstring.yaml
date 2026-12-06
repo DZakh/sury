@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.string).with(S.to, S.env.with(S.to, S.jsonString))
+  input: string | undefined
+  output: string
+  instantiations: 4812
+jsonSchema:
+  input: Expected JSON, received string | undefined
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "string" }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual: strictEqual
+compare:
+  input: (a,b)=>a===b?0:(a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{for(;;){if(typeof i==="string"&&typeof i==="string"){try{JSON.parse(i)}catch(t){e[0](i)}break}if(i===void 0){let v0=void 0;typeof v0==="string"||e[2](v0);try{JSON.parse(v0)}catch(t){e[1](v0)}i=v0;break}throw e[3](i)}return i}catch(v1){e[4](v1)}}
+    examples:
+      unset:
+        input: undefined
+        error: Expected JSON string, received undefined
+      json:
+        input: '"[1]"'
+        output: '"[1]"'
+      not-json:
+        input: '"a"'
+        error: Expected JSON string, received "a"
+      blank:
+        input: '""'
+        error: Expected JSON string, received ""
+  decode: eq-to-parse
+  encode:
+    expression: i=>{i=i||void 0;return i}
+    examples:
+      json:
+        input: '"[1]"'
+        output: '"[1]"'
