@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.array(S.optional(S.union([S.uuid, S.number]), () => "a\"b")).with(S.to, S.jsonString)
+  input: (string | number | undefined)[]
+  output: string
+  instantiations: 5713
+jsonSchema:
+  input: "Failed at []: Expected JSON, received uuid | number | undefined"
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { items: { anyOf: [{ type: "string", format: "uuid" }, { type: "number" }] }, type: "array" }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare (uuid | number | undefined)[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{Array.isArray(i)||e[7](i);let v1="";for(let v0=0;v0<i.length;++v0){let v2=i[v0];for(;;){if(typeof v2==="string"){e[0].test(v2)||e[1](v2,[v0]);break}if(typeof v2==="number"&&v2==v2)break;if(v2===void 0){v2=e[2]();break}throw e[3](v2,void 0,[v0])}for(;;){if(typeof v2==="string"){v2=e[4](v2);break}if(typeof v2==="number"&&v2==v2){v2=(Number.isFinite(v2)?""+v2:e[5](v2,[v0]));break}throw e[6](v2,void 0,[v0])}v1+=(v0?",":"")+v2}return "["+v1+"]"}catch(v3){e[8](v3)}}
+    examples:
+      default:
+        input: "[undefined]"
+        output: '"[\"a\\\"b\"]"'
+      number:
+        input: "[1]"
+        output: '"[1]"'
+  decode:
+    expression: i=>{try{let v1="";for(let v0=0;v0<i.length;++v0){let v2=i[v0];for(;;){if(typeof v2==="string"){e[0].test(v2)||e[1](v2,[v0]);break}if(typeof v2==="number"&&v2==v2)break;if(v2===void 0){v2=e[2]();break}throw e[3](v2,void 0,[v0])}for(;;){if(typeof v2==="string"){e[5].test(v2)||e[6](v2,[v0]);v2=e[4](v2);break}if(typeof v2==="number"&&v2==v2){v2=(Number.isFinite(v2)?""+v2:e[7](v2,[v0]));break}throw e[8](v2,void 0,[v0])}v1+=(v0?",":"")+v2}return "["+v1+"]"}catch(v3){e[9](v3)}}
+    examples:
+      default:
+        input: "[undefined]"
+        error: 'Failed at [0]: Expected uuid, received "a"b"'
+      number:
+        input: "[1]"
+        output: '"[1]"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}Array.isArray(v0)||e[4](v0);for(let v1=0;v1<v0.length;++v1){let v2=v0[v1];for(;;){if(typeof v2==="string"){e[1].test(v2)||e[2](v2,[v1]);break}if(typeof v2==="number"&&v2==v2)break;throw e[3](v2,void 0,[v1])}}return v0}catch(v3){e[5](v3)}}
+    examples:
+      quoted-text:
+        input: '"[\"a\\\"b\"]"'
+        error: 'Failed at [0]: Expected uuid, received "a"b"'

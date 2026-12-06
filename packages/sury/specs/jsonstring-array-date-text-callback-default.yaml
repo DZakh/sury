@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.array(S.optional(S.date.with(S.to, S.string), () => "a\"b")).with(S.to, S.jsonString)
+  input: (Date | undefined)[]
+  output: string
+  instantiations: 5104
+jsonSchema:
+  input: "Failed at []: Expected JSON, received Date | undefined"
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { items: { type: "string", format: "date-time" }, type: "array" }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!((a[i]===void 0?b[i]===void 0:b[i]!==void 0&&+a[i]===+b[i])))return false;return true}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare (Date | undefined)[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{Array.isArray(i)||e[5](i);let v1="";for(let v0=0;v0<i.length;++v0){let v3=i[v0];for(;;){if(v3 instanceof e[1]){let v2;try{v2=v3.toISOString()}catch(_){e[0](v3,[v0])}v3=v2;break}if(v3===void 0){v3=e[2]();break}throw e[3](v3,void 0,[v0])}v1+=(v0?",":"")+e[4](v3)}return "["+v1+"]"}catch(v4){e[6](v4)}}
+    examples:
+      default:
+        input: "[undefined]"
+        output: '"[\"a\\\"b\"]"'
+  decode:
+    expression: i=>{try{let v1="";for(let v0=0;v0<i.length;++v0){let v3=i[v0];for(;;){if(v3 instanceof e[1]){let v2;try{v2=v3.toISOString()}catch(_){e[0](v3,[v0])}v3=v2;break}if(v3===void 0){v3=e[2]();break}throw e[3](v3,void 0,[v0])}v1+=(v0?",":"")+e[4](v3)}return "["+v1+"]"}catch(v4){e[5](v4)}}
+    examples:
+      default:
+        input: "[undefined]"
+        output: '"[\"a\\\"b\"]"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}Array.isArray(v0)||e[3](v0);let v4=new Array(v0.length);for(let v1=0;v1<v0.length;++v1){let v3=v0[v1];if(typeof v3==="string"){let v2=new Date(v3);!Number.isNaN(v2.getTime())||e[1](v3,[v1]);v3=v2;}else{throw e[2](v3,void 0,[v1])}v4[v1]=v3}return v4}catch(v5){e[4](v5)}}
+    examples:
+      quoted-text:
+        input: '"[\"a\\\"b\"]"'
+        error: 'Failed at [0]: Expected Date, received "a"b"'

@@ -363,23 +363,27 @@ const unionOutArms = (schema: Internal): Internal[] => (schema.anyOf ? schema.an
 // output carries - a format's narrow, a date or URL written as text, a
 // trimmed format - holds for what that case wrote, so it stays only on the
 // one arm, nested unions read flat, that can hold a string.
-const unionEscaped = (arms: Internal[]): Internal[] => {
-  if (arms.flatMap(unionOutArms).filter((arm) => tagFlags[arm.type]! & (1 | 2 | 512)).length < 2) return arms;
-  const strip = (arm: Internal): Internal => {
-    if (arm.anyOf) {
-      const anyOf = arm.anyOf.map(strip);
-      if (anyOf.every((held, idx) => held === arm.anyOf![idx])) return arm;
-      const mut = copySchema(arm);
-      mut.anyOf = anyOf;
-      return mut;
-    }
-    if (!(arm.flags & 32)) return arm;
+export const unionUnescaped = (arm: Internal): Internal => {
+  if (arm.anyOf) {
+    const anyOf = arm.anyOf.map(unionUnescaped);
+    if (anyOf.every((held, idx) => held === arm.anyOf![idx])) return arm;
     const mut = copySchema(arm);
-    mut.flags = arm.flags & ~32;
+    mut.anyOf = anyOf;
     return mut;
-  };
-  return arms.map(strip);
+  }
+  if (!(arm.flags & 32)) return arm;
+  const mut = copySchema(arm);
+  mut.flags = arm.flags & ~32;
+  return mut;
 };
+// A default arm (262144) is left out of the output, but a callback's value
+// lands on the arms beside it unchecked, and its arm says so by claiming no
+// escape-free string (modifiers.ts `getOrArms`).
+const unionEscaped = (arms: Internal[], defaults: Internal[]): Internal[] =>
+  arms.flatMap(unionOutArms).filter((arm) => tagFlags[arm.type]! & (1 | 2 | 512)).length < 2 &&
+  defaults.every((arm) => unionUnescaped(arm) !== arm)
+    ? arms
+    : arms.map(unionUnescaped);
 
 // Tag bits don't partition runtime values: every instance passes the object
 // narrow, so two such cases are only provably disjoint after widening each to
@@ -1663,7 +1667,9 @@ const unionEmit = (
   // the union may read it (builder.ts `B_merge`).
   if (g.kj !== collected) out.k = true;
   const outputAnyOf = outputBySource.filter((output) => output !== U && !(output.flags & 262144)) as Internal[];
-  out.s = outputAnyOf.length ? unionFactory(unionEscaped(outputAnyOf)) : never_;
+  out.s = outputAnyOf.length
+    ? unionFactory(unionEscaped(outputAnyOf, outputBySource.filter((output) => output !== U && output.flags & 262144) as Internal[]))
+    : never_;
   if (toPerCase !== U) {
     out.e = unionOutput(toPerCase);
     if (toPerCase.refiner !== U && !unionTargetOwns(toPerCase) && unionRefinesOnce(self, toPerCase)) return B_markOutput(out);

@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.record(S.optional(S.email, () => "a\"b")).with(S.to, S.jsonString)
+  input: "{ [x: string]: string | undefined; }"
+  output: string
+  instantiations: 4752
+jsonSchema:
+  input: '{ type: "object", additionalProperties: { type: "string", format: "email" } }'
+  fromInputType: "{ [key: string]: string; }"
+  output: '{ type: "string", contentMediaType: "application/json" }'
+  draft-2020-12:
+    output: '{ type: "string", contentMediaType: "application/json", contentSchema: { type: "object", additionalProperties: { type: "string", format: "email" } }, $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    output: '{ type: "string" }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=0;for(const k in a){if(!(k in b)||!(a[k]===b[k]))return false;n++}for(const k in b)n--;return !n}
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare { [key: string]: email | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[5](i);let v1="";for(let v0 of Object.keys(i)){let v2=i[v0];for(;;){if(typeof v2==="string"){e[1].test(v2)||e[2](v2,[v0]);break}if(v2===void 0){v2=e[3]();break}throw e[4](v2,void 0,[v0])}v1+=(v1?",":"")+e[0](v0)+":"+e[0](v2)}return "{"+v1+"}"}catch(v3){e[6](v3)}}
+    examples:
+      default:
+        input: "{ k: undefined }"
+        output: '"{\"k\":\"a\\\"b\"}"'
+  decode:
+    expression: i=>{try{let v1="";for(let v0 of Object.keys(i)){let v2=i[v0];for(;;){if(typeof v2==="string"){e[1].test(v2)||e[2](v2,[v0]);break}if(v2===void 0){v2=e[3]();break}throw e[4](v2,void 0,[v0])}v1+=(v1?",":"")+e[0](v0)+":"+e[0](v2)}return "{"+v1+"}"}catch(v3){e[5](v3)}}
+    examples:
+      default:
+        input: "{ k: undefined }"
+        output: '"{\"k\":\"a\\\"b\"}"'
+  encode:
+    expression: i=>{try{let v0;try{v0=JSON.parse(i)}catch(t){e[0](i)}typeof v0==="object"&&v0&&!Array.isArray(v0)||e[4](v0);for(let v1 in v0){let v2=v0[v1];if(typeof v2==="string"){e[1].test(v2)||e[2](v2,[v1]);}else{throw e[3](v2,void 0,[v1])}}return v0}catch(v3){e[5](v3)}}
+    examples:
+      quoted-text:
+        input: '"{\"k\":\"a\\\"b\"}"'
+        error: 'Failed at k: Expected email, received "a"b"'

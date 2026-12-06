@@ -64,6 +64,7 @@ import {
 } from "./primitives";
 import {
  unionFactory,
+ unionUnescaped,
  unionWrap
 } from "./union";
 
@@ -585,7 +586,10 @@ const getOrArms = (schema: Internal, default_: OptionDefault, peel?: Peel): Inte
     };
     mut.anyOf = anyOf.map((variant, idx) => {
       if (getOutputSchema(variant).type !== undefinedTag) return items[idx]!;
-      const arm = codecTo(variant, item, decodeB, B_neverSlot);
+      // A callback's value is never checked, so it holds no format's
+      // escape-free claim (union.ts `unionEscaped`); a value default was
+      // checked by setDefault.
+      const arm = codecTo(variant, default_.type === "value" ? item : unionUnescaped(item), decodeB, B_neverSlot);
       // The never slot makes codecTo copy the item, so the flag lands on this
       // arm's link alone.
       getOutputSchema(arm).flags |= 262144;
