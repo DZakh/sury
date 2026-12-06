@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: "S.schema({ f: S.optional(S.schema(null).with(S.to, S.number, { decode: () => 0, encode: () => null }), 2) })"
+  input: "{ f?: null | undefined; }"
+  output: "{ f: number; }"
+  instantiations: 6272
+jsonSchema:
+  input: '{ type: "object", properties: { f: { default: null, type: "null" } } }'
+  output: '{ type: "object", properties: { f: { type: "number" } }, required: ["f"] }'
+  openapi-3.0:
+    input: '{ type: "object", properties: { f: { default: null, enum: [null] } } }'
+isEqual: (a,b)=>a===b||a.f===b.f
+compare:
+  input: "throws: [Sury] Can't compare { f: null | undefined; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { f: number; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[4](i);let v1=i.f;for(;;){if(v1===null){let v0;try{v0=e[0](i.f)}catch(x){e[1](x)}typeof v0==="number"&&v0==v0||e[2](v0);v1=v0;break}if(v1===void 0){v1=2;break}throw e[3](v1)}return {f:v1}}catch(v2){e[5](v2)}}
+    examples:
+      absent:
+        input: "{}"
+        output: "{ f: 2 }"
+      "":
+        input: "{ f: null }"
+        output: "{ f: 0 }"
+  decode:
+    expression: i=>{try{let v1=i.f;for(;;){if(v1===null){let v0;try{v0=e[0](i.f)}catch(x){e[1](x)}typeof v0==="number"&&v0==v0||e[2](v0);v1=v0;break}if(v1===void 0){v1=2;break}throw e[3](v1)}return {f:v1}}catch(v2){e[4](v2)}}
+    examples:
+      absent:
+        input: "{}"
+        output: "{ f: 2 }"
+  encode:
+    expression: i=>{try{let v1=i.f;if(typeof v1==="number"&&v1==v1){let v0;try{v0=e[0](i.f)}catch(x){e[1](x)}v0===null||e[2](v0);v1=v0;}else{throw e[3](v1)}return {f:v1}}catch(v2){e[4](v2)}}
+    examples:
+      number:
+        input: "{ f: 2 }"
+        output: "{ f: null }"

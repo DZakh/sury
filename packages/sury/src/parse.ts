@@ -572,11 +572,13 @@ export const setDefault = (owner: Internal, original: Internal, v: unknown): voi
       const stored = (owner.default = decode(v));
       const parse = decodeOutput(original);
       if (parse) {
-        // Only where it stores the same as the default: a lossy custom codec
-        // (text decoded to its length) reads its own stored form back as
-        // another value, and that default is the caller's to choose.
+        // Only where the schema keeps the stored form as it is, so it
+        // normalizes (a trim) and never outputs the default. A custom codec
+        // that converts (text decoded to its length, null decoded to 0)
+        // reads its stored form back as another value, and that default is
+        // the caller's to choose.
         const parsed = parse(stored);
-        if (!sameDefault(parsed, v) && sameDefault(decode(parsed), stored)) {
+        if (!sameDefault(parsed, v) && sameDefault(parsed, stored)) {
           reason = `the schema outputs ${shown(v)} as ${shown(parsed)}`;
         }
       }
