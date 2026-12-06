@@ -20,7 +20,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{for(;;){if(typeof i==="string"){let v1=i;let v0;try{v0=e[0](v1)}catch(x){e[1](x)}i=v0;break}if(i===null){let v2=void 0;v2="d";let v3;try{v3=e[2](v2)}catch(x){e[3](x)}i=v3;break}throw e[4](i)}return i}catch(v4){e[5](v4)}}
+    expression: i=>{try{for(;;){if(typeof i==="string"){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}if(i===null){let v1=void 0;v1="d";let v2;try{v2=e[2](v1)}catch(x){e[3](x)}i=v2;break}throw e[4](i)}return i}catch(v3){e[5](v3)}}
     examples:
       "null":
         input: "null"

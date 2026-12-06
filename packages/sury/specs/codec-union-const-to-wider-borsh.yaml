@@ -19,7 +19,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="c"){for(;;){throw e[0](i)}break}if(typeof i==="number"&&i==i){let v1=i;let v0;try{v0=e[1](v1)}catch(x){e[2](x)}i=v0;break}throw e[3](i)}return i}catch(v2){e[4](v2)}}
+    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="c"){for(;;){throw e[0](i)}break}if(typeof i==="number"&&i==i){let v0;try{v0=e[1](i)}catch(x){e[2](x)}i=v0;break}throw e[3](i)}return i}catch(v1){e[4](v1)}}
     examples:
       number:
         input: "1"

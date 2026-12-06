@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union([S.nullable(S.uint8Array).with(S.refine, (v) => v === null || v.length !== 2), S.string]).with(S.to, S.uint8Array)
+  input: string | Uint8Array<ArrayBufferLike> | null
+  output: Uint8Array<ArrayBufferLike>
+  instantiations: 5721
+jsonSchema:
+  input: Expected JSON, received Uint8Array | null
+  output: Expected JSON, received Uint8Array
+isEqual:
+  input: (a,b)=>a===b||(a instanceof e[0]?b instanceof e[0]&&e[1](a,b):a===null?b===null:typeof b==="string"&&a===b)
+  output: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+compare:
+  input: "throws: [Sury] Can't compare Uint8Array | string | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare Uint8Array. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{let v0;for(;;){if(typeof i==="string"){i=e[0](i);break}l1:{if(i instanceof e[3]){e[1](i)||e[2](i);}else{v0=[v0,e[4](i)];break l1}break}throw e[5](i,v0)}return i}catch(v2){e[6](v2)}}
+    examples:
+      bytes:
+        input: new Uint8Array([1])
+        output: new Uint8Array([1])
+      refused:
+        input: new Uint8Array([1, 2])
+        error: Refinement failed
+      none:
+        input: "null"
+        error: |-
+          Expected Uint8Array | string | null, received null
+          - Expected Uint8Array, received null
+      text:
+        input: '"a"'
+        output: new Uint8Array([97])
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{let v0;for(;;){l1:{try{if(!(e[0](i))){v0=[v0,e[1],i];break l1}break}catch(x){v0=[v0,e[3](x)]}}try{let v2=e[2].decode(i);i=v2;break}catch(x){v0=[v0,e[3](x)]}throw e[4](i,v0)}return i}catch(v3){e[5](v3)}}
+    examples:
+      bytes:
+        input: new Uint8Array([1])
+        output: new Uint8Array([1])
+      refused-bytes:
+        input: new Uint8Array([1, 2])
+        output: '"\u0001\u0002"'

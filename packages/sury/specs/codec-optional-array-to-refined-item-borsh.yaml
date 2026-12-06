@@ -18,7 +18,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{for(;;){if(Array.isArray(i)){for(let v0=0;v0<i.length;++v0){let v1=i[v0];typeof v1==="string"||e[0](v1,[v0]);}for(let v2=0;v2<i.length;++v2){let v3=i[v2];e[1](v3,[v2])||e[2](v3,[v2]);}let v4;try{v4=e[3](i)}catch(x){e[4](x)}i=v4;break}if(i===void 0){let v6=i;let v5;try{v5=e[5](v6)}catch(x){e[6](x)}i=v5;break}throw e[7](i)}return i}catch(v7){e[8](v7)}}
+    expression: i=>{try{for(;;){if(Array.isArray(i)){for(let v0=0;v0<i.length;++v0){let v1=i[v0];typeof v1==="string"||e[0](v1,[v0]);}for(let v2=0;v2<i.length;++v2){let v3=i[v2];e[1](v3,[v2])||e[2](v3,[v2]);}let v4;try{v4=e[3](i)}catch(x){e[4](x)}i=v4;break}if(i===void 0){let v5;try{v5=e[5](i)}catch(x){e[6](x)}i=v5;break}throw e[7](i)}return i}catch(v6){e[8](v6)}}
     examples:
       some:
         input: '["y", "z"]'
@@ -33,7 +33,7 @@ operations:
         input: undefined
         output: new Uint8Array([0])
   decode:
-    expression: i=>{try{for(;;){if(Array.isArray(i)){for(let v1=0;v1<i.length;++v1){let v2=i[v1];e[0](v2,[v1])||e[1](v2,[v1]);}let v3;try{v3=e[2](i)}catch(x){e[3](x)}i=v3;break}if(i===void 0){let v5=i;let v4;try{v4=e[4](v5)}catch(x){e[5](x)}i=v4;break}throw e[6](i)}return i}catch(v6){e[7](v6)}}
+    expression: i=>{try{for(;;){if(Array.isArray(i)){for(let v1=0;v1<i.length;++v1){let v2=i[v1];e[0](v2,[v1])||e[1](v2,[v1]);}let v3;try{v3=e[2](i)}catch(x){e[3](x)}i=v3;break}if(i===void 0){let v4;try{v4=e[4](i)}catch(x){e[5](x)}i=v4;break}throw e[6](i)}return i}catch(v5){e[7](v5)}}
     examples:
       some:
         input: '["y", "z"]'

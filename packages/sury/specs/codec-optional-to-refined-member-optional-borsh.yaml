@@ -18,7 +18,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{for(;;){if(typeof i==="string"){e[0](i)||e[1](i);let v0;try{v0=e[2](i)}catch(x){e[3](x)}i=v0;break}if(i===void 0){let v2=i;let v1;try{v1=e[4](v2)}catch(x){e[5](x)}i=v1;break}throw e[6](i)}return i}catch(v3){e[7](v3)}}
+    expression: i=>{try{for(;;){if(typeof i==="string"){e[0](i)||e[1](i);let v0;try{v0=e[2](i)}catch(x){e[3](x)}i=v0;break}if(i===void 0){let v1;try{v1=e[4](i)}catch(x){e[5](x)}i=v1;break}throw e[6](i)}return i}catch(v2){e[7](v2)}}
     examples:
       none:
         input: undefined

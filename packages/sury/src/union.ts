@@ -1623,7 +1623,7 @@ const unionEmit = (
     initialInline === "i"
   ) {
     input.hd = "";
-    input.v = _notVar;
+    input.v = _var;
     input.i = initialInline;
     out = input;
   } else {

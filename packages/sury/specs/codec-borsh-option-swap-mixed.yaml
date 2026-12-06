@@ -42,7 +42,7 @@ operations:
         input: new Uint8Array([1, 1])
         output: '{ kind: "busy" }'
   encode:
-    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="idle"){let v1=i;let v0;try{v0=e[0](v1)}catch(x){e[1](x)}i=v0;break}if(typeof i==="object"&&i&&!Array.isArray(i)&&i.kind==="busy"){let v3=i;let v2;try{v2=e[2](v3)}catch(x){e[3](x)}i=v2;break}if(i===void 0){let v4=null;let v5;try{v5=e[4](v4)}catch(x){e[5](x)}i=v5;break}throw e[6](i)}return i}catch(v6){e[7](v6)}}
+    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="idle"){let v0;try{v0=e[0](i)}catch(x){e[1](x)}i=v0;break}if(typeof i==="object"&&i&&!Array.isArray(i)&&i.kind==="busy"){let v1;try{v1=e[2](i)}catch(x){e[3](x)}i=v1;break}if(i===void 0){let v2=null;let v3;try{v3=e[4](v2)}catch(x){e[5](x)}i=v3;break}throw e[6](i)}return i}catch(v4){e[7](v4)}}
     examples:
       none:
         input: undefined

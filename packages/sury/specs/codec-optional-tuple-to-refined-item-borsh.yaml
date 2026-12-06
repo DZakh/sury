@@ -18,7 +18,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{for(;;){if(Array.isArray(i)&&i.length===1){let v0=i[0];typeof v0==="string"||e[0](v0);e[1](v0)||e[2](v0);let v1;try{v1=e[3](i)}catch(x){e[4](x)}i=v1;break}if(i===void 0){let v3=i;let v2;try{v2=e[5](v3)}catch(x){e[6](x)}i=v2;break}throw e[7](i)}return i}catch(v4){e[8](v4)}}
+    expression: i=>{try{for(;;){if(Array.isArray(i)&&i.length===1){let v0=i[0];typeof v0==="string"||e[0](v0);e[1](v0)||e[2](v0);let v1;try{v1=e[3](i)}catch(x){e[4](x)}i=v1;break}if(i===void 0){let v2;try{v2=e[5](i)}catch(x){e[6](x)}i=v2;break}throw e[7](i)}return i}catch(v3){e[8](v3)}}
     examples:
       some:
         input: '["y"]'
@@ -30,7 +30,7 @@ operations:
         input: undefined
         output: new Uint8Array([0])
   decode:
-    expression: i=>{try{for(;;){if(Array.isArray(i)){let v0=i[0];e[0](v0)||e[1](v0);let v1;try{v1=e[2](i)}catch(x){e[3](x)}i=v1;break}if(i===void 0){let v3=i;let v2;try{v2=e[4](v3)}catch(x){e[5](x)}i=v2;break}throw e[6](i)}return i}catch(v4){e[7](v4)}}
+    expression: i=>{try{for(;;){if(Array.isArray(i)){let v0=i[0];e[0](v0)||e[1](v0);let v1;try{v1=e[2](i)}catch(x){e[3](x)}i=v1;break}if(i===void 0){let v2;try{v2=e[4](i)}catch(x){e[5](x)}i=v2;break}throw e[6](i)}return i}catch(v3){e[7](v3)}}
     examples:
       some:
         input: '["y"]'
