@@ -12,7 +12,9 @@
 //          as `v` and Some taken off: where the option keeps a value, so does
 //          getOr. The default is the first value the item decodes to.
 //   spell  a refused `S.Option.getOr(S.option(f(item)), v)` writes `v` with
-//          as many Somes whichever factory `f` is: each is one option.
+//          as many Somes whichever factory `f` is: each is one option, so
+//          over an item that outputs no option of its own, one per `f`
+//          applied.
 //   agree  each option answers alike through every outcome of parse and
 //          encode (the modes family's property, asked of what this one builds).
 
@@ -28,6 +30,13 @@ const FACTORIES = [
   ["$nullAsOption", [null]],
   ["$nullableAsOption", [undefined, null]],
 ] as const;
+
+// An item whose output is no option of its own: its last link is neither a
+// union nor an absent value.
+const flat = (schema: any): boolean => {
+  while (schema.to) schema = schema.to;
+  return !schema.anyOf && schema.type !== "undefined" && schema.type !== "null";
+};
 
 const some = (value: unknown): unknown => {
   if (value === undefined) return { [NESTED]: 0 };
@@ -61,25 +70,32 @@ const check = async (ctx: Ctx): Promise<void> => {
     if (item === undefined) continue;
     const decode = compile<Op>("some", () => S.decodeOrThrow(item));
     // `v` is an Input value, so a schema that normalizes refuses it as the
-    // default of an option of an option and spells it in the refusal.
+    // default of an option of an option and spells it in the refusal: one
+    // Some per layer `f` was applied, on top of whatever options the item
+    // already outputs, which only a plain item rules out.
+    const plain = flat(item);
     for (const [i] of inputs.slice(0, 3)) {
       if (i === undefined || i === null) continue;
-      const spelled: (string | undefined)[] = [];
-      for (const [inner] of FACTORIES) {
-        try {
-          S.$Option_getOr(S.$option(S[inner](item)), i);
-          spelled.push(undefined);
-        } catch (error) {
-          const somes = /^\[Sury\] Invalid default for .*?: the schema outputs ((?:Some\()*)/.exec((error as Error).message);
-          spelled.push(somes?.[1]);
+      for (let layers = 1; layers <= 2; layers++) {
+        const spelled: (number | undefined)[] = [];
+        for (const [inner] of FACTORIES) {
+          let wrapped = item;
+          for (let n = 0; n < layers; n++) wrapped = S[inner](wrapped);
+          try {
+            S.$Option_getOr(S.$option(wrapped), i);
+            spelled.push(undefined);
+          } catch (error) {
+            const somes = /^\[Sury\] Invalid default for .*?: the schema outputs ((?:Some\()*)/.exec((error as Error).message);
+            spelled.push(somes ? somes[1]!.length / 5 : undefined);
+          }
         }
-      }
-      const shown = spelled.filter((somes) => somes !== undefined);
-      if (shown.some((somes) => somes !== shown[0])) {
-        report(
-          "spell",
-          `getOr($option(f(${label}item)), ${show(i)}) spells the default with ${FACTORIES.map(([inner], n) => `${spelled[n] === undefined ? "none" : spelled[n]!.length / 5} Some(s) for ${inner}`).join(", ")}`,
-        );
+        const shown = spelled.filter((somes) => somes !== undefined);
+        if (shown.some((somes) => somes !== shown[0]) || (plain && shown.length && shown[0] !== layers)) {
+          report(
+            "spell",
+            `getOr($option(f${layers > 1 ? `^${layers}` : ""}(${label}item)), ${show(i)}) spells the default with ${FACTORIES.map(([inner], n) => `${spelled[n] ?? "none"} Some(s) for ${inner}`).join(", ")}${plain ? `, not ${layers}` : ""}`,
+          );
+        }
       }
     }
     for (const [factory, empties] of FACTORIES) {
