@@ -50,12 +50,13 @@ const envDecoder = (input: Val): Val => {
     ]);
   }
   const to = input.e.to;
-  if (flag & 32 || (flag & 16 && to !== U)) {
+  if (flag & 32 || (flag & 16 && to !== U && !absentArm(to))) {
     // The unset var, as a value of its own: a union case it sits in has
     // matched, so a target's check on it fails the way a bare env's does
     // instead of sending the value on to the next case. A text target refuses
     // it here, where it is known that no check made it text. An `undefined`
-    // with no target to read it is the env's output as it is.
+    // with no target to read it, or into a target with an absent arm that
+    // reads it as it is, is the env's output as it is.
     const unset = B_next(input, "void 0", input.e);
     return to !== U && rejectsUnset(to) ? B_refine(unset, U, [definedCheck]) : unset;
   }
