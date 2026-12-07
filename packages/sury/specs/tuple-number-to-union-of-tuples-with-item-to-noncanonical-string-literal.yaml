@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.schema([S.number]).with(S.to, S.union([S.schema([S.number.with(S.to, S.schema("1.0"))]), S.schema([S.number])]))
+  input: "[number]"
+  output: '[number] | ["1.0"]'
+  instantiations: 7486
+jsonSchema:
+  input: '{ type: "array", minItems: 1, maxItems: 1, items: [{ type: "number" }] }'
+  output: '{ anyOf: [{ type: "array", minItems: 1, maxItems: 1, items: [{ type: "string", const: "1.0" }] }, { type: "array", minItems: 1, maxItems: 1, items: [{ type: "number" }] }] }'
+  draft-2020-12:
+    input: '{ type: "array", minItems: 1, maxItems: 1, prefixItems: [{ type: "number" }], $schema: "https://json-schema.org/draft/2020-12/schema" }'
+    output: '{ anyOf: [{ type: "array", minItems: 1, maxItems: 1, prefixItems: [{ type: "string", const: "1.0" }] }, { type: "array", minItems: 1, maxItems: 1, prefixItems: [{ type: "number" }] }], $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    input: '{ type: "array", minItems: 1, maxItems: 1, items: { anyOf: [{ type: "number" }] } }'
+    output: '{ anyOf: [{ type: "array", minItems: 1, maxItems: 1, items: { anyOf: [{ type: "string", enum: ["1.0"] }] } }, { type: "array", minItems: 1, maxItems: 1, items: { anyOf: [{ type: "number" }] } }] }'
+isEqual:
+  input: (a,b)=>a===b||a[0]===b[0]
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: (a,b)=>a===b?0:a[0]<b[0]?-1:a[0]>b[0]?1:0
+  output: "throws: [Sury] Can't compare [\"1.0\"] | [number]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Failed at [0]: Can't decode number -> \"1.0\": no number is written as \"1.0\". Write \"1\""
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Failed at [0]: Can't decode \"1.0\" -> number: no number is written as \"1.0\". Write \"1\""

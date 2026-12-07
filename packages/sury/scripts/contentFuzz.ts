@@ -24,6 +24,9 @@
 //               `undefined`, or a `null` the env reads as one - reads as the
 //               bare env reads `undefined`, whatever the env's target, and a
 //               source's other values read without a crash.
+//   MEMBER      a link into a union refuses when one of the union's members
+//               refuses on its own: the union drops a member a value can't
+//               reach, never one whose own link is refused.
 //   SLOT        a link with two readings and no slot refuses and names both,
 //               and each slot then builds; a link with one reading reads the
 //               same with `"unpack"` as without it, since the slot declares
@@ -39,6 +42,7 @@ type Source = { schema: unknown; inputs: unknown[] };
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 const doc = S.schema({ a: S.number });
+const textless = S.number.with(S.to, S.schema("42.0"));
 
 // One source per way a value relates to a document: plain text (the one that is
 // both), a format or a literal (a value), a number (no text), bytes and their
@@ -87,6 +91,10 @@ const TARGETS: Record<string, unknown> = {
   // The same, held in a tuple as a union's members: one a number can't
   // reach, beside one it can.
   "tuple-literal-or-word": S.union([S.schema(["42"]), S.schema(["x"])]),
+  // A member whose own link meets text no number is written as, beside one
+  // every source reaches, bare and held in a tuple.
+  "member-link-noncanonical": S.union([textless, S.string]),
+  "tuple-member-link-noncanonical": S.union([S.schema([textless]), S.schema([S.number])]),
   bytes: S.uint8Array,
   base64: S.base64,
   doc,
@@ -108,6 +116,12 @@ const TARGET_VALUES: Record<string, unknown[]> = {
 };
 
 const SLOTS = ["", "unpack", "pack"] as const;
+
+// The members of the union targets MEMBER holds to, those that refuse on their own.
+const REFUSED_MEMBERS: Record<string, unknown[]> = {
+  "member-link-noncanonical": [textless],
+  "tuple-member-link-noncanonical": [S.schema([textless])],
+};
 
 const ONE_WAY: Record<string, string> = {
   "optional-string/json-string-or-number:pack":
@@ -154,6 +168,10 @@ const ENV_SOURCES: Record<string, Source> = {
   "number-or-boolean": { schema: S.union([S.number, S.boolean]), inputs: [1, 2, true] },
 };
 const UNSET: Record<string, string> = {};
+const MEMBER: Record<string, string> = {
+  "literal/member-link-noncanonical":
+    "a const source meets only the member that takes it, here the string one, so the number member is never compiled and has nothing to refuse",
+};
 const REVERSE: Record<string, string> = {};
 const ROUND_TRIP: Record<string, string> = {};
 const SLOT: Record<string, string> = {
@@ -167,6 +185,7 @@ const known = catalog({
   ROUND_TRIP: { label: "values that do not survive decode, encode, decode", cases: ROUND_TRIP },
   SLOT: { label: "slots that do not do what they declare", cases: SLOT },
   UNSET: { label: "unset vars linked into an env that read unlike a bare env's", cases: UNSET },
+  MEMBER: { label: "links into a union that keep a member refused on its own", cases: MEMBER },
 });
 const { findings } = known;
 
@@ -244,6 +263,15 @@ const main = async (): Promise<void> => {
           }
         } else if (ambiguous && !why.includes('Choose with S.to and "pack" or "unpack"')) {
           findings.push(`${id}: refuses as ambiguous without naming the two readings - ${why}`);
+        }
+
+        // MEMBER: a member refused on its own refuses the union too.
+        for (const member of REFUSED_MEMBERS[targetName] ?? []) {
+          const alone = compile(() => S.decodeAsPromiseOrReject(member as never) as unknown as Fn);
+          if (!alone.rejected) findings.push(`${id}: a member REFUSED_MEMBERS lists compiles on its own`);
+          else if (decode.fn || encode.fn) {
+            known.miss("MEMBER", sourceName, half, `${id}: ${decode.fn ? "decode" : "encode"} compiles, though a member refuses on its own - ${alone.rejected}`);
+          } else known.hold("MEMBER", sourceName, half, id);
         }
 
         if (!link) {

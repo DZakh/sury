@@ -72,7 +72,7 @@ import {
 export const parse = (input: Val): Val => {
   // Op flag 16 holds while compiling a value bound, at any depth, for a target
   // that takes a union whole.
-  const whole = input.g.o & 16;
+  const whole = input.g.o & 16, found = input.g.d;
   for (let link: Internal | undefined = input.e; link !== U; link = link.to) if (link.flags & 65536) input.g.o |= 16;
   let result: Val = input;
   let appliedEncoderRef: Encoder | undefined = U;
@@ -108,6 +108,10 @@ export const parse = (input: Val): Val => {
       // Past a hand-off link only the target is left to compile, and the
       // union case holding the link puts `g.o` back when it ends.
       if (loopInput.e.flags & 32768) loopInput.g.o |= 32;
+      // A union case drops on a text no value is written as only where it
+      // converts from outside the union: into the member, or past a hand-off
+      // into the target. The member's own links are refused as on its own.
+      loopInput.g.d = loopInput.g.o & 32 ? found : U;
       B_holdRefined(loopInput);
       result = loopInput.e.parser ? loopInput.e.parser(loopInput) : B_refine(result, U, U, to);
     } else {
@@ -140,6 +144,7 @@ export const parse = (input: Val): Val => {
   }
 
   if (!whole) input.g.o &= ~16;
+  input.g.d = found;
   return result;
 }
 

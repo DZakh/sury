@@ -172,6 +172,7 @@ S.schema({ a: S.number }).with(S.to, S.union([S.schema({ a: "1" }), S.schema({ a
 S.union([S.number, S.boolean]).with(S.to, S.schema("1")); // ✅ 1 <-> "1", true is rejected
 S.union([S.number, S.boolean]).with(S.to, S.schema("x")); // ❌ no number is written as "x"; no boolean is written as "x"
 S.union([S.number.with(S.to, S.schema("a")), S.string]); // ❌ a member is refused as it is on its own
+S.json.with(S.to, S.union([S.number.with(S.to, S.schema("1.0")), S.string])); // ❌ the same, whatever reaches it
 ```
 
 **Exception - partial type match.** If the source has the same type as *some but

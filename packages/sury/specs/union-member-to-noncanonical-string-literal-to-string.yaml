@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union([S.number.with(S.to, S.schema("1.0")), S.string]).with(S.to, S.string)
+  input: string | number
+  output: string
+  instantiations: 5833
+jsonSchema:
+  input: '{ anyOf: [{ type: "number" }, { type: "string" }] }'
+  output: '{ type: "string" }'
+isEqual: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare number | string. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Can't decode number -> \"1.0\": no number is written as \"1.0\". Write \"1\""
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Can't decode \"1.0\" -> number: no number is written as \"1.0\". Write \"1\""
