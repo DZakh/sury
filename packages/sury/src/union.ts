@@ -1175,9 +1175,11 @@ const unionEmit = (
   const drops = toPerCase !== U || self.flags & 128 || (!trustedSelf && input.s.type !== unknownTag);
   // A dropped case's code is never spliced in, so neither are the raises,
   // jumps and failure list it counted. A field it read through a var still
-  // declares it.
-  const reach = (val: Val, described?: boolean): Val | undefined => {
-    const dead = (g.d = drops ? [] : U), t = g.t, j = g.j, kj = g.kj, list = failures;
+  // declares it. Restoring `g.o` also ends the hand-off (32) the parse loop
+  // sets past a member's link, which it leaves to this.
+  const reach = (val: Val, described?: boolean, options = 0): Val | undefined => {
+    const dead = (g.d = drops ? [] : U), t = g.t, j = g.j, kj = g.kj, o = g.o, list = failures;
+    g.o |= options;
     try {
       const out = parse(val);
       if (!dead?.some((reason) => reason || described)) return out;
@@ -1188,6 +1190,7 @@ const unionEmit = (
       failures = list;
     } finally {
       g.d = found;
+      g.o = o;
     }
   };
   const wanted = !(g.o & 4096);
@@ -1516,19 +1519,13 @@ const unionEmit = (
         : U;
     if (trustedD !== U) caseInput.s = member.s;
     let caseOut: Val | undefined;
-    // Restoring also ends the hand-off (32) the parse loop sets past a member's
-    // link, which it leaves to this.
-    const options = input.g.o;
-    input.g.o |= 4;
     try {
-      caseOut = reach(caseInput, B_unionDescribed(member.s)[0] !== member.s);
+      caseOut = reach(caseInput, B_unionDescribed(member.s)[0] !== member.s, 4);
     } catch (exn) {
       leave();
       if (!(self.flags & 64)) throw exn;
       salvaged.push(getOrRethrow(exn));
       return U;
-    } finally {
-      input.g.o = options;
     }
     if (!caseOut) {
       leave();
