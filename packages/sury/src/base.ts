@@ -654,9 +654,15 @@ export type BGlobal = {
   // @as("d") - what made the union case being compiled meet no value, as a
   // text no number, boolean or bigint is written as (primitives.ts
   // `B_textValue`). Set by the union around each case: a case that adds to it
-  // is dropped, and only a union with none left is refused.
-  d?: string[];
+  // is dropped, and only a union with none left is refused. `p` is the list
+  // the next hand-off link the case crosses drops into (parse.ts): a union's
+  // own link has one of its own, which tells a case its own link dropped from
+  // one the value reaching it did, and a link the union holding it handed on
+  // drops into that union's.
+  d?: Drops;
 }
+
+export type Drops = string[] & { p?: Drops };
 
 // A failure's record, as the expression that builds it - or, asked `unbuilt`,
 // as the builder and its arguments (the value, then the path only where it is

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union([S.string, S.number]).with(S.to, S.union([S.string, S.number.with(S.to, S.schema("1.0"))]))
+  input: string | number
+  output: string
+  instantiations: 6446
+jsonSchema:
+  input: '{ anyOf: [{ type: "string" }, { type: "number" }] }'
+  output: '{ anyOf: [{ type: "string" }, { type: "string", const: "1.0" }] }'
+  openapi-3.0:
+    output: '{ anyOf: [{ type: "string" }, { type: "string", enum: ["1.0"] }] }'
+isEqual: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare string | number. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Can't decode number -> \"1.0\": no number is written as \"1.0\". Write \"1\""
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Can't decode \"1.0\" -> number: no number is written as \"1.0\". Write \"1\""

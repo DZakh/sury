@@ -29,7 +29,7 @@ operations:
         output: "2"
   decode: eq-to-parse
   encode:
-    expression: i=>{try{if(typeof i==="number"&&i==i&&i===2){i="a";}else{throw e[5](i)}return i}catch(v4){e[6](v4)}}
+    expression: i=>{try{if(typeof i==="number"&&i==i&&i===2){i="a";}else{throw e[7](i)}return i}catch(v4){e[8](v4)}}
     examples:
       two:
         input: "2"

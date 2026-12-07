@@ -21,6 +21,7 @@ import {
   type BGlobal,
   pathExpr,
   type Check,
+  type Drops,
   type Encoder,
   errorAt,
   errorSite,
@@ -1173,17 +1174,26 @@ const unionEmit = (
   // Only a case a value converts into from outside the union is dropped: a
   // member whose own pipeline meets no value is refused, as it is on its own.
   const drops = toPerCase !== U || self.flags & 128 || (!trustedSelf && input.s.type !== unknownTag);
+  // Whether a case dropped for the value reaching it rather than across the
+  // union's own link.
+  let outside = false;
   // A dropped case's code is never spliced in, so neither are the raises,
   // jumps and failure list it counted. A field it read through a var still
   // declares it. Restoring `g.o` also ends the hand-off (32) the parse loop
   // sets past a member's link, which it leaves to this.
   const reach = (val: Val, described?: boolean, options = 0): Val | undefined => {
-    const dead = (g.d = drops ? [] : U), t = g.t, j = g.j, kj = g.kj, o = g.o, list = failures;
+    // Past its own link a case drops into `cross`, and past a link the union
+    // holding this one handed it, into that union's list.
+    const dead: Drops | undefined = (g.d = drops ? [] : U), cross: Drops | undefined = dead && toPerCase !== U ? [] : U, t = g.t, j = g.j, kj = g.kj, o = g.o, list = failures;
+    if (dead) dead.p = cross || dead;
+    if (cross) cross.p = found?.p;
     g.o |= options;
     try {
       const out = parse(val);
-      if (!dead?.some((reason) => reason || described)) return out;
-      lost.push(...dead);
+      const why = cross ? dead!.concat(cross) : dead;
+      if (!why?.some((reason) => reason || described)) return out;
+      if (!cross?.length) outside = true;
+      lost.push(...why);
       g.t = t;
       g.j = j;
       g.kj = kj;
@@ -1709,9 +1719,13 @@ const unionEmit = (
 
   if (!cases.length && !salvaged.length) {
     const reason = [...new Set(lost)].filter(Boolean).join("; ");
-    // A union inside another's case drops that case in turn, whatever left it
-    // none: held flat, its members would leave that union none either.
-    if (found) found.push(reason);
+    // A union inside another's case drops that case in turn: held flat, its
+    // members would leave that union none either. Not where its own link
+    // dropped every case, which it refuses as it does on its own. A link
+    // handed to it is crossed past the case holding it, as the parse loop
+    // crosses one.
+    const into = outside || toPerCase === U ? found : self.flags & 32768 ? found?.p : U;
+    if (into) into.push(reason);
     else if (reason) B_invalidOperation(input, `Can't decode ${inputExpression(toPerCase ? self : input.s)} -> ${inputExpression(toPerCase || self)}: ${reason}`);
   }
   if (lost.length) {

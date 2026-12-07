@@ -165,6 +165,7 @@ S.number.with(S.to, S.schema("1")); // ✅ 1 <-> "1"
 S.number.with(S.to, S.schema("1.0")); // ❌ no number is written as "1.0". Write "1"
 S.literal("1.0").with(S.to, S.number); // ❌ the same, "1.0" -> 1 never reads back
 S.number.with(S.to, S.schema("NaN")); // ❌ no number is written as "NaN". Use S.nan.with(S.to, S.schema("NaN"))
+S.literal("NaN").with(S.to, S.number); // ❌ the same. Use S.schema("NaN").with(S.to, S.nan)
 S.nan.with(S.to, S.schema("NaN")); // ✅ NaN <-> "NaN"
 S.bigint.with(S.to, S.schema("01")); // ❌ Write "1"
 S.boolean.with(S.to, S.schema("1")); // ❌ no boolean is written as "1"
@@ -174,6 +175,8 @@ S.union([S.number, S.boolean]).with(S.to, S.schema("1")); // ✅ 1 <-> "1", true
 S.union([S.number, S.boolean]).with(S.to, S.schema("x")); // ❌ no number is written as "x"; no boolean is written as "x"
 S.union([S.number.with(S.to, S.schema("a")), S.string]); // ❌ a member is refused as it is on its own
 S.json.with(S.to, S.union([S.number.with(S.to, S.schema("1.0")), S.string])); // ❌ the same, whatever reaches it
+S.union([S.string, S.number]).with(S.to, S.union([S.string, S.number.with(S.to, S.schema("1.0"))])); // ❌ a source union's members too
+S.json.with(S.to, S.union([S.union([S.number, S.boolean]).with(S.to, S.schema("1.0")), S.string])); // ❌ and a union member's own link
 ```
 
 **Exception - partial type match.** If the source has the same type as *some but

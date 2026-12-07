@@ -112,13 +112,14 @@ const textRead = (typed: Internal, text: string): unknown => {
 // Why no number, boolean or bigint is written as `text`, `U` where one is:
 // "1.0" and "-0" are no number's, "01" no bigint's, and "NaN" reads as no
 // number at all, which S.nan is. `bare` leaves out what to write instead, for
-// a union whose ambiguity writing it would not settle.
-export const textMiss = (typed: Internal, text: string, bare?: boolean): string | undefined => {
+// a union whose ambiguity writing it would not settle. `back`: the text is the
+// source, so the advice links from it.
+export const textMiss = (typed: Internal, text: string, bare?: boolean, back?: boolean): string | undefined => {
   const read = textRead(typed, text);
   return "" + read === text && read === read
     ? U
     : `no ${inputExpression(typed)} is written as ${stringify(text)}${
-        bare || read === U ? "" : read === read ? `. Write "${read}"` : text === "NaN" ? `. Use S.nan.with(S.to, S.schema("NaN"))` : ""
+        bare || read === U ? "" : read === read ? `. Write "${read}"` : text === "NaN" ? `. Use ${back ? `S.schema("NaN")` : "S.nan"}.with(S.to, ${back ? "S.nan" : `S.schema("NaN")`})` : ""
       }`;
 };
 
@@ -127,7 +128,7 @@ export const textMiss = (typed: Internal, text: string, bare?: boolean): string 
 // Inside a union's case (`g.d`) the case is dropped instead: it fails as a
 // value here, and the union leaves it out.
 export const B_textValue = (input: Val, typed: Internal, text: string): boolean => {
-  const reason = textMiss(typed, text);
+  const reason = textMiss(typed, text, U, typed === input.e);
   if (reason) {
     if (input.g.d) input.g.d.push(reason);
     else B_invalidOperation(input, `Can't decode ${inputExpression(input.s)} -> ${inputExpression(input.e)}: ${reason}`);

@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union([S.union([S.number, S.boolean]).with(S.to, S.number), S.string]).with(S.to, S.schema("1.0"))
+  input: string | number | boolean
+  output: '"1.0"'
+  instantiations: 6482
+jsonSchema:
+  input: '{ type: "string", const: "1.0" }'
+  fromInputType: '"1.0"'
+  output: '{ type: "string", const: "1.0" }'
+  openapi-3.0:
+    input: '{ type: "string", enum: ["1.0"] }'
+    output: '{ type: "string", enum: ["1.0"] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: "throws: [Sury] Can't compare number | boolean | string. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="string"&&i==="1.0"||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      text:
+        input: '"1.0"'
+        output: '"1.0"'
+      dropped-number:
+        input: "1"
+        error: Expected string, received 1
+      dropped-boolean:
+        input: "true"
+        error: Expected string, received true
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{i==="1.0"||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      text:
+        input: '"1.0"'
+        output: '"1.0"'

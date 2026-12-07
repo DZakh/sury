@@ -29,6 +29,8 @@
 //           callback default or a value default, is a document, reads back as
 //           the value it was written from, and fails as a Sury error if at
 //           all, on every operation, async and encode included.
+//   alone   a member a link refuses on its own, for a text no value is
+//           written as, is refused too wherever a union holds it.
 //
 // One more property belongs to the runner, since every family needs it first:
 //
@@ -60,6 +62,7 @@
 // the run a search rather than the gate. A finding becomes a spec.
 
 import * as S from "../index.mjs";
+import { alone } from "./schemaFuzz/alone";
 import { codec } from "./schemaFuzz/codec";
 import { type Fuzzer, knownFor, staleFor } from "./knownBugs";
 import { type Ctx, type Family, reason } from "./schemaFuzz/context";
@@ -75,7 +78,7 @@ import { generateSchema, rngFromSeed, takeRefused } from "./unionFuzz/generate";
 import { NO_SAMPLE, sample } from "./unionFuzz/sample";
 import type { Sury } from "./unionFuzz/types";
 
-const FAMILIES: Record<string, Family> = { eq, codec, issues, modes, option, seam, meta, refined, jsonText };
+const FAMILIES: Record<string, Family> = { eq, codec, issues, modes, option, seam, meta, refined, jsonText, alone };
 
 const arg = (name: string, fallback: string): number => {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));

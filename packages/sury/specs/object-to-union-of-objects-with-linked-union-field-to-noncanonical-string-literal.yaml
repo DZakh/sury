@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ a: S.string }).with(S.to, S.union([S.schema({ a: S.union([S.number, S.boolean]).with(S.to, S.schema("1.0")) }), S.schema({ a: S.string })]))'
+  input: "{ a: string; }"
+  output: '{ a: "1.0"; } | { a: string; }'
+  instantiations: 9585
+jsonSchema:
+  input: '{ type: "object", properties: { a: { type: "string" } }, required: ["a"] }'
+  output: '{ anyOf: [{ type: "object", properties: { a: { type: "string", const: "1.0" } }, required: ["a"] }, { type: "object", properties: { a: { type: "string" } }, required: ["a"] }] }'
+  openapi-3.0:
+    output: '{ anyOf: [{ type: "object", properties: { a: { type: "string", enum: ["1.0"] } }, required: ["a"] }, { type: "object", properties: { a: { type: "string" } }, required: ["a"] }] }'
+isEqual:
+  input: (a,b)=>a===b||a.a===b.a
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare { a: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { a: \"1.0\"; } | { a: string; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Failed at a: Can't decode number | boolean -> \"1.0\": no number is written as \"1.0\". Write \"1\"; no boolean is written as \"1.0\""
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Failed at a: Can't decode \"1.0\" -> number | boolean: no number is written as \"1.0\". Write \"1\"; no boolean is written as \"1.0\""

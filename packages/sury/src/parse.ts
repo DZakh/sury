@@ -73,6 +73,7 @@ export const parse = (input: Val): Val => {
   // Op flag 16 holds while compiling a value bound, at any depth, for a target
   // that takes a union whole.
   const whole = input.g.o & 16, found = input.g.d;
+  let drop = found;
   for (let link: Internal | undefined = input.e; link !== U; link = link.to) if (link.flags & 65536) input.g.o |= 16;
   let result: Val = input;
   let appliedEncoderRef: Encoder | undefined = U;
@@ -106,12 +107,16 @@ export const parse = (input: Val): Val => {
     } else if (loopInput.io) {
       const to = loopInput.e.to!;
       // Past a hand-off link only the target is left to compile, and the
-      // union case holding the link puts `g.o` back when it ends.
-      if (loopInput.e.flags & 32768) loopInput.g.o |= 32;
+      // union case holding the link puts `g.o` back when it ends. Each link
+      // crossed moves on to the list of the union that handed it, the
+      // innermost first.
+      if (loopInput.e.flags & 32768) (loopInput.g.o |= 32), (drop = drop?.p);
       // A union case drops on a text no value is written as only where it
-      // converts from outside the union: into the member, or past a hand-off
-      // into the target. The member's own links are refused as on its own.
-      loopInput.g.d = loopInput.g.o & 32 ? found : U;
+      // converts from outside the member: across a hand-off, or past one a
+      // const the source narrowed the value to. A link of the target's own,
+      // a member's held whole included, is refused as on its own.
+      loopInput.g.d =
+        loopInput.e.flags & 32768 || (loopInput.g.o & 32 && isLiteral(loopInput.s) && !isLiteral(loopInput.e)) ? drop : U;
       B_holdRefined(loopInput);
       result = loopInput.e.parser ? loopInput.e.parser(loopInput) : B_refine(result, U, U, to);
     } else {

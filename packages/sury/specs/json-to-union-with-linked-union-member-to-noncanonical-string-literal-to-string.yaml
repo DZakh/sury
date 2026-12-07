@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.json.with(S.to, S.union([S.union([S.number, S.boolean]).with(S.to, S.schema("1.0")).with(S.to, S.string), S.number]))
+  input: JSON
+  output: string | number
+  instantiations: 6709
+jsonSchema:
+  input: "{}"
+  output: '{ anyOf: [{ type: "string" }, { type: "number" }] }'
+isEqual:
+  input: (a,b)=>a===b||e[0](a,b)
+  output: strictEqual
+compare:
+  input: "throws: [Sury] Can't compare JSON. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare string | number. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Can't decode number | boolean -> \"1.0\": no number is written as \"1.0\". Write \"1\"; no boolean is written as \"1.0\""
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Can't decode number | boolean -> JSON: no number is written as \"1.0\". Write \"1\"; no boolean is written as \"1.0\""
