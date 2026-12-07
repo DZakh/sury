@@ -18,7 +18,7 @@
       {
         "label": "Encode",
         "cells": [
-          26904,
+          26952,
           0,
           57204
         ],
@@ -29,7 +29,7 @@
         "label": "Encode and decode",
         "note": "the same schema read back, checked against itself",
         "cells": [
-          26925,
+          26972,
           0,
           null
         ],

@@ -20,7 +20,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    creationError: "SuryError: Can't decode number -> \"NaN\": no number is written as \"NaN\""
+    creationError: "SuryError: Can't decode number -> \"NaN\": no number is written as \"NaN\". Use S.nan.with(S.to, S.schema(\"NaN\"))"
   decode: eq-to-parse
   encode:
-    creationError: "SuryError: Can't decode \"NaN\" -> number: no number is written as \"NaN\""
+    creationError: "SuryError: Can't decode \"NaN\" -> number: no number is written as \"NaN\". Use S.nan.with(S.to, S.schema(\"NaN\"))"

@@ -16,7 +16,7 @@ vs:
     _skip: todo(#…)
 operations:
   parse:
-    creationError: 'SuryError: Ambiguous number | undefined -> "1.0" | undefined. Should number be decoded or ignored? Choose S.never -> number: no number is written as "1.0". Write "1"'
+    creationError: 'SuryError: Ambiguous number | undefined -> "1.0" | undefined. Should number be decoded or ignored? Choose S.never -> number: no number is written as "1.0"'
   decode: eq-to-parse
   encode:
-    creationError: 'SuryError: Ambiguous "1.0" | undefined -> number | undefined. Should "1.0" be decoded or ignored? Choose S.never -> "1.0": no number is written as "1.0". Write "1"'
+    creationError: 'SuryError: Ambiguous "1.0" | undefined -> number | undefined. Should "1.0" be decoded or ignored? Choose S.never -> "1.0": no number is written as "1.0"'

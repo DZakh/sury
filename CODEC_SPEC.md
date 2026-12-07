@@ -164,7 +164,8 @@ left the operation is refused:
 S.number.with(S.to, S.schema("1")); // ✅ 1 <-> "1"
 S.number.with(S.to, S.schema("1.0")); // ❌ no number is written as "1.0". Write "1"
 S.literal("1.0").with(S.to, S.number); // ❌ the same, "1.0" -> 1 never reads back
-S.number.with(S.to, S.schema("NaN")); // ❌ no number is written as "NaN"
+S.number.with(S.to, S.schema("NaN")); // ❌ no number is written as "NaN". Use S.nan.with(S.to, S.schema("NaN"))
+S.nan.with(S.to, S.schema("NaN")); // ✅ NaN <-> "NaN"
 S.bigint.with(S.to, S.schema("01")); // ❌ Write "1"
 S.boolean.with(S.to, S.schema("1")); // ❌ no boolean is written as "1"
 S.number.with(S.to, S.union(["1", "a"])); // ✅ 1 <-> "1", the "a" arm is dropped both ways

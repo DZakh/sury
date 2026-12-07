@@ -111,12 +111,15 @@ const textRead = (typed: Internal, text: string): unknown => {
 
 // Why no number, boolean or bigint is written as `text`, `U` where one is:
 // "1.0" and "-0" are no number's, "01" no bigint's, and "NaN" reads as no
-// number at all.
-export const textMiss = (typed: Internal, text: string): string | undefined => {
+// number at all, which S.nan is. `bare` leaves out what to write instead, for
+// a union whose ambiguity writing it would not settle.
+export const textMiss = (typed: Internal, text: string, bare?: boolean): string | undefined => {
   const read = textRead(typed, text);
   return "" + read === text && read === read
     ? U
-    : `no ${inputExpression(typed)} is written as ${stringify(text)}${read === U || read !== read ? "" : `. Write "${read}"`}`;
+    : `no ${inputExpression(typed)} is written as ${stringify(text)}${
+        bare || read === U ? "" : read === read ? `. Write "${read}"` : text === "NaN" ? `. Use S.nan.with(S.to, S.schema("NaN"))` : ""
+      }`;
 };
 
 // A text no value is written as could never be decoded, and its reverse would

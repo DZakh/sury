@@ -145,13 +145,13 @@ const unionShaped = (schema: Internal): boolean =>
 // member is read as the members it holds, as its flat copy would be, where a
 // nullish arm opposite a number or a const is dropped too. Truthy where they
 // never meet: for a member held flat, the reason.
-const unionTextless = (member: Internal, other: Internal): unknown => {
+const unionTextless = (member: Internal, other: Internal, bare?: boolean): unknown => {
   if (member.type === anyOfTag) {
     const held = B_unionDescribed(member);
     return held[0] !== member && held.some((arm) => unionTextless(arm, other)) && held.every((arm) => tagFlags[arm.type]! & (16 | 32) || unionTextless(arm, other));
   }
   const text = tagFlags[member.type]! & 2 ? member : other, typed = text === member ? other : member;
-  return isLiteral(text) && tagFlags[text.type]! & 2 && !isLiteral(typed) && tagFlags[typed.type]! & (4 | 8 | 1024) && textMiss(typed, text.const as string);
+  return isLiteral(text) && tagFlags[text.type]! & 2 && !isLiteral(typed) && tagFlags[typed.type]! & (4 | 8 | 1024) && textMiss(typed, text.const as string, bare);
 };
 
 // `lost` takes why each dropped member met no value, as its case would have.
@@ -702,8 +702,9 @@ const unionInvalid = (
 ): never => {
   const it = inputExpression(member);
   const peer = unionPeer(onSource ? target : source);
-  // Not a conversion that is itself refused: then only S.never is left.
-  const textless = unionTextless(member, peer);
+  // Not a conversion that is itself refused: then only S.never is left. Nor
+  // the text the reason would write instead, which leaves the pair as open.
+  const textless = unionTextless(member, peer, true);
   const conversion = onSource
     ? `${it} -> ${inputExpression(peer)}`
     : `${inputExpression(peer)} -> ${it}`;
