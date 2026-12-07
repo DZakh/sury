@@ -292,6 +292,13 @@ export const literalDecoder: Builder = (input: Val) => {
       return B_nextConst(stringConstVal, expectedSchema, expectedSchema);
     } else if ((schemaTagFlag & 2048)) {
       return B_refine(input, expectedSchema, [{ c: nanCond, f: failInvalidType }]);
+    } else if (schemaTagFlag & 2 && tagFlags[input.s.type]! & (4 | 8 | 1024)) {
+      // A number, boolean or bigint meets a string const as its text (rule 1's
+      // coercion).
+      return B_nextConst(
+        B_refine(input, input.s, [{ c: (inputVar) => `""+${inputVar}===${B_inlineConst(input, expectedSchema)}`, f: failInvalidType }], expectedSchema),
+        expectedSchema,
+      );
     } else if (tagFlags[input.s.type]! & (64 | 128 | 4096 | 8192) && input.s.type !== expectedSchema.type) {
       // An object, array, function or instance is never a constant, and no
       // conversion reads one out of it: an equality check here would compile

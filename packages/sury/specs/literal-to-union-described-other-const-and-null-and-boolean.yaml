@@ -23,7 +23,7 @@ operations:
     creationError: 'SuryError: Ambiguous "1" -> "a" | boolean | null. Should boolean be decoded or ignored? Choose with S.to for "1" -> boolean, or S.never -> boolean'
   decode: eq-to-parse
   encode:
-    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="a"){i="1";break}if(typeof i==="boolean"&&i==="1")break;throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="a"){i="1";break}if(typeof i==="boolean"&&""+i==="1"){i="1";break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
     examples:
       a:
         input: '"a"'

@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.boolean.with(S.to, S.schema("true"))
+  input: boolean
+  output: '"true"'
+  instantiations: 4851
+jsonSchema:
+  input: '{ type: "boolean" }'
+  output: '{ type: "string", const: "true" }'
+  openapi-3.0:
+    output: '{ type: "string", enum: ["true"] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: strictCompare
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="boolean"||e[1](i);""+i==="true"||e[0](i);return "true"}catch(v0){e[2](v0)}}
+    examples:
+      "true":
+        input: "true"
+        output: '"true"'
+      "false":
+        input: "false"
+        error: Expected "true", received false
+  decode:
+    expression: i=>{try{""+i==="true"||e[0](i);return "true"}catch(v0){e[1](v0)}}
+    examples:
+      "true":
+        input: "true"
+        output: '"true"'
+      "false":
+        input: "false"
+        error: Expected "true", received false
+  encode:
+    expression: i=>{try{i==="true"||e[1](i);let v0;(v0=i==="true")||i==="false"||e[0](i);return v0}catch(v1){e[2](v1)}}
+    examples:
+      "true":
+        input: '"true"'
+        output: "true"
+      "false":
+        input: '"false"'
+        error: Expected "true", received "false"

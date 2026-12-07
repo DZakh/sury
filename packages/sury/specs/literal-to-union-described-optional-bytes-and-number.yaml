@@ -27,7 +27,7 @@ operations:
         output: new Uint8Array([97])
   decode: eq-to-parse
   encode:
-    expression: i=>{try{for(;;){if(i instanceof e[2]){let v0=e[0].decode(i);v0==="a"||e[1](v0);i=v0;break}if(typeof i==="number"&&i==i&&i==="a")break;throw e[3](i)}return i}catch(v1){e[4](v1)}}
+    expression: i=>{try{for(;;){if(i instanceof e[2]){let v0=e[0].decode(i);v0==="a"||e[1](v0);i=v0;break}if(typeof i==="number"&&i==i&&""+i==="a"){i="a";break}throw e[3](i)}return i}catch(v1){e[4](v1)}}
     examples:
       bytes:
         input: new Uint8Array([97])

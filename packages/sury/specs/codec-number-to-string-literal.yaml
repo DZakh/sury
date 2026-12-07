@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.number.with(S.to, S.schema("1"))
+  input: number
+  output: '"1"'
+  instantiations: 4851
+jsonSchema:
+  input: '{ type: "number" }'
+  output: '{ type: "string", const: "1" }'
+  openapi-3.0:
+    output: '{ type: "string", enum: ["1"] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: strictCompare
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="number"&&i==i||e[1](i);""+i==="1"||e[0](i);return "1"}catch(v0){e[2](v0)}}
+    examples:
+      one:
+        input: "1"
+        output: '"1"'
+      other:
+        input: "2"
+        error: Expected "1", received 2
+      zero:
+        input: "0"
+        error: Expected "1", received 0
+      string:
+        input: '"1"'
+        error: Expected number, received "1"
+  decode:
+    expression: i=>{try{""+i==="1"||e[0](i);return "1"}catch(v0){e[1](v0)}}
+    examples:
+      one:
+        input: "1"
+        output: '"1"'
+      other:
+        input: "2"
+        error: Expected "1", received 2
+  encode:
+    expression: i=>{try{i==="1"||e[1](i);let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);return v0}catch(v1){e[2](v1)}}
+    examples:
+      one:
+        input: '"1"'
+        output: "1"
+      other:
+        input: '"2"'
+        error: Expected "1", received "2"

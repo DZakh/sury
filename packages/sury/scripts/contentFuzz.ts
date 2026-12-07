@@ -17,8 +17,9 @@
 //               what it decodes - the forward reading and the mirrored one
 //               agree, value for value, and compile or refuse together.
 //   ROUND_TRIP  a value the link decodes encodes back to an input that
-//               decodes to the same value. A `File` or `Blob` is compared by
-//               its bytes: packing one loses its name, as documented.
+//               decodes to the same value, and a value of the target the link
+//               encodes decodes back to itself. A `File` or `Blob` is compared
+//               by its bytes: packing one loses its name, as documented.
 //   UNSET       a value linked into `S.env` that is the unset var - an
 //               `undefined`, or a `null` the env reads as one - reads as the
 //               bare env reads `undefined`, whatever the env's target, and a
@@ -76,6 +77,7 @@ const TARGETS: Record<string, unknown> = {
   string: S.string,
   email: S.email,
   number: S.number,
+  literal: S.schema("42"),
   bytes: S.uint8Array,
   base64: S.base64,
   doc,
@@ -87,6 +89,10 @@ const TARGETS: Record<string, unknown> = {
   "field-optional-json-string": S.jsonString.with(S.to, S.schema({ f: S.optional(S.jsonString) })),
   "shaped-doc-optional-field": S.schema({ a: S.number, b: S.optional(S.string) }).with(S.shape, (v: unknown) => ({ TAG: "W", _0: v })),
 };
+
+// Values a target holds, for the encode half of ROUND_TRIP: a const is the
+// one value its target has, and a source must write it as text it reads back.
+const TARGET_VALUES: Record<string, unknown[]> = { literal: ["42"] };
 
 const SLOTS = ["", "unpack", "pack"] as const;
 
@@ -335,6 +341,24 @@ const main = async (): Promise<void> => {
             );
           } else {
             known.hold("ROUND_TRIP", sourceName, half, `${id} <- ${printed}`, printed);
+          }
+        }
+        for (const value of TARGET_VALUES[targetName] ?? []) {
+          if (!encode.fn) break;
+          const printed = show(value);
+          const written = await run(id, "encoding", encode.fn, value);
+          if (!written.ok) continue;
+          const again = await run(id, "decoding what it encoded", decode.fn, written.value);
+          if (!again.ok || !(await alike(again.value, value))) {
+            known.miss(
+              "ROUND_TRIP",
+              sourceName,
+              half,
+              `${id} -> ${printed}: encodes to ${show(written.value)}, which ${again.ok ? `decodes to ${show(again.value)}` : `refuses - ${again.why}`}`,
+              printed,
+            );
+          } else {
+            known.hold("ROUND_TRIP", sourceName, half, `${id} -> ${printed}`, printed);
           }
         }
         if (mirrored) known.hold("REVERSE", sourceName, half, id);

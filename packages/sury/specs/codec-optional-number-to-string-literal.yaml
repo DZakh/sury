@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.number).with(S.to, S.schema("1"))
+  input: number | undefined
+  output: '"1"'
+  instantiations: 5017
+jsonSchema:
+  input: '{ type: "number" }'
+  fromInputType: number
+  output: '{ type: "string", const: "1" }'
+  openapi-3.0:
+    output: '{ type: "string", enum: ["1"] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: (a,b)=>a===b?0:(a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{if(typeof i==="number"&&i==i&&""+i==="1"){i="1";}else{throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      one:
+        input: "1"
+        output: '"1"'
+      other:
+        input: "2"
+        error: Expected number, received 2
+      undefined:
+        input: undefined
+        error: Expected number, received undefined
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{i==="1"||e[1](i);let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);i=v0;return i}catch(v1){e[2](v1)}}
+    examples:
+      one:
+        input: '"1"'
+        output: "1"
+      undefined:
+        input: undefined
+        error: Expected "1", received undefined
