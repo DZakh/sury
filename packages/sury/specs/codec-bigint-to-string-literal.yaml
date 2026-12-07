@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.bigint.with(S.to, S.schema("-1"))
+  input: bigint
+  output: '"-1"'
+  instantiations: 4851
+jsonSchema:
+  input: Expected JSON, received bigint
+  output: '{ type: "string", const: "-1" }'
+  openapi-3.0:
+    output: '{ type: "string", enum: ["-1"] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: strictCompare
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="bigint"||e[1](i);i===-1n||e[0](i);return "-1"}catch(v0){e[2](v0)}}
+    examples:
+      minusOne:
+        input: -1n
+        output: '"-1"'
+      one:
+        input: 1n
+        error: Expected "-1", received 1n
+      number:
+        input: "-1"
+        error: Expected bigint, received -1
+  decode:
+    expression: i=>{try{i===-1n||e[0](i);return "-1"}catch(v0){e[1](v0)}}
+    examples:
+      minusOne:
+        input: -1n
+        output: '"-1"'
+  encode:
+    expression: i=>{try{i==="-1"||e[2](i);let v0;try{v0=BigInt(i)}catch(_){e[0](i)}v0||i.trim()||e[1](i);return v0}catch(v1){e[3](v1)}}
+    examples:
+      text:
+        input: '"-1"'
+        output: -1n

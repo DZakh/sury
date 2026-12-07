@@ -20,14 +20,14 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    creationError: 'SuryError: Ambiguous "1" -> "a" | boolean | null. Should boolean be decoded or ignored? Choose with S.to for "1" -> boolean, or S.never -> boolean'
+    creationError: "SuryError: Can't decode \"1\" -> \"a\" | boolean | null: it is none of them. Choose one with S.to, such as S.literal(\"1\").with(S.to, S.literal(\"a\"))"
   decode: eq-to-parse
   encode:
-    expression: i=>{try{for(;;){if(typeof i==="string"&&i==="a"){i="1";break}if(typeof i==="boolean"&&""+i==="1"){i="1";break}throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    expression: i=>{try{if(typeof i==="string"&&i==="a"){i="1";}else{throw e[0](i)}return i}catch(v0){e[1](v0)}}
     examples:
       a:
         input: '"a"'
         output: '"1"'
       boolean:
         input: "true"
-        error: Expected "a" | boolean, received true
+        error: Expected "a", received true

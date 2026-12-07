@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.number.with(S.to, S.schema("NaN"))
+  input: number
+  output: '"NaN"'
+  instantiations: 4851
+jsonSchema:
+  input: '{ type: "number" }'
+  output: '{ type: "string", const: "NaN" }'
+  openapi-3.0:
+    output: '{ type: "string", enum: ["NaN"] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: strictCompare
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="number"&&i==i||e[1](i);i!==i||e[0](i);return "NaN"}catch(v0){e[2](v0)}}
+    examples:
+      nan:
+        input: NaN
+        error: Expected number, received NaN
+      one:
+        input: "1"
+        error: Expected "NaN", received 1
+  decode:
+    expression: i=>{try{i!==i||e[0](i);return "NaN"}catch(v0){e[1](v0)}}
+    examples:
+      nan:
+        input: NaN
+        output: '"NaN"'
+      one:
+        input: "1"
+        error: Expected "NaN", received 1
+  encode:
+    expression: i=>{try{i==="NaN"||e[1](i);let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);return v0}catch(v1){e[2](v1)}}
+    examples:
+      text:
+        input: '"NaN"'
+        error: Expected number, received "NaN"

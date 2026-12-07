@@ -78,6 +78,9 @@ const TARGETS: Record<string, unknown> = {
   email: S.email,
   number: S.number,
   literal: S.schema("42"),
+  // Text no number is written as: a number source can't reach it, and the
+  // number it reads as writes back as other text.
+  "literal-noncanonical": S.schema("42.0"),
   bytes: S.uint8Array,
   base64: S.base64,
   doc,
@@ -92,7 +95,7 @@ const TARGETS: Record<string, unknown> = {
 
 // Values a target holds, for the encode half of ROUND_TRIP: a const is the
 // one value its target has, and a source must write it as text it reads back.
-const TARGET_VALUES: Record<string, unknown[]> = { literal: ["42"] };
+const TARGET_VALUES: Record<string, unknown[]> = { literal: ["42"], "literal-noncanonical": ["42.0"] };
 
 const SLOTS = ["", "unpack", "pack"] as const;
 

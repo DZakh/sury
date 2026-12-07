@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.boolean.with(S.to, S.schema("1"))
+  input: boolean
+  output: '"1"'
+  instantiations: 4851
+jsonSchema:
+  input: '{ type: "boolean" }'
+  output: '{ type: "string", const: "1" }'
+  openapi-3.0:
+    output: '{ type: "string", enum: ["1"] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: strictCompare
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Can't decode boolean -> \"1\": no boolean is written \"1\""
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Can't decode \"1\" -> boolean: no boolean is written \"1\""

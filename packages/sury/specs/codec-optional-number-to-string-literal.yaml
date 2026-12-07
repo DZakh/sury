@@ -21,11 +21,15 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{if(typeof i==="number"&&i==i&&""+i==="1"){i="1";}else{throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    expression: i=>{try{if(typeof i==="number"&&i==i&&i===1){i="1";}else{throw e[0](i)}return i}catch(v0){e[1](v0)}}
     examples:
       one:
         input: "1"
         output: '"1"'
+      # FIXME: the union drops its undefined arm and lifts the const check
+      # into its one case's condition, so a value of the right type that is
+      # not the const fails naming number rather than "1", as the form without
+      # S.optional does.
       other:
         input: "2"
         error: Expected number, received 2

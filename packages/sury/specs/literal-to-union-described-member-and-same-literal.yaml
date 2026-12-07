@@ -32,4 +32,14 @@ operations:
         error: Expected "a", received "b"
   decode: eq-to-parse
   encode:
-    creationError: 'SuryError: Ambiguous string | number | "a" -> "a". Should number be decoded or ignored? Choose with S.to for number -> "a", or S.never -> number'
+    expression: i=>{try{typeof i==="string"&&(i==="a"||i==="a")||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      a:
+        input: '"a"'
+        output: '"a"'
+      number:
+        input: "1"
+        error: Expected string | "a", received 1
+      other:
+        input: '"b"'
+        error: Expected string | "a", received "b"

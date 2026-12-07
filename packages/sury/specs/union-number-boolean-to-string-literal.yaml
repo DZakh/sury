@@ -5,7 +5,8 @@ ts:
   output: '"1"'
   instantiations: 5937
 jsonSchema:
-  input: '{ anyOf: [{ type: "number" }, { type: "boolean" }] }'
+  input: '{ type: "number" }'
+  fromInputType: number
   output: '{ type: "string", const: "1" }'
   openapi-3.0:
     output: '{ type: "string", enum: ["1"] }'
@@ -36,7 +37,7 @@ operations:
         error: Expected number | boolean, received "1"
   decode: eq-to-parse
   encode:
-    expression: i=>{try{i==="1"||e[3](i);let v1;for(;;){l2:{let v0=+i;if(!(v0==v0&&(v0||i.trim()))){v1=[v1,e[0],i];break l2}i=v0;break}l4:{let v3;if(!((v3=i==="true")||i==="false")){v1=[v1,e[1],i];break l4}i=v3;break}throw e[2](i,v1)}return i}catch(v5){e[4](v5)}}
+    expression: i=>{try{i==="1"||e[1](i);let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);i=v0;return i}catch(v1){e[2](v1)}}
     examples:
       one:
         input: '"1"'

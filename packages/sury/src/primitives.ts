@@ -6,6 +6,8 @@ import {
   type Builder,
   type Check,
   initSchema,
+  inputExpression,
+  stringify,
   instanceTag,
   type Internal,
   isLiteral,
@@ -28,6 +30,7 @@ import {
   B_block,
   B_failInvalidInput,
   B_inlineConst,
+  B_invalidOperation,
   B_next,
   B_nextConst,
   B_nextVar,
@@ -94,6 +97,47 @@ const B_typeDecode = (input: Val, tag: Tag, inputTagFlag: number): Val =>
       ? input
       : B_unsupportedDecode(input, input.s, input.e);
 
+// The value a string decodes to as a number, boolean or bigint, `U` where it
+// fails. A number's may be NaN, which the decoder rejects too.
+const textRead = (typed: Internal, text: string): unknown => {
+  const tagFlag = tagFlags[typed.type]!;
+  if (tagFlag & 8) return text === "true" || (text === "false" ? false : U);
+  if (!text.trim()) return U;
+  if (tagFlag & 1024) {
+    try { return BigInt(text) } catch (_) { return U }
+  }
+  return +text;
+};
+
+// The number, boolean or bigint written as `text`, `U` for a text no value is
+// written as: `"1.0"` and `"-0"` are no number's, `"01"` no bigint's.
+export const textValue = (typed: Internal, text: string): unknown => {
+  const value = textRead(typed, text);
+  return "" + value === text ? value : U;
+};
+
+// A text no value is written as could never be decoded, and its reverse would
+// produce a value that never reads back as it, so the operation is refused.
+// Handed a source union's member (`g.o` 32), it fails as a value instead.
+export const B_textValue = (input: Val, typed: Internal, text: string, from = input.s, to = input.e): unknown => {
+  const value = textValue(typed, text);
+  if (value === U && !(input.g.o & 32)) {
+    const read = textRead(typed, text);
+    B_invalidOperation(
+      input,
+      `Can't decode ${inputExpression(from)} -> ${inputExpression(to)}: no ${inputExpression(typed)} is written ${stringify(text)}${read === U || read !== read ? "" : `. Write "${read}"`}`,
+    );
+  }
+  return value;
+};
+
+// A string const read as a number, boolean or bigint is refused as its
+// reverse is: "1.0" decodes to 1, which encodes back as "1".
+const B_textConst = (input: Val): Val | undefined =>
+  isLiteral(input.s) && B_textValue(input, input.e, input.s.const as string) === U
+    ? B_refine(input, input.e, [{ c: () => "false", f: failInvalidType }])
+    : U;
+
 export const numberDecoder: Builder = (input: Val) => {
   const inputTagFlag = tagFlags[input.s.type]!;
   const expectedFormat = input.e.format;
@@ -109,6 +153,8 @@ export const numberDecoder: Builder = (input: Val) => {
       f: failInvalidType,
     }]);
   } else if ((inputTagFlag & 2)) {
+    const refused = B_textConst(input);
+    if (refused) return refused;
     const output = B_nextVar(input);
     // Own the `+input` coercion (decl included) in codeFromPrev so it's
     // non-hoistable: feeding a union dispatch (e.g. str->to(option(int))) can't
@@ -225,6 +271,8 @@ export const openedText = (format: Internal): Internal => {
 export const booleanDecoder: Builder = (input: Val) => {
   const inputTagFlag = tagFlags[input.s.type]!;
   if ((inputTagFlag & 2)) {
+    const refused = B_textConst(input);
+    if (refused) return refused;
     const output = B_nextVar(input);
     const inputVar = input.v();
     output.cp = `${B_let(input.g, output.i)}${B_failInvalidInput(input, U, `(${output.i}=${inputVar}==="true")||${inputVar}==="false"`)}`;
@@ -239,6 +287,8 @@ export const bigintDecoder: Builder = (input: Val) => {
   const inputTagFlag = tagFlags[input.s.type]!;
   // TODO: Skip formats which 100% don't match
   if ((inputTagFlag & 2)) {
+    const refused = B_textConst(input);
+    if (refused) return refused;
     const output = B_nextVar(input);
     const inputVar = input.v();
     // `BigInt("")` and `BigInt("   ")` are 0n, so a zero result also has to
@@ -294,9 +344,10 @@ export const literalDecoder: Builder = (input: Val) => {
       return B_refine(input, expectedSchema, [{ c: nanCond, f: failInvalidType }]);
     } else if (schemaTagFlag & 2 && tagFlags[input.s.type]! & (4 | 8 | 1024)) {
       // A number, boolean or bigint meets a string const as its text (rule 1's
-      // coercion).
+      // coercion), compared as the value that text spells.
+      const value = B_textValue(input, input.s, expectedSchema.const as string);
       return B_nextConst(
-        B_refine(input, input.s, [{ c: (inputVar) => `""+${inputVar}===${B_inlineConst(input, expectedSchema)}`, f: failInvalidType }], expectedSchema),
+        B_refine(input, input.s, [{ c: (inputVar) => value === U ? "false" : value !== value ? `${inputVar}!==${inputVar}` : `${inputVar}===${typeof value === "bigint" ? value + "n" : value}`, f: failInvalidType }], expectedSchema),
         expectedSchema,
       );
     } else if (tagFlags[input.s.type]! & (64 | 128 | 4096 | 8192) && input.s.type !== expectedSchema.type) {

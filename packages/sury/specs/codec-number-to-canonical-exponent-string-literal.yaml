@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.number.with(S.to, S.schema("1e+21"))
+  input: number
+  output: '"1e+21"'
+  instantiations: 4851
+jsonSchema:
+  input: '{ type: "number" }'
+  output: '{ type: "string", const: "1e+21" }'
+  openapi-3.0:
+    output: '{ type: "string", enum: ["1e+21"] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: strictCompare
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="number"&&i==i||e[1](i);i===1e+21||e[0](i);return "1e+21"}catch(v0){e[2](v0)}}
+    examples:
+      exponent:
+        input: "1e+21"
+        output: '"1e+21"'
+      other:
+        input: "100000000000000000000"
+        error: Expected "1e+21", received 100000000000000000000
+  decode:
+    expression: i=>{try{i===1e+21||e[0](i);return "1e+21"}catch(v0){e[1](v0)}}
+    examples:
+      exponent:
+        input: "1e+21"
+        output: '"1e+21"'
+  encode:
+    expression: i=>{try{i==="1e+21"||e[1](i);let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);return v0}catch(v1){e[2](v1)}}
+    examples:
+      text:
+        input: '"1e+21"'
+        output: "1e+21"

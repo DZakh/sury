@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.bigint.with(S.to, S.schema("01"))
+  input: bigint
+  output: '"01"'
+  instantiations: 4851
+jsonSchema:
+  input: Expected JSON, received bigint
+  output: '{ type: "string", const: "01" }'
+  openapi-3.0:
+    output: '{ type: "string", enum: ["01"] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: strictCompare
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Can't decode bigint -> \"01\": no bigint is written \"01\". Write \"1\""
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Can't decode \"01\" -> bigint: no bigint is written \"01\". Write \"1\""

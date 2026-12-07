@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.number.with(S.to, S.union([S.meta(S.union(["e0", "e1"]), { description: "d" }), S.string]))'
+  input: number
+  output: string
+  instantiations: 5661
+jsonSchema:
+  input: '{ type: "number" }'
+  output: '{ type: "string" }'
+isEqual: strictEqual
+compare: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="number"&&i==i||e[0](i);i=""+i;return i}catch(v0){e[1](v0)}}
+    examples:
+      one:
+        input: "1"
+        output: '"1"'
+      text:
+        input: '"e0"'
+        error: Expected number, received "e0"
+  decode:
+    expression: i=>{i=""+i;return i}
+    examples:
+      one:
+        input: "1"
+        output: '"1"'
+  encode:
+    expression: i=>{try{if(typeof i==="string"){let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);i=v0;}else{throw e[1](i)}return i}catch(v1){e[2](v1)}}
+    examples:
+      digits:
+        input: '"1"'
+        output: "1"
+      e0:
+        input: '"e0"'
+        error: Expected number, received "e0"

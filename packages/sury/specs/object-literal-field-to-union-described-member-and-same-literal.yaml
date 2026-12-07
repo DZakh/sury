@@ -31,4 +31,11 @@ operations:
         error: 'Failed at f: Expected "a", received 1'
   decode: identity
   encode:
-    creationError: 'SuryError: Failed at f: Ambiguous string | number | "a" -> "a". Should number be decoded or ignored? Choose with S.to for number -> "a", or S.never -> number'
+    expression: i=>{try{let v0=i.f;typeof v0==="string"&&(v0==="a"||v0==="a")||e[0](v0);return i}catch(v1){e[1](v1)}}
+    examples:
+      a:
+        input: '{ f: "a" }'
+        output: '{ f: "a" }'
+      number:
+        input: "{ f: 1 }"
+        error: 'Failed at f: Expected string | "a", received 1'

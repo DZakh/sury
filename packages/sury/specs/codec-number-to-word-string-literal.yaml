@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.number.with(S.to, S.schema("a"))
+  input: number
+  output: '"a"'
+  instantiations: 4851
+jsonSchema:
+  input: '{ type: "number" }'
+  output: '{ type: "string", const: "a" }'
+  openapi-3.0:
+    output: '{ type: "string", enum: ["a"] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: strictCompare
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Can't decode number -> \"a\": no number is written \"a\""
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Can't decode \"a\" -> number: no number is written \"a\""

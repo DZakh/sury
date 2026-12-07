@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.number.with(S.to, S.union(["a", "b"]))
+  input: number
+  output: '"a" | "b"'
+  instantiations: 4952
+jsonSchema:
+  input: '{ type: "number" }'
+  output: '{ enum: ["a", "b"] }'
+isEqual: strictEqual
+compare: strictCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Can't decode number -> \"a\" | \"b\": no number is written \"a\""
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Can't decode \"a\" | \"b\" -> number: no number is written \"a\""

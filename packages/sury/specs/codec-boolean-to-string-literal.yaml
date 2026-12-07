@@ -20,7 +20,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{typeof i==="boolean"||e[1](i);""+i==="true"||e[0](i);return "true"}catch(v0){e[2](v0)}}
+    expression: i=>{try{typeof i==="boolean"||e[1](i);i===true||e[0](i);return "true"}catch(v0){e[2](v0)}}
     examples:
       "true":
         input: "true"
@@ -29,7 +29,7 @@ operations:
         input: "false"
         error: Expected "true", received false
   decode:
-    expression: i=>{try{""+i==="true"||e[0](i);return "true"}catch(v0){e[1](v0)}}
+    expression: i=>{try{i===true||e[0](i);return "true"}catch(v0){e[1](v0)}}
     examples:
       "true":
         input: "true"

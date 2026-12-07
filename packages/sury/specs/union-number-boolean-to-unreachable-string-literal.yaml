@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.union([S.number, S.boolean]).with(S.to, S.schema("x"))
+  input: number | boolean
+  output: '"x"'
+  instantiations: 5567
+jsonSchema:
+  input: '{ anyOf: [{ type: "number" }, { type: "boolean" }] }'
+  output: '{ type: "string", const: "x" }'
+  openapi-3.0:
+    output: '{ type: "string", enum: ["x"] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: "throws: [Sury] Can't compare number | boolean. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Can't decode number | boolean -> \"x\": no number is written \"x\""
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Can't decode \"x\" -> number | boolean: no number is written \"x\""

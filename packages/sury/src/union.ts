@@ -83,6 +83,7 @@ import {
   B_unionIsTransparent,
 } from "./builder";
 import { nestedLoc, never_, parse, typeCheckCond } from "./parse";
+import { B_textValue, textValue } from "./primitives";
 
 // ── Type identity ────────────────────────────────────────────────────────────
 
@@ -136,6 +137,38 @@ const unionTypeMismatch = (target: Internal, source: Internal): boolean =>
 
 const unionShaped = (schema: Internal): boolean =>
   !!(schema.properties || schema.items) || typeof schema.additionalItems === objectTag;
+
+// A number, boolean or bigint meets a string const only as the text it is
+// written in, either way round: number and "1.0" never meet. Such a member is
+// dropped, as a const none of a union's members hold is, and with none left
+// the operation is refused. A source union's member handed here fails as a
+// value instead. A described member is read as the members it holds, as its
+// flat copy would be, where a nullish arm opposite a number or a const is
+// dropped too.
+const unionTextless = (member: Internal, other: Internal): boolean => {
+  if (member.type === anyOfTag) {
+    const held = B_unionDescribed(member);
+    return held[0] !== member && held.some((arm) => unionTextless(arm, other)) && held.every((arm) => tagFlags[arm.type]! & (16 | 32) || unionTextless(arm, other));
+  }
+  const text = tagFlags[member.type]! & 2 ? member : other, typed = text === member ? other : member;
+  return isLiteral(text) && !!(tagFlags[text.type]! & 2) && !isLiteral(typed) && !!(tagFlags[typed.type]! & (4 | 8 | 1024)) && textValue(typed, text.const as string) === U;
+};
+
+const unionDropTextless = (
+  input: Val,
+  variants: Internal[],
+  other: Internal,
+  outputSide: boolean,
+  union: Internal,
+): Internal[] => {
+  const kept = variants.filter((variant) => !unionTextless(outputSide ? unionOutput(variant) : variant, other));
+  if (kept.length === variants.length) return variants;
+  if (kept.length) return kept;
+  const member = B_unionDescribed(outputSide ? unionOutput(variants[0]!) : variants[0]!)[0]!;
+  const text = tagFlags[member.type]! & 2 ? member : other;
+  B_textValue(input, text === member ? other : member, text.const as string, outputSide ? union : other, outputSide ? other : union);
+  return variants;
+};
 
 // Union reachability stops at the first `never`: a later `.to(...)` is not
 // executable because the `never` decoder rejects first, and a link whose codec
@@ -1779,6 +1812,9 @@ export const unionDecoder: Builder = (input: Val) => {
 
   const source = input.s;
   variants = unionDropNullish(unionDropNullish(variants, source, false), toPerCase, true);
+  variants = toPerCase !== U
+    ? unionDropTextless(input, variants, toPerCase, true, self)
+    : unionDropTextless(input, variants, source, false, self);
   // A dropped arm leaves the error naming what is left: `S.optional(S.string)`
   // rejecting `undefined` says "Expected string". A copy, so a name or message
   // set on the union still wins.
@@ -1826,7 +1862,7 @@ export const unionDecoder: Builder = (input: Val) => {
       const own = unionOwn(variants, source);
       if (own.length) variants = own;
     }
-    const read = unionDropNullish(variants.flatMap((variant) => B_unionHeld(variant, true)), source, false);
+    const read = unionDropTextless(input, unionDropNullish(variants.flatMap((variant) => B_unionHeld(variant, true)), source, false), source, false, self);
     unionCheckPartial(input, source, self, read, false);
     // A const of a kind none of the target's consts are would be replaced by
     // whichever comes first, as well by any other: two of them leave it
@@ -2061,7 +2097,7 @@ export const unionEncoder: Encoder = (input: Val, target: Internal) => {
   const variants = input.s.anyOf!;
   // A described member's own, read flat as the target's are, before any of
   // them is dropped or checked.
-  const flat = unionDropNullish(variants.flatMap(B_unionDescribed), target, true);
+  const flat = unionDropTextless(input, unionDropNullish(variants.flatMap(B_unionDescribed), target, true), target, true, input.s);
   // Consts meeting a const inside a union member are checked,
   // as one const is (literalDecoder), not each replaced by it.
   if (input.u && isLiteral(target) && flat.every((variant) => isLiteral(variant) && !(tagFlags[variant.type]! & (16 | 32)))) {

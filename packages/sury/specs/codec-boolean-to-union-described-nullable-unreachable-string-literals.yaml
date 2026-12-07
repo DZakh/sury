@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.boolean.with(S.to, S.union([S.meta(S.union(["e0", "e1", null]), { description: "d" }), S.boolean]))'
+  input: boolean
+  output: boolean | "e0" | "e1" | null
+  instantiations: 5732
+jsonSchema:
+  input: '{ type: "boolean" }'
+  output: '{ type: "boolean" }'
+  fromOutputType: boolean
+isEqual: strictEqual
+compare:
+  input: strictCompare
+  output: "throws: [Sury] Can't compare \"e0\" | \"e1\" | boolean | null. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{typeof i==="boolean"||e[0](i);return i}catch(v0){e[1](v0)}}
+    examples:
+      boolean:
+        input: "true"
+        output: "true"
+      text:
+        input: '"e0"'
+        error: Expected boolean, received "e0"
+      nullValue:
+        input: "null"
+        error: Expected boolean, received null
+  decode: identity
+  encode: eq-to-parse

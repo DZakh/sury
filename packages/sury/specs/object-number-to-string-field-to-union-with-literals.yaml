@@ -36,7 +36,7 @@ operations:
         input: "{ f: 2 }"
         output: "{ f: 2 }"
   encode:
-    expression: i=>{try{let v4=i.f;let v2;for(;;){if(typeof v4==="number"&&v4==v4&&v4===1){l3:{let v1="1";let v0=+v1;if(!(v0==v0&&(v0||v1.trim()))){v2=[v2,e[0],v1];break l3}v4=v0;break}}if(typeof v4==="number"&&v4==v4){l7:{let v6=""+v4;let v5=+v6;if(!(v5==v5&&(v5||v6.trim()))){v2=[v2,e[1],v6];break l7}v4=v5;break}}if(typeof v4==="boolean"&&v4===false){l10:{let v9="false";let v8=+v9;if(!(v8==v8&&(v8||v9.trim()))){v2=[v2,e[2],v9];break l10}v4=v8;break}}throw e[3](v4,v2)}return {f:v4}}catch(v11){e[4](v11)}}
+    expression: i=>{try{let v4=i.f;let v2;for(;;){if(typeof v4==="number"&&v4==v4&&v4===1){l3:{let v1="1";let v0=+v1;if(!(v0==v0&&(v0||v1.trim()))){v2=[v2,e[0],v1];break l3}v4=v0;break}}if(typeof v4==="number"&&v4==v4){l7:{let v6=""+v4;let v5=+v6;if(!(v5==v5&&(v5||v6.trim()))){v2=[v2,e[1],v6];break l7}v4=v5;break}}if(typeof v4==="boolean"&&v4===false){l9:{let v8="false";if(!(false)){v2=[v2,e[2],v8];break l9}v4=v8;break}}throw e[3](v4,v2)}return {f:v4}}catch(v10){e[4](v10)}}
     examples:
       literal:
         input: "{ f: 1 }"

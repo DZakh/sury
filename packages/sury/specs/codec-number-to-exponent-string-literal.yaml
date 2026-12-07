@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.number.with(S.to, S.schema("1e21"))
+  input: number
+  output: '"1e21"'
+  instantiations: 4851
+jsonSchema:
+  input: '{ type: "number" }'
+  output: '{ type: "string", const: "1e21" }'
+  openapi-3.0:
+    output: '{ type: "string", enum: ["1e21"] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: strictCompare
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    creationError: "SuryError: Can't decode number -> \"1e21\": no number is written \"1e21\". Write \"1e+21\""
+  decode: eq-to-parse
+  encode:
+    creationError: "SuryError: Can't decode \"1e21\" -> number: no number is written \"1e21\". Write \"1e+21\""

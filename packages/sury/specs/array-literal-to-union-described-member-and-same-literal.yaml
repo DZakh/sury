@@ -31,4 +31,14 @@ operations:
         error: 'Failed at [0]: Expected "a", received "b"'
   decode: identity
   encode:
-    creationError: 'SuryError: Failed at []: Ambiguous string | number | "a" -> "a". Should number be decoded or ignored? Choose with S.to for number -> "a", or S.never -> number'
+    expression: i=>{try{for(let v1=0;v1<i.length;++v1){let v2=i[v1];typeof v2==="string"&&(v2==="a"||v2==="a")||e[0](v2,[v1]);}return i}catch(v3){e[1](v3)}}
+    examples:
+      a:
+        input: '["a"]'
+        output: '["a"]'
+      number:
+        input: "[1]"
+        error: 'Failed at [0]: Expected string | "a", received 1'
+      other:
+        input: '["b"]'
+        error: 'Failed at [0]: Expected string | "a", received "b"'
