@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.string).with(S.to, S.schema(1))
+  input: string | undefined
+  output: "1"
+  instantiations: 4970
+jsonSchema:
+  input: '{ type: "string", const: "1" }'
+  fromInputType: '"1"'
+  output: '{ type: "number", const: 1 }'
+  openapi-3.0:
+    input: '{ type: "string", enum: ["1"] }'
+    output: '{ type: "number", enum: [1] }'
+isEqual:
+  input: strictEqual
+  output: alwaysEqual
+compare:
+  input: (a,b)=>a===b?0:(a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
+  output: alwaysCompare
+vs:
+  zod:
+    _skip: not-applicable
+operations:
+  parse:
+    expression: i=>{try{if(typeof i==="string"&&i==="1"){i=1;}else{throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      one:
+        input: '"1"'
+        output: "1"
+      # FIXME: the union drops its undefined arm and lifts the const check
+      # into its one case's condition, so a value of the right type that is
+      # not the const fails naming string rather than 1, as the form without
+      # S.optional does.
+      other:
+        input: '"2"'
+        error: Expected string, received "2"
+      undefined:
+        input: undefined
+        error: Expected string, received undefined
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{i===1||e[0](i);i="1";return i}catch(v0){e[1](v0)}}
+    examples:
+      one:
+        input: "1"
+        output: '"1"'
+      other:
+        input: "2"
+        error: Expected 1, received 2
