@@ -655,13 +655,9 @@ export const B_merge = (val: Val, out?: HoistCond): string => {
       // naming a transform's result is code, and B_settled has to see it
       // (a case converting to `""+i` that a literal target then checks).
       // No prev means this is the operation argument itself, and its own var
-      // already holds the value the checks are about. Naming the var only
-      // adds code, so a check B_settled refuses before it is still refused
-      // after, and a `noValidation` one that won't lift never reads it.
-      let lifts = !!out && (!val.t || B_settled(val));
-      const inputVar = lifts || val.e.noValidation !== true ? (current || val).v() : "";
-      if (lifts && val.t) lifts = B_settled(val);
-      if (lifts) {
+      // already holds the value the checks are about.
+      const inputVar = out || val.e.noValidation !== true ? (current || val).v() : "";
+      if (out && (!val.t || B_settled(val))) {
         const checks = val.vc;
         let hoisted = "";
         for (let i = 0; i < checks.length; i++) {
@@ -677,8 +673,8 @@ export const B_merge = (val: Val, out?: HoistCond): string => {
           }
         }
         if (hoisted) {
-          out!.c = out!.c ? `${hoisted}&&${out!.c}` : hoisted;
-          out!.h.unshift({ v: val, i: inputVar, c: hoisted });
+          out.c = out.c ? `${hoisted}&&${out.c}` : hoisted;
+          out.h.unshift({ v: val, i: inputVar, c: hoisted });
         }
       } else if (val.e.noValidation !== true) {
         currentCode = B_emitChecks(val, inputVar);
