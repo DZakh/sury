@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.literal("a").with(S.to, S.union([S.meta(S.nullish(S.tuple([S.string, S.never])), {description: "d"}), S.union([S.number, S.boolean]).with(S.to, S.string)]))'
+  input: '"a"'
+  output: string | [string, never] | null | undefined
+  instantiations: 10272
+jsonSchema:
+  input: "{ not: {} }"
+  fromInputType: never
+  output: Expected JSON, received [string, never] | null | undefined
+isEqual:
+  input: alwaysEqual
+  output: (a,b)=>a===b||(Array.isArray(a)?Array.isArray(b)&&a[0]===b[0]&&e[0](a[1],b[1]):a===void 0?b===void 0:a===null?b===null:typeof b==="string"&&a===b)
+compare:
+  input: alwaysCompare
+  output: "throws: [Sury] Can't compare [string, never] | string | null | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    creationError: "SuryError: Can't decode \"a\" -> [string, never] | number | boolean | null | undefined: no number is written as \"a\"; no boolean is written as \"a\""
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{for(;;){throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      "null":
+        input: "null"
+        error: Expected [string, never], received null
+      string:
+        input: '"a"'
+        error: Expected [string, never], received "a"

@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.schema([S.number]).with(S.to, S.union([S.schema(["1"]), S.schema(["a"])]))
+  input: "[number]"
+  output: '["1"] | ["a"]'
+  instantiations: 6167
+jsonSchema:
+  input: '{ type: "array", minItems: 1, maxItems: 1, items: [{ type: "number" }] }'
+  output: '{ type: "array", minItems: 1, maxItems: 1, items: [{ type: "string", const: "1" }] }'
+  fromOutputType: '["1"]'
+  draft-2020-12:
+    input: '{ type: "array", minItems: 1, maxItems: 1, prefixItems: [{ type: "number" }], $schema: "https://json-schema.org/draft/2020-12/schema" }'
+    output: '{ type: "array", minItems: 1, maxItems: 1, prefixItems: [{ type: "string", const: "1" }], $schema: "https://json-schema.org/draft/2020-12/schema" }'
+  openapi-3.0:
+    input: '{ type: "array", minItems: 1, maxItems: 1, items: { anyOf: [{ type: "number" }] } }'
+    output: '{ type: "array", minItems: 1, maxItems: 1, items: { anyOf: [{ type: "string", enum: ["1"] }] } }'
+isEqual:
+  input: (a,b)=>a===b||a[0]===b[0]
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: (a,b)=>a===b?0:a[0]<b[0]?-1:a[0]>b[0]?1:0
+  output: "throws: [Sury] Can't compare [\"1\"] | [\"a\"]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{Array.isArray(i)&&i.length===1||e[2](i);let v0=i[0];typeof v0==="number"&&v0==v0||e[0](v0);if(i.length===1&&i[0]===1){i=["1"];}else{throw e[1](i)}return i}catch(v1){e[3](v1)}}
+    examples:
+      one:
+        input: "[1]"
+        output: '["1"]'
+      other:
+        input: "[2]"
+        error: Expected ["1"], received [2]
+  decode:
+    expression: i=>{try{if(i.length===1&&i[0]===1){i=["1"];}else{throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      one:
+        input: "[1]"
+        output: '["1"]'
+      other:
+        input: "[2]"
+        error: Expected ["1"], received [2]
+  encode:
+    expression: i=>{try{if(Array.isArray(i)&&i["0"]==="1"){i=[1];}else{throw e[1](i)}return i}catch(v1){e[2](v1)}}
+    examples:
+      one:
+        input: '["1"]'
+        output: "[1]"
+      a:
+        input: '["a"]'
+        error: Expected ["1"], received ["a"]

@@ -31,7 +31,7 @@ operations:
         error: 'Failed at [0]: Expected "a", received "b"'
   decode: identity
   encode:
-    expression: i=>{try{for(let v1=0;v1<i.length;++v1){let v2=i[v1];typeof v2==="string"&&(v2==="a"||v2==="a")||e[0](v2,[v1]);}return i}catch(v3){e[1](v3)}}
+    expression: i=>{try{for(let v1=0;v1<i.length;++v1){let v2=i[v1];typeof v2==="string"&&v2==="a"||e[0](v2,[v1]);}return i}catch(v3){e[1](v3)}}
     examples:
       a:
         input: '["a"]'

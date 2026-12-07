@@ -32,7 +32,7 @@ operations:
         error: Expected "a", received "b"
   decode: eq-to-parse
   encode:
-    expression: i=>{try{typeof i==="string"&&(i==="a"||i==="a")||e[0](i);return i}catch(v0){e[1](v0)}}
+    expression: i=>{try{typeof i==="string"&&i==="a"||e[0](i);return i}catch(v0){e[1](v0)}}
     examples:
       a:
         input: '"a"'

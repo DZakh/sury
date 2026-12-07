@@ -20,7 +20,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    creationError: "SuryError: Can't decode boolean -> \"1\": no boolean is written \"1\""
+    creationError: "SuryError: Can't decode boolean -> \"1\": no boolean is written as \"1\""
   decode: eq-to-parse
   encode:
-    creationError: "SuryError: Can't decode \"1\" -> boolean: no boolean is written \"1\""
+    creationError: "SuryError: Can't decode \"1\" -> boolean: no boolean is written as \"1\""

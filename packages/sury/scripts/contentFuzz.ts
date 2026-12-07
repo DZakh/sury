@@ -62,6 +62,9 @@ const SOURCES: Record<string, Source> = {
   blob: { schema: S.blob, inputs: [new Blob(['{"f":"aGk="}']), new Blob(["hi"])] },
   "json-string": { schema: S.jsonString, inputs: ['{"a":1}', '"x"', "42"] },
   json: { schema: S.json, inputs: [{ a: 1 }, { a: 1, b: "x" }, "x", 42] },
+  // A number held in a tuple, which meets a const inside a union's member
+  // as the number does one on its own.
+  "number-tuple": { schema: S.schema([S.number]), inputs: [[42], [1]] },
 };
 
 // Every shape a target can take on the axis: the document with and without a
@@ -81,6 +84,9 @@ const TARGETS: Record<string, unknown> = {
   // Text no number is written as: a number source can't reach it, and the
   // number it reads as writes back as other text.
   "literal-noncanonical": S.schema("42.0"),
+  // The same, held in a tuple as a union's members: one a number can't
+  // reach, beside one it can.
+  "tuple-literal-or-word": S.union([S.schema(["42"]), S.schema(["x"])]),
   bytes: S.uint8Array,
   base64: S.base64,
   doc,
@@ -95,7 +101,11 @@ const TARGETS: Record<string, unknown> = {
 
 // Values a target holds, for the encode half of ROUND_TRIP: a const is the
 // one value its target has, and a source must write it as text it reads back.
-const TARGET_VALUES: Record<string, unknown[]> = { literal: ["42"], "literal-noncanonical": ["42.0"] };
+const TARGET_VALUES: Record<string, unknown[]> = {
+  literal: ["42"],
+  "literal-noncanonical": ["42.0"],
+  "tuple-literal-or-word": [["42"]],
+};
 
 const SLOTS = ["", "unpack", "pack"] as const;
 

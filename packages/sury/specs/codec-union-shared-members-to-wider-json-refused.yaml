@@ -18,7 +18,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    creationError: 'SuryError: Ambiguous "a" | "b" -> "a" | "b" | number. Should number be decoded or ignored? Choose with S.to for "a" -> number, or S.never -> number'
+    creationError: 'SuryError: Ambiguous "a" | "b" -> "a" | "b" | number. Should number be decoded or ignored? Choose S.never -> number: no number is written as "a"'
   decode: eq-to-parse
   encode:
-    creationError: 'SuryError: Ambiguous "a" | "b" | number -> "a" | "b". Should number be decoded or ignored? Choose with S.to for number -> "a", or S.never -> number'
+    creationError: 'SuryError: Ambiguous "a" | "b" | number -> "a" | "b". Should number be decoded or ignored? Choose S.never -> number: no number is written as "a"'

@@ -20,7 +20,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    creationError: "SuryError: Can't decode number -> \"a\": no number is written \"a\""
+    creationError: "SuryError: Can't decode number -> \"a\": no number is written as \"a\""
   decode: eq-to-parse
   encode:
-    creationError: "SuryError: Can't decode \"a\" -> number: no number is written \"a\""
+    creationError: "SuryError: Can't decode \"a\" -> number: no number is written as \"a\""

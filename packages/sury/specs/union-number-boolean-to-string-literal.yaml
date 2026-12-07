@@ -37,7 +37,7 @@ operations:
         error: Expected number | boolean, received "1"
   decode: eq-to-parse
   encode:
-    expression: i=>{try{i==="1"||e[1](i);let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);i=v0;return i}catch(v1){e[2](v1)}}
+    expression: i=>{try{i==="1"||e[0](i);i=1;return i}catch(v0){e[1](v0)}}
     examples:
       one:
         input: '"1"'

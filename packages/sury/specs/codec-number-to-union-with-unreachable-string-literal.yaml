@@ -32,7 +32,7 @@ operations:
         input: "1"
         output: '"1"'
   encode:
-    expression: i=>{try{if(typeof i==="string"&&i==="1"){let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);i=v0;}else{throw e[1](i)}return i}catch(v1){e[2](v1)}}
+    expression: i=>{try{if(typeof i==="string"&&i==="1"){i=1;}else{throw e[0](i)}return i}catch(v0){e[1](v0)}}
     examples:
       one:
         input: '"1"'

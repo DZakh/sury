@@ -20,7 +20,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    creationError: "SuryError: Can't decode bigint -> \"01\": no bigint is written \"01\". Write \"1\""
+    creationError: "SuryError: Can't decode bigint -> \"01\": no bigint is written as \"01\". Write \"1\""
   decode: eq-to-parse
   encode:
-    creationError: "SuryError: Can't decode \"01\" -> bigint: no bigint is written \"01\". Write \"1\""
+    creationError: "SuryError: Can't decode \"01\" -> bigint: no bigint is written as \"01\". Write \"1\""

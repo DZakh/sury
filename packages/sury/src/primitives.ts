@@ -109,33 +109,43 @@ const textRead = (typed: Internal, text: string): unknown => {
   return +text;
 };
 
-// The number, boolean or bigint written as `text`, `U` for a text no value is
-// written as: `"1.0"` and `"-0"` are no number's, `"01"` no bigint's.
-export const textValue = (typed: Internal, text: string): unknown => {
-  const value = textRead(typed, text);
-  return "" + value === text ? value : U;
+// Why no number, boolean or bigint is written as `text`, `U` where one is:
+// "1.0" and "-0" are no number's, "01" no bigint's, and "NaN" reads as no
+// number at all.
+export const textMiss = (typed: Internal, text: string): string | undefined => {
+  const read = textRead(typed, text);
+  return "" + read === text && read === read
+    ? U
+    : `no ${inputExpression(typed)} is written as ${stringify(text)}${read === U || read !== read ? "" : `. Write "${read}"`}`;
 };
 
 // A text no value is written as could never be decoded, and its reverse would
 // produce a value that never reads back as it, so the operation is refused.
-// Handed a source union's member (`g.o` 32), it fails as a value instead.
-export const B_textValue = (input: Val, typed: Internal, text: string, from = input.s, to = input.e): unknown => {
-  const value = textValue(typed, text);
-  if (value === U && !(input.g.o & 32)) {
-    const read = textRead(typed, text);
-    B_invalidOperation(
-      input,
-      `Can't decode ${inputExpression(from)} -> ${inputExpression(to)}: no ${inputExpression(typed)} is written ${stringify(text)}${read === U || read !== read ? "" : `. Write "${read}"`}`,
-    );
+// Inside a union's case (`g.d`) the case is dropped instead: it fails as a
+// value here, and the union leaves it out.
+export const B_textValue = (input: Val, typed: Internal, text: string): boolean => {
+  const reason = textMiss(typed, text);
+  if (reason) {
+    if (input.g.d) input.g.d.push(reason);
+    else B_invalidOperation(input, `Can't decode ${inputExpression(input.s)} -> ${inputExpression(input.e)}: ${reason}`);
   }
-  return value;
+  return !reason;
 };
 
-// A string const read as a number, boolean or bigint is refused as its
-// reverse is: "1.0" decodes to 1, which encodes back as "1".
+// The value a number, boolean or bigint const is written as `text` inlines as.
+const B_inlineText = (input: Val, typed: Internal, text: string): string =>
+  B_inlineConst(input, { type: typed.type, const: text } as Internal);
+
+// A string const read as a number, boolean or bigint is the value it is
+// written as, refused as its reverse is: "1.0" decodes to 1, which encodes
+// back as "1". A format the value may break is left to the decoder.
 const B_textConst = (input: Val): Val | undefined =>
-  isLiteral(input.s) && B_textValue(input, input.e, input.s.const as string) === U
-    ? B_refine(input, input.e, [{ c: () => "false", f: failInvalidType }])
+  isLiteral(input.s)
+    ? !B_textValue(input, input.e, input.s.const as string)
+      ? B_refine(input, input.e, [{ c: () => "false", f: failInvalidType }])
+      : input.e.format === U
+        ? B_next(input, B_inlineText(input, input.e, input.s.const as string), input.e)
+        : U
     : U;
 
 export const numberDecoder: Builder = (input: Val) => {
@@ -345,9 +355,10 @@ export const literalDecoder: Builder = (input: Val) => {
     } else if (schemaTagFlag & 2 && tagFlags[input.s.type]! & (4 | 8 | 1024)) {
       // A number, boolean or bigint meets a string const as its text (rule 1's
       // coercion), compared as the value that text spells.
-      const value = B_textValue(input, input.s, expectedSchema.const as string);
+      const text = expectedSchema.const as string;
+      const met = B_textValue(input, input.s, text);
       return B_nextConst(
-        B_refine(input, input.s, [{ c: (inputVar) => value === U ? "false" : value !== value ? `${inputVar}!==${inputVar}` : `${inputVar}===${typeof value === "bigint" ? value + "n" : value}`, f: failInvalidType }], expectedSchema),
+        B_refine(input, input.s, [{ c: (inputVar) => met ? `${inputVar}===${B_inlineText(input, input.s, text)}` : "false", f: failInvalidType }], expectedSchema),
         expectedSchema,
       );
     } else if (tagFlags[input.s.type]! & (64 | 128 | 4096 | 8192) && input.s.type !== expectedSchema.type) {

@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.array(S.number).with(S.to, S.union([S.array(S.schema("a")), S.array(S.schema("1"))]))
+  input: number[]
+  output: '"a"[] | "1"[]'
+  instantiations: 6250
+jsonSchema:
+  input: '{ items: { type: "number" }, type: "array" }'
+  output: '{ anyOf: [{ items: { type: "string", const: "a" }, type: "array" }, { items: { type: "string", const: "1" }, type: "array" }] }'
+  openapi-3.0:
+    output: '{ anyOf: [{ items: { type: "string", enum: ["a"] }, type: "array" }, { items: { type: "string", enum: ["1"] }, type: "array" }] }'
+isEqual:
+  input: (a,b)=>{if(a===b)return true;let n=a.length;if(n!==b.length)return false;for(let i=0;i<n;i++)if(!(a[i]===b[i]))return false;return true}
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare number[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare \"a\"[] | \"1\"[]. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{Array.isArray(i)||e[4](i);for(let v0=0;v0<i.length;++v0){let v1=i[v0];typeof v1==="number"&&v1==v1||e[0](v1,[v0]);}let v4;for(;;){l9:{for(;;){l5:{for(let v2=0;v2<i.length;++v2){let v3=i[v2];if(!(v3==="a")){v4=[v4,e[1],v3,[v2]];break l5}}break}l8:{for(let v6=0;v6<i.length;++v6){let v7=i[v6];if(!(v7==="1")){v4=[v4,e[2],v7,[v6]];break l8}}break}break l9}break}throw e[3](i,v4)}return i}catch(v10){e[5](v10)}}
+    examples:
+      # FIXME: a union of lists converting from a typed list checks each case's
+      # items from the group's narrow, which forgets they are numbers, so 1 is
+      # compared to "1" unconverted and refused, and the "a" case is kept.
+      one:
+        input: "[1]"
+        error: |-
+          Expected "a"[] | "1"[], received [1]
+          - At [0]: Expected "a", received 1
+          - At [0]: Expected "1", received 1
+      empty:
+        input: "[]"
+        output: "[]"
+  decode:
+    expression: i=>{try{let v3;for(;;){l8:{for(;;){l4:{for(let v1=0;v1<i.length;++v1){let v2=i[v1];if(!(v2==="a")){v3=[v3,e[0],v2,[v1]];break l4}}break}l7:{for(let v5=0;v5<i.length;++v5){let v6=i[v5];if(!(v6==="1")){v3=[v3,e[1],v6,[v5]];break l7}}break}break l8}break}throw e[2](i,v3)}return i}catch(v9){e[3](v9)}}
+    examples:
+      # FIXME: a union of lists converting from a typed list checks each case's
+      # items from the group's narrow, which forgets they are numbers, so 1 is
+      # compared to "1" unconverted and refused, and the "a" case is kept.
+      one:
+        input: "[1]"
+        error: |-
+          Expected "a"[] | "1"[], received [1]
+          - At [0]: Expected "a", received 1
+          - At [0]: Expected "1", received 1
+      empty:
+        input: "[]"
+        output: "[]"
+  encode:
+    expression: i=>{try{if(Array.isArray(i)){for(let v6=0;v6<i.length;++v6){let v7=i[v6];v7==="1"||e[2](v7,[v6]);}let v9=new Array(i.length);for(let v8=0;v8<i.length;++v8){v9[v8]=1}i=v9;}else{throw e[3](i)}return i}catch(v10){e[4](v10)}}
+    examples:
+      one:
+        input: '["1"]'
+        output: "[1]"
+      empty:
+        input: "[]"
+        output: "[]"
+      a:
+        input: '["a"]'
+        error: 'Failed at [0]: Expected "1", received "a"'

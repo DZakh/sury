@@ -44,7 +44,7 @@ operations:
         input: "2"
         error: Expected "1", received 2
   encode:
-    expression: i=>{try{i==="1"||e[1](i);let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);return v0}catch(v1){e[2](v1)}}
+    expression: i=>{try{i==="1"||e[0](i);return 1}catch(v0){e[1](v0)}}
     examples:
       one:
         input: '"1"'

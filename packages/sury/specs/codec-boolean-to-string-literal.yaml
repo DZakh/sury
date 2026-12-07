@@ -38,7 +38,7 @@ operations:
         input: "false"
         error: Expected "true", received false
   encode:
-    expression: i=>{try{i==="true"||e[1](i);let v0;(v0=i==="true")||i==="false"||e[0](i);return v0}catch(v1){e[2](v1)}}
+    expression: i=>{try{i==="true"||e[0](i);return true}catch(v0){e[1](v0)}}
     examples:
       "true":
         input: '"true"'

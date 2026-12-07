@@ -20,26 +20,7 @@ vs:
     _skip: not-applicable
 operations:
   parse:
-    expression: i=>{try{typeof i==="number"&&i==i||e[1](i);i!==i||e[0](i);return "NaN"}catch(v0){e[2](v0)}}
-    examples:
-      nan:
-        input: NaN
-        error: Expected number, received NaN
-      one:
-        input: "1"
-        error: Expected "NaN", received 1
-  decode:
-    expression: i=>{try{i!==i||e[0](i);return "NaN"}catch(v0){e[1](v0)}}
-    examples:
-      nan:
-        input: NaN
-        output: '"NaN"'
-      one:
-        input: "1"
-        error: Expected "NaN", received 1
+    creationError: "SuryError: Can't decode number -> \"NaN\": no number is written as \"NaN\""
+  decode: eq-to-parse
   encode:
-    expression: i=>{try{i==="NaN"||e[1](i);let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);return v0}catch(v1){e[2](v1)}}
-    examples:
-      text:
-        input: '"NaN"'
-        error: Expected number, received "NaN"
+    creationError: "SuryError: Can't decode \"NaN\" -> number: no number is written as \"NaN\""

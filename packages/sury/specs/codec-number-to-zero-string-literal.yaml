@@ -38,7 +38,7 @@ operations:
         input: "-0"
         output: '"0"'
   encode:
-    expression: i=>{try{i==="0"||e[1](i);let v0=+i;v0==v0&&(v0||i.trim())||e[0](i);return v0}catch(v1){e[2](v1)}}
+    expression: i=>{try{i==="0"||e[0](i);return 0}catch(v0){e[1](v0)}}
     examples:
       text:
         input: '"0"'

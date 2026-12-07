@@ -156,19 +156,22 @@ S.array(S.literal(1)).with(S.to, S.union([S.array(S.literal(2)), S.array(S.liter
 A number, boolean or bigint meets a string const only as the text it is
 written in. A const no value is written as is refused both ways: one way could
 never succeed, and the other would produce a value that never reads back as it.
-A union member that can't meet the const on the other side is dropped, as a
-nullish arm is, and with none left the operation is refused. Met as one member
-of a source union, at any depth, it fails as a value:
+"NaN" is one: no number is NaN. A union member that can't meet the const on
+the other side, at any depth, is dropped as a nullish arm is, and with none
+left the operation is refused:
 
 ```ts
 S.number.with(S.to, S.schema("1")); // ✅ 1 <-> "1"
-S.number.with(S.to, S.schema("1.0")); // ❌ no number is written "1.0". Write "1"
+S.number.with(S.to, S.schema("1.0")); // ❌ no number is written as "1.0". Write "1"
 S.literal("1.0").with(S.to, S.number); // ❌ the same, "1.0" -> 1 never reads back
+S.number.with(S.to, S.schema("NaN")); // ❌ no number is written as "NaN"
 S.bigint.with(S.to, S.schema("01")); // ❌ Write "1"
-S.boolean.with(S.to, S.schema("1")); // ❌ no boolean is written "1"
+S.boolean.with(S.to, S.schema("1")); // ❌ no boolean is written as "1"
 S.number.with(S.to, S.union(["1", "a"])); // ✅ 1 <-> "1", the "a" arm is dropped both ways
+S.schema({ a: S.number }).with(S.to, S.union([S.schema({ a: "1" }), S.schema({ a: "a" })])); // ✅ { a: 1 } <-> { a: "1" }
 S.union([S.number, S.boolean]).with(S.to, S.schema("1")); // ✅ 1 <-> "1", true is rejected
-S.union([S.number, S.boolean]).with(S.to, S.schema("x")); // ❌ neither is written "x"
+S.union([S.number, S.boolean]).with(S.to, S.schema("x")); // ❌ no number is written as "x"; no boolean is written as "x"
+S.union([S.number.with(S.to, S.schema("a")), S.string]); // ❌ a member is refused as it is on its own
 ```
 
 **Exception - partial type match.** If the source has the same type as *some but

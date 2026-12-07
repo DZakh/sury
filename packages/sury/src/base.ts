@@ -651,6 +651,11 @@ export type BGlobal = {
   // children open around the code being emitted.
   l?: string[];
   c?: number;
+  // @as("d") - what made the union case being compiled meet no value, as a
+  // text no number, boolean or bigint is written as (primitives.ts
+  // `B_textValue`). Set by the union around each case: a case that adds to it
+  // is dropped, and only a union with none left is refused.
+  d?: string[];
 }
 
 // A failure's record, as the expression that builds it - or, asked `unbuilt`,

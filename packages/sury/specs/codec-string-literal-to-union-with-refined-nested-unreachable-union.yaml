@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.literal("a").with(S.to, S.union([S.optional(S.optional(S.number, 1).with(S.to, S.union([1, 2]))).with(S.refine, (v) => true), S.literal(2)]))
+  input: '"a"'
+  output: 1 | 2 | undefined
+  instantiations: 6808
+jsonSchema:
+  input: '{ type: "string", const: "a" }'
+  output: '{ type: "number", const: 2 }'
+  fromOutputType: "2"
+  openapi-3.0:
+    input: '{ type: "string", enum: ["a"] }'
+    output: '{ type: "number", enum: [2] }'
+isEqual:
+  input: alwaysEqual
+  output: strictEqual
+compare:
+  input: alwaysCompare
+  output: "throws: [Sury] Can't compare 1 | 2 | undefined. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{i==="a"||e[3](i);i=2;return i}catch(v4){e[4](v4)}}
+    examples:
+      a:
+        input: '"a"'
+        output: "2"
+  decode: eq-to-parse
+  encode:
+    expression: i=>{try{if(typeof i==="number"&&i==i&&i===2){i="a";}else{throw e[5](i)}return i}catch(v4){e[6](v4)}}
+    examples:
+      two:
+        input: "2"
+        output: '"a"'
+      one:
+        input: "1"
+        error: Expected 2, received 1
+      missing:
+        input: undefined
+        error: Expected 2, received undefined

@@ -38,7 +38,7 @@ operations:
         input: -1n
         output: '"-1"'
   encode:
-    expression: i=>{try{i==="-1"||e[2](i);let v0;try{v0=BigInt(i)}catch(_){e[0](i)}v0||i.trim()||e[1](i);return v0}catch(v1){e[3](v1)}}
+    expression: i=>{try{i==="-1"||e[0](i);return -1n}catch(v0){e[1](v0)}}
     examples:
       text:
         input: '"-1"'

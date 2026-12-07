@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ a: S.number }).with(S.to, S.union([S.schema({ a: S.union(["a", "b"]) }), S.schema({ a: "1" })]))'
+  input: "{ a: number; }"
+  output: '{ a: "a" | "b"; } | { a: "1"; }'
+  instantiations: 8552
+jsonSchema:
+  input: '{ type: "object", properties: { a: { type: "number" } }, required: ["a"] }'
+  output: '{ type: "object", properties: { a: { type: "string", const: "1" } }, additionalProperties: false, required: ["a"] }'
+  fromOutputType: '{ a: "1"; }'
+  openapi-3.0:
+    output: '{ type: "object", properties: { a: { type: "string", enum: ["1"] } }, additionalProperties: false, required: ["a"] }'
+isEqual:
+  input: (a,b)=>a===b||a.a===b.a
+  output: (a,b)=>a===b||e[0](a,b)
+compare:
+  input: "throws: [Sury] Can't compare { a: number; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { a: \"a\" | \"b\"; } | { a: \"1\"; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[3](i);let v0=i.a;typeof v0==="number"&&v0==v0||e[0](v0);let v1={a:v0};v1.a===1||e[2](v1);v1={a:"1"};return v1}catch(v4){e[4](v4)}}
+    examples:
+      one:
+        input: "{ a: 1 }"
+        output: '{ a: "1" }'
+      other:
+        input: "{ a: 2 }"
+        error: 'Expected { a: "1"; }, received { a: 2; }'
+  decode:
+    expression: i=>{try{let v0=i.a;if(i.a===1){i={a:"1"};}else{throw e[1](i)}return i}catch(v3){e[2](v3)}}
+    examples:
+      one:
+        input: "{ a: 1 }"
+        output: '{ a: "1" }'
+      other:
+        input: "{ a: 2 }"
+        error: 'Expected { a: "1"; }, received { a: 2; }'
+  encode:
+    expression: i=>{try{if(typeof i==="object"&&i&&!Array.isArray(i)&&i.a==="1"){i={a:1};}else{throw e[2](i)}return i}catch(v3){e[3](v3)}}
+    examples:
+      one:
+        input: '{ a: "1" }'
+        output: "{ a: 1 }"
+      a:
+        input: '{ a: "a" }'
+        error: 'Expected { a: "1"; }, received { a: "a"; }'

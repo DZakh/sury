@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: 'S.schema({ a: S.boolean }).with(S.to, S.union([S.schema({ a: "true" }), S.schema({ a: "1" })]))'
+  input: "{ a: boolean; }"
+  output: '{ a: "true"; } | { a: "1"; }'
+  instantiations: 8184
+jsonSchema:
+  input: '{ type: "object", properties: { a: { type: "boolean" } }, required: ["a"] }'
+  output: '{ type: "object", properties: { a: { type: "string", const: "true" } }, additionalProperties: false, required: ["a"] }'
+  fromOutputType: '{ a: "true"; }'
+  openapi-3.0:
+    output: '{ type: "object", properties: { a: { type: "string", enum: ["true"] } }, additionalProperties: false, required: ["a"] }'
+isEqual:
+  input: (a,b)=>a===b||a.a===b.a
+  output: (a,b)=>a===b||(a.a==="true"?b.a==="true":b.a==="1")
+compare:
+  input: "throws: [Sury] Can't compare { a: boolean; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+  output: "throws: [Sury] Can't compare { a: \"true\"; } | { a: \"1\"; }. Only primitives, Date, URL and tuples of them are orderable. Use isEqual for equality"
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    expression: i=>{try{typeof i==="object"&&i&&!Array.isArray(i)||e[2](i);let v0=i.a;typeof v0==="boolean"||e[0](v0);let v1={a:v0};if(v1.a===true){v1={a:"true"};}else{throw e[1](v1)}return v1}catch(v2){e[3](v2)}}
+    examples:
+      "true":
+        input: "{ a: true }"
+        output: '{ a: "true" }'
+      "false":
+        input: "{ a: false }"
+        error: 'Expected { a: "true"; }, received { a: false; }'
+  decode:
+    expression: i=>{try{if(i.a===true){i={a:"true"};}else{throw e[0](i)}return i}catch(v0){e[1](v0)}}
+    examples:
+      "true":
+        input: "{ a: true }"
+        output: '{ a: "true" }'
+      "false":
+        input: "{ a: false }"
+        error: 'Expected { a: "true"; }, received { a: false; }'
+  encode:
+    expression: i=>{try{if(typeof i==="object"&&i&&!Array.isArray(i)&&i.a==="true"){i={a:true};}else{throw e[1](i)}return i}catch(v1){e[2](v1)}}
+    examples:
+      "true":
+        input: '{ a: "true" }'
+        output: "{ a: true }"
+      one:
+        input: '{ a: "1" }'
+        error: 'Expected { a: "true"; }, received { a: "1"; }'

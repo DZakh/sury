@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=./spec.schema.json
+ts:
+  schema: S.optional(S.number).with(S.to, S.optional(S.schema("1.0")))
+  input: number | undefined
+  output: '"1.0" | undefined'
+  instantiations: 5186
+jsonSchema:
+  input: Expected JSON, received number | undefined
+  output: Expected JSON, received "1.0" | undefined
+isEqual: strictEqual
+compare:
+  input: (a,b)=>a===b?0:(a===void 0?b===void 0?0:-1:b===void 0?1:a<b?-1:a>b?1:0)
+  output: (a,b)=>a===b?0:(a===void 0?b===void 0?0:-1:b===void 0?1:0)
+vs:
+  zod:
+    _skip: todo(#…)
+operations:
+  parse:
+    creationError: 'SuryError: Ambiguous number | undefined -> "1.0" | undefined. Should number be decoded or ignored? Choose S.never -> number: no number is written as "1.0". Write "1"'
+  decode: eq-to-parse
+  encode:
+    creationError: 'SuryError: Ambiguous "1.0" | undefined -> number | undefined. Should "1.0" be decoded or ignored? Choose S.never -> "1.0": no number is written as "1.0". Write "1"'

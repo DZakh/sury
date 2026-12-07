@@ -83,7 +83,7 @@ import {
   B_unionIsTransparent,
 } from "./builder";
 import { nestedLoc, never_, parse, typeCheckCond } from "./parse";
-import { B_textValue, textValue } from "./primitives";
+import { textMiss } from "./primitives";
 
 // ── Type identity ────────────────────────────────────────────────────────────
 
@@ -139,35 +139,32 @@ const unionShaped = (schema: Internal): boolean =>
   !!(schema.properties || schema.items) || typeof schema.additionalItems === objectTag;
 
 // A number, boolean or bigint meets a string const only as the text it is
-// written in, either way round: number and "1.0" never meet. Such a member is
-// dropped, as a const none of a union's members hold is, and with none left
-// the operation is refused. A source union's member handed here fails as a
-// value instead. A described member is read as the members it holds, as its
-// flat copy would be, where a nullish arm opposite a number or a const is
-// dropped too.
-const unionTextless = (member: Internal, other: Internal): boolean => {
+// written in, either way round: number and "1.0" never meet. The rules read a
+// union as if such a member were dropped, as its case is when compiled
+// (`unionEmit`), unless that leaves none, which the cases refuse. A described
+// member is read as the members it holds, as its flat copy would be, where a
+// nullish arm opposite a number or a const is dropped too. Truthy where they
+// never meet: for a member held flat, the reason.
+const unionTextless = (member: Internal, other: Internal): unknown => {
   if (member.type === anyOfTag) {
     const held = B_unionDescribed(member);
     return held[0] !== member && held.some((arm) => unionTextless(arm, other)) && held.every((arm) => tagFlags[arm.type]! & (16 | 32) || unionTextless(arm, other));
   }
   const text = tagFlags[member.type]! & 2 ? member : other, typed = text === member ? other : member;
-  return isLiteral(text) && !!(tagFlags[text.type]! & 2) && !isLiteral(typed) && !!(tagFlags[typed.type]! & (4 | 8 | 1024)) && textValue(typed, text.const as string) === U;
+  return isLiteral(text) && tagFlags[text.type]! & 2 && !isLiteral(typed) && tagFlags[typed.type]! & (4 | 8 | 1024) && textMiss(typed, text.const as string);
 };
 
-const unionDropTextless = (
-  input: Val,
-  variants: Internal[],
-  other: Internal,
-  outputSide: boolean,
-  union: Internal,
-): Internal[] => {
-  const kept = variants.filter((variant) => !unionTextless(outputSide ? unionOutput(variant) : variant, other));
-  if (kept.length === variants.length) return variants;
-  if (kept.length) return kept;
-  const member = B_unionDescribed(outputSide ? unionOutput(variants[0]!) : variants[0]!)[0]!;
-  const text = tagFlags[member.type]! & 2 ? member : other;
-  B_textValue(input, text === member ? other : member, text.const as string, outputSide ? union : other, outputSide ? other : union);
-  return variants;
+// `lost` takes why each dropped member met no value, as its case would have.
+const unionDropTextless = (variants: Internal[], other: Internal, outputSide: boolean, lost?: string[]): Internal[] => {
+  const why: string[] = [];
+  const kept = variants.filter((variant) => {
+    const miss = unionTextless(outputSide ? unionOutput(variant) : variant, other);
+    if (miss) why.push(typeof miss === "string" ? miss : "");
+    return !miss;
+  });
+  if (!kept.length || kept.length === variants.length) return variants;
+  lost?.push(...why);
+  return kept;
 };
 
 // Union reachability stops at the first `never`: a later `.to(...)` is not
@@ -318,8 +315,8 @@ const unionRefused = {};
 // a raise spelled some other way would have silently lost its fallback.
 
 const unionOr = (cs: UnionCase[]): string => {
-  const s = cs.map((c) => c.c).join("||");
-  return cs.length > 1 ? `(${s})` : s;
+  const conds = [...new Set(cs.map((c) => c.c))];
+  return conds.length > 1 ? `(${conds.join("||")})` : conds[0]!;
 };
 
 // ── Group narrows ────────────────────────────────────────────────────────────
@@ -704,10 +701,13 @@ const unionInvalid = (
   onSource: boolean,
 ): never => {
   const it = inputExpression(member);
+  const peer = unionPeer(onSource ? target : source);
+  // Not a conversion that is itself refused: then only S.never is left.
+  const textless = unionTextless(member, peer);
   const conversion = onSource
-    ? `${it} -> ${inputExpression(unionPeer(target))}`
-    : `${inputExpression(unionPeer(source))} -> ${it}`;
-  return unionAmbiguous(input, source, target, `Should ${it} be decoded or ignored? Choose with S.to for ${conversion}, or S.never -> ${it}`);
+    ? `${it} -> ${inputExpression(peer)}`
+    : `${inputExpression(peer)} -> ${it}`;
+  return unionAmbiguous(input, source, target, `Should ${it} be decoded or ignored? Choose ${textless ? `S.never -> ${it}: ${textless}` : `with S.to for ${conversion}, or S.never -> ${it}`}`);
 };
 
 // The spelling that converts a const into the first of `consts` both ways,
@@ -1150,7 +1150,11 @@ const unionEmit = (
   toPerCase: Internal | undefined,
   trustedSelf: boolean,
   // 2 when the union met its source as a const a member spells exactly.
-  exact: number
+  exact: number,
+  // The variants as `expectedSchema` holds them, by member index.
+  named: Internal[],
+  // Why the members dropped before the cases met no value; the cases add theirs.
+  lost: string[]
 ): Val => {
   const initialInline = input.i;
   let output = B_refine(input);
@@ -1163,6 +1167,28 @@ const unionEmit = (
   const salvaged: SuryErrorRecord[] = [];
   let rethrowEmbed = "";
   const g = input.g;
+  // What the dropped cases met no value as, and the variants they were.
+  const found = g.d, dropped: Internal[] = [];
+  // Only a case a value converts into from outside the union is dropped: a
+  // member whose own pipeline meets no value is refused, as it is on its own.
+  const drops = toPerCase !== U || self.flags & 128 || (!trustedSelf && input.s.type !== unknownTag);
+  // A dropped case's code is never spliced in, so neither are the raises,
+  // jumps and failure list it counted. A field it read through a var still
+  // declares it.
+  const reach = (val: Val, described?: boolean): Val | undefined => {
+    const dead = (g.d = drops ? [] : U), t = g.t, j = g.j, kj = g.kj, list = failures;
+    try {
+      const out = parse(val);
+      if (!dead?.some((reason) => reason || described)) return out;
+      lost.push(...dead);
+      g.t = t;
+      g.j = j;
+      g.kj = kj;
+      failures = list;
+    } finally {
+      g.d = found;
+    }
+  };
   const wanted = !(g.o & 4096);
   // Where the union's own failure goes. A dispatch that may end up inside an
   // async function can't jump out of it, so it raises.
@@ -1488,13 +1514,13 @@ const unionEmit = (
         ? member.d
         : U;
     if (trustedD !== U) caseInput.s = member.s;
-    let caseOut: Val;
+    let caseOut: Val | undefined;
     // Restoring also ends the hand-off (32) the parse loop sets past a member's
     // link, which it leaves to this.
     const options = input.g.o;
     input.g.o |= 4;
     try {
-      caseOut = parse(caseInput);
+      caseOut = reach(caseInput, B_unionDescribed(member.s)[0] !== member.s);
     } catch (exn) {
       leave();
       if (!(self.flags & 64)) throw exn;
@@ -1502,6 +1528,11 @@ const unionEmit = (
       return U;
     } finally {
       input.g.o = options;
+    }
+    if (!caseOut) {
+      leave();
+      dropped.push(named[member.i]!);
+      return U;
     }
     if (member.o) outputBySource[member.i] = caseOut.s;
     const cond: HoistCond = { c: "", h: [] };
@@ -1586,7 +1617,12 @@ const unionEmit = (
     const narrowInput = B_scope(input);
     narrowInput.io = false;
     narrowInput.e = groupNarrow;
-    const narrow = parse(narrowInput);
+    const narrow = reach(narrowInput);
+    if (!narrow) {
+      leave();
+      for (const member of group.a) dropped.push(named[member.i]!);
+      continue;
+    }
     // The narrow proves the group's runtime tag, but its minimal schema
     // forgets what the source guarantees about that tag's CONTENT - a `S.json`
     // source's object is a dict of json whose fields still need converting (a
@@ -1671,6 +1707,18 @@ const unionEmit = (
       s: snap,
     }, cases);
     if (body === "" && cond.c === "") break;
+  }
+
+  if (!cases.length && !salvaged.length) {
+    const reason = [...new Set(lost)].filter(Boolean).join("; ");
+    // A union inside another's case drops that case in turn, whatever left it
+    // none: held flat, its members would leave that union none either.
+    if (found) found.push(reason);
+    else if (reason) B_invalidOperation(input, `Can't decode ${inputExpression(toPerCase ? self : input.s)} -> ${inputExpression(toPerCase || self)}: ${reason}`);
+  }
+  if (lost.length) {
+    expectedSchema = copySchema(expectedSchema);
+    expectedSchema.anyOf = expectedSchema.anyOf!.filter((variant) => !dropped.includes(variant));
   }
 
   // Once an unconditional identity case is reached, preceding identity-only
@@ -1811,10 +1859,8 @@ export const unionDecoder: Builder = (input: Val) => {
   }
 
   const source = input.s;
-  variants = unionDropNullish(unionDropNullish(variants, source, false), toPerCase, true);
-  variants = toPerCase !== U
-    ? unionDropTextless(input, variants, toPerCase, true, self)
-    : unionDropTextless(input, variants, source, false, self);
+  const lost: string[] = [];
+  variants = unionDropTextless(unionDropNullish(unionDropNullish(variants, source, false), toPerCase, true), toPerCase || source, toPerCase !== U, lost);
   // A dropped arm leaves the error naming what is left: `S.optional(S.string)`
   // rejecting `undefined` says "Expected string". A copy, so a name or message
   // set on the union still wins.
@@ -1862,7 +1908,7 @@ export const unionDecoder: Builder = (input: Val) => {
       const own = unionOwn(variants, source);
       if (own.length) variants = own;
     }
-    const read = unionDropTextless(input, unionDropNullish(variants.flatMap((variant) => B_unionHeld(variant, true)), source, false), source, false, self);
+    const read = unionDropTextless(unionDropNullish(variants.flatMap((variant) => B_unionHeld(variant, true)), source, false), source, false);
     unionCheckPartial(input, source, self, read, false);
     // A const of a kind none of the target's consts are would be replaced by
     // whichever comes first, as well by any other: two of them leave it
@@ -1891,6 +1937,7 @@ export const unionDecoder: Builder = (input: Val) => {
   // target union instead would re-enter as an ambiguous rule-2 conversion. The
   // union's own refiners ride along on each variant for the same reason: there
   // is no single pre-conversion output val left to attach them to.
+  const named = variants;
   if (toPerCase !== U) {
     // A union arm has nowhere to take a reading, so a link the union carries
     // into a payload of another kind is rejected whole, before the arms could
@@ -1953,7 +2000,9 @@ export const unionDecoder: Builder = (input: Val) => {
       unionPlan(unionAnalyze(unionMask(source, 2, nan), flags, sourceTag, variants, source, nan)),
       toPerCase,
       trustedSelf,
-      (flags & 1) * 2
+      (flags & 1) * 2,
+      named,
+      lost
     );
   } finally {
     input.g.x = exit;
@@ -2097,7 +2146,7 @@ export const unionEncoder: Encoder = (input: Val, target: Internal) => {
   const variants = input.s.anyOf!;
   // A described member's own, read flat as the target's are, before any of
   // them is dropped or checked.
-  const flat = unionDropTextless(input, unionDropNullish(variants.flatMap(B_unionDescribed), target, true), target, true, input.s);
+  const flat = unionDropTextless(unionDropNullish(variants.flatMap(B_unionDescribed), target, true), target, true);
   // Consts meeting a const inside a union member are checked,
   // as one const is (literalDecoder), not each replaced by it.
   if (input.u && isLiteral(target) && flat.every((variant) => isLiteral(variant) && !(tagFlags[variant.type]! & (16 | 32)))) {
