@@ -6,6 +6,9 @@ let loc = !default_loc
 let fail loc message =
   Location.raise_errorf ~loc "[sury-ppx] %s" message
 let longident_parse = Longident.parse [@@ocaml.warning "-3"]
+(* Generated code takes the location of the type it stands for, so that an error
+   points there. Ghost keeps an editor's hover on the type instead. *)
+let ghost (loc : Location.t) = {loc with loc_ghost = true}
 let mkloc txt loc = {Location.txt; loc}
 let mknoloc txt = mkloc txt Location.none
 let lid ?(loc = Location.none) s = mkloc (Longident.parse s) loc
@@ -67,6 +70,7 @@ let generateTypeVarSchemaName type_var_name = "_" ^ type_var_name ^ "Schema"
    syntax `foo(arg)`. See
    https://forum.rescript-lang.org/t/quick-migration-guide-to-uncurried-mode-for-ppx-maintainers/5067 *)
 let uncurriedFun ~loc ~arity fun_expr =
+  let loc = ghost loc in
   let arity_attr =
     {
       attr_name = mknoloc "res.arity";

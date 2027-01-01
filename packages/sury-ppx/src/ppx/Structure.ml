@@ -8,6 +8,7 @@ open Util
    make that pin reject valid code. *)
 let applySchemaAttribute ~loc ~value_type schema_expr
     ({attr_name = {Location.txt}} as attribute) =
+  let loc = ghost loc in
   match txt with
   | "s.strict" -> [%expr S.strict [%e schema_expr]]
   | "s.strip" -> [%expr S.strip [%e schema_expr]]
@@ -23,7 +24,7 @@ let applySchemaAttribute ~loc ~value_type schema_expr
        `S.t<value> => S.t<value>` so a transform that changes the value type
        (S.to) is a compile error rather than a schema that silently disagrees
        with the type it was generated for. *)
-    let loc = fn_expr.pexp_loc in
+    let loc = ghost fn_expr.pexp_loc in
     let schema_type = [%type: [%t value_type] S.t] in
     Exp.constraint_ ~loc
       (Exp.apply ~loc fn_expr
@@ -34,6 +35,7 @@ let applySchemaAttribute ~loc ~value_type schema_expr
   | _ -> schema_expr
 
 let optionFactoryExpression ~loc ptyp_attributes =
+  let loc = ghost loc in
   match
     ( getAttributeByName ptyp_attributes "s.null",
       getAttributeByName ptyp_attributes "s.nullable" )
@@ -48,6 +50,7 @@ let optionFactoryExpression ~loc ptyp_attributes =
 
 let rec generateConstrSchemaExpression {Location.txt = identifier; loc}
     type_args option_factory_expression =
+  let loc = ghost loc in
   let open Longident in
   match (identifier, type_args) with
   | Lident "string", _ -> [%expr S.string]
@@ -212,6 +215,7 @@ and generateVariantSchemaExpression constr_decls =
   let union_items =
     constr_decls
     |> List.filter_map (fun {pcd_name = {txt = name; loc}; pcd_args} ->
+           let loc = ghost loc in
            if name = "..." then (
              match pcd_args with
              | Pcstr_tuple [spread_type] ->
